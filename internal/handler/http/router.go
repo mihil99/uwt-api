@@ -9,84 +9,89 @@ func RegisterRoutes(router *gin.Engine) {
 		c.String(200, "[%s] %s\n", c.Request.Method, c.Request.URL.Path)
 	}
 
+	// general
 	router.GET("/ping", handlerStub)
 	router.GET("/health-check", handlerStub)
 
 	v1 := router.Group("/v1")
 	{
-		router.GET("/ping", handlerStub)
-		router.GET("/health-check", handlerStub)
-
+		// workouts
 		workouts := v1.Group("/workouts")
 		{
-			workouts.GET("/", handlerStub)
-			workouts.POST("/", handlerStub)
+			// general
+			workouts.GET("", handlerStub)
+			workouts.POST("", handlerStub)
 
-			specificWorkout := workouts.Group("/:id")
-			{
-				specificWorkout.GET("/", handlerStub)
-				specificWorkout.PATCH("/", handlerStub)
-				specificWorkout.PUT("/", handlerStub)
-
-				specificWorkoutItems := specificWorkout.Group("/workout-items")
-				{
-					specificWorkoutItems.GET("/", handlerStub)
-					specificWorkoutItems.PATCH("/", handlerStub)
-					specificWorkoutItems.PUT("/", handlerStub)
-
-					specificWorkoutItem := specificWorkoutItems.Group("/:id")
-					{
-						specificWorkoutItem.GET("/", handlerStub)
-						specificWorkoutItem.PATCH("/", handlerStub)
-						specificWorkoutItem.PUT("/", handlerStub)
-
-						specificWorkoutItemSets := specificWorkoutItem.Group("/sets")
-						{
-							specificWorkoutItemSets.GET("/", handlerStub)
-							specificWorkoutItemSets.PATCH("/", handlerStub)
-							specificWorkoutItemSets.PUT("/", handlerStub)
-
-							specificWorkoutItemSet := specificWorkoutItemSets.Group("/:id")
-							{
-								specificWorkoutItemSet.GET("/", handlerStub)
-								specificWorkoutItemSet.PATCH("/", handlerStub)
-								specificWorkoutItemSet.PUT("/", handlerStub)
-							}
-						}
-					}
-				}
-			}
-
+			// specific
+			workouts.GET("/:workoutId", handlerStub)
+			workouts.PATCH("/:workoutId", handlerStub)
+			workouts.PUT("/:workoutId", handlerStub)
+			workouts.DELETE("/:workoutId", handlerStub)
 		}
 
+		// workout items
+		specificWorkoutItems := v1.Group("/workouts/:workoutId/items")
+		{
+			// general
+			specificWorkoutItems.GET("", handlerStub)
+			specificWorkoutItems.POST("", handlerStub)
+			specificWorkoutItems.PUT("", handlerStub)
+
+			// specific
+			specificWorkoutItems.GET("/:workoutItemId", handlerStub)
+			specificWorkoutItems.PATCH("/:workoutItemId", handlerStub)
+			specificWorkoutItems.PUT("/:workoutItemId", handlerStub)
+			specificWorkoutItems.DELETE("/:workoutItemId", handlerStub)
+		}
+
+		// sets
+		sets := v1.Group("/workouts/:workoutId/items/:workoutItemId/sets")
+		{
+			// general
+			sets.GET("", handlerStub)
+			sets.POST("", handlerStub)
+			sets.PUT("", handlerStub)
+
+			// specific
+			sets.GET("/:setId", handlerStub)
+			sets.PATCH("/:setId", handlerStub)
+			sets.PUT("/:setId", handlerStub)
+			sets.DELETE("/:setId", handlerStub)
+		}
+
+		// exercises
 		exercises := v1.Group("/exercises", handlerStub)
 		{
-			exercises.GET("/", handlerStub)
-			exercises.POST("/", handlerStub)
+			// general
+			exercises.GET("", handlerStub)
+			exercises.POST("", handlerStub)
+			exercises.PUT("", handlerStub)
 
-			specificExercise := exercises.Group("/:id")
-			{
-				specificExercise.GET("/", handlerStub)
-				specificExercise.PATCH("/", handlerStub)
-				specificExercise.PUT("/", handlerStub)
-			}
+			// specific
+			exercises.GET("/:exerciseId", handlerStub)
+			exercises.PATCH("/:exerciseId", handlerStub)
+			exercises.PUT("/:exerciseId", handlerStub)
+			exercises.DELETE("/:exerciseId", handlerStub)
 		}
 
+		// users
 		users := v1.Group("/users")
 		{
-			users.GET("/", handlerStub)
-			users.POST("/", handlerStub)
+			// general
+			users.GET("", handlerStub)
+			users.POST("", handlerStub)
 
-			specificUser := users.Group("/:id")
-			{
-				specificUser.GET("/", handlerStub)
-				specificUser.PUT("/", handlerStub)
-				specificUser.PATCH("/", handlerStub)
-			}
+			// specific
+			users.GET("/:userId", handlerStub)
+			users.PUT("/:userId", handlerStub)
+			users.PATCH("/:userId", handlerStub)
 		}
 
+		// auth
 		v1.POST("/login", handlerStub)
 		v1.POST("/logout", handlerStub)
 		v1.POST("/refresh", handlerStub)
+
 	}
+
 }

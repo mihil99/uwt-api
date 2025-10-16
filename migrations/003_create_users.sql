@@ -1,0 +1,21 @@
+CREATE TABLE USERS (
+  id BIGSERIAL PRIMARY KEY,
+  createdAt TIMESTAMPTZ NOT NULL,
+  updatedAt TIMESTAMPTZ NOT NULL
+);
+
+
+CREATE INDEX IF NOT EXISTS idx_users_createdAt ON USERS (createdAt);
+CREATE INDEX IF NOT EXISTS idx_users_updatedAt ON USERS (updatedAt);
+
+-- cleanup
+ALTER TABLE EXERCISES ADD CONSTRAINT fk_userId FOREIGN KEY (userId) REFERENCES USERS(id);
+ALTER TABLE EXERCISES_IMAGES ADD CONSTRAINT fk_exerciseId FOREIGN KEY (exerciseId) REFERENCES EXERCISES(id);
+
+---- create above / drop below ----
+
+
+DROP INDEX IF EXISTS idx_users_createdAt;
+DROP INDEX IF EXISTS idx_users_updatedAt;
+
+DROP TABLE IF EXISTS USERS;

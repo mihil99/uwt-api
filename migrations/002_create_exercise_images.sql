@@ -1,0 +1,23 @@
+CREATE TABLE EXERCISES_IMAGES (
+  id BIGSERIAL PRIMARY KEY,
+  exerciseId BIGINT NOT NULL,
+  url TEXT NOT NULL,
+  hash TEXT NOT NULL,
+  createdAt TIMESTAMPTZ NOT NULL,
+  updatedAt TIMESTAMPTZ NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_exercises_images_exerciseId ON EXERCISES_IMAGES (exerciseId);
+CREATE INDEX IF NOT EXISTS idx_exercises_images_hash ON EXERCISES_IMAGES (hash);
+CREATE INDEX IF NOT EXISTS idx_exercises_images_createdAt ON EXERCISES_IMAGES (createdAt);
+CREATE INDEX IF NOT EXISTS idx_exercises_images_updatedAt ON EXERCISES_IMAGES (updatedAt);
+
+---- create above / drop below ----
+
+
+DROP INDEX IF EXISTS idx_exercises_images_exerciseId;
+DROP INDEX IF EXISTS idx_exercises_images_hash;
+DROP INDEX IF EXISTS idx_exercises_images_createdAt;
+DROP INDEX IF EXISTS idx_exercises_images_updatedAt;
+
+DROP TABLE IF EXISTS EXERCISES_IMAGES;

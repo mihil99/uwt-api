@@ -1,10 +1,10 @@
 CREATE TABLE EXERCISES_IMAGES (
   id BIGSERIAL PRIMARY KEY,
-  exerciseId BIGINT NOT NULL,
+  exerciseId BIGINT NOT NULL REFERENCES EXERCISES(id)
   url TEXT NOT NULL,
   hash TEXT NOT NULL,
-  createdAt TIMESTAMPTZ NOT NULL,
-  updatedAt TIMESTAMPTZ NOT NULL
+  createdAt TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updatedAt TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE INDEX IF NOT EXISTS idx_exercises_images_exerciseId ON EXERCISES_IMAGES (exerciseId);
@@ -18,7 +18,7 @@ FOR EACH ROW
 EXECUTE PROCEDURE trigger_set_onUpdated();
 ---- create above / drop below ----
 
-DROP TRIGGER IF EXISTS set_updatedAt ON EXERCISES_IMAGES
+DROP TRIGGER IF EXISTS set_updatedAt ON EXERCISES_IMAGES;
 
 DROP INDEX IF EXISTS idx_exercises_images_exerciseId;
 DROP INDEX IF EXISTS idx_exercises_images_hash;

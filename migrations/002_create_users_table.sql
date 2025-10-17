@@ -1,7 +1,7 @@
 CREATE TABLE USERS (
   id BIGSERIAL PRIMARY KEY,
-  createdAt TIMESTAMPTZ NOT NULL,
-  updatedAt TIMESTAMPTZ NOT NULL
+  createdAt TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updatedAt TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE INDEX IF NOT EXISTS idx_users_createdAt ON USERS (createdAt);
@@ -14,7 +14,7 @@ EXECUTE PROCEDURE trigger_set_onUpdated();
 
 ---- create above / drop below ----
 
-DROP TRIGGER IF EXISTS set_updatedAt ON USERS
+DROP TRIGGER IF EXISTS set_updatedAt ON USERS;
 
 DROP INDEX IF EXISTS idx_users_createdAt;
 DROP INDEX IF EXISTS idx_users_updatedAt;

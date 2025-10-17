@@ -23,7 +23,7 @@ EXECUTE PROCEDURE trigger_set_onUpdated();
 
 DROP TRIGGER IF EXISTS set_updatedAt ON WORKOUT_ITEMS;
 
-DROP TRIGGER IF EXISTS idx_workout_items_workoutId;
-DROP TRIGGER IF EXISTS idx_workout_items_exercise1Id;
+DROP INDEX IF EXISTS idx_workout_items_workoutId;
+DROP INDEX IF EXISTS idx_workout_items_exercise1Id;
 
 DROP TABLE IF EXISTS WORKOUT_ITEMS;

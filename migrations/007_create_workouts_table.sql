@@ -1,0 +1,26 @@
+CREATE TABLE WORKOUTS (
+  id BIGSERIAL PRIMARY KEY,
+  userId BIGINT NOT NULL REFERENCES USERS (id),
+  title TEXT NOT NULL,
+  createdAt TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updatedAt TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_workouts_userId ON WORKOUTS (userId);
+CREATE INDEX IF NOT EXISTS idx_workouts_createdAt ON WORKOUTS (createdAt);
+CREATE INDEX IF NOT EXISTS idx_workouts_updatedAt ON WORKOUTS (updatedAt);
+
+CREATE TRIGGER set_updatedAt
+BEFORE UPDATE ON WORKOUTS
+FOR EACH ROW
+EXECUTE PROCEDURE trigger_set_onUpdated();
+
+---- create above / drop below ----
+
+DROP TRIGGER IF EXISTS set_updatedAt ON WORKOUTS;
+
+DROP INDEX IF EXISTS idx_workouts_userId;
+DROP INDEX IF EXISTS idx_workouts_createdAt;
+DROP INDEX IF EXISTS idx_workouts_updatedAt;
+
+DROP TABLE IF EXISTS WORKOUTS;

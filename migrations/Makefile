@@ -3,7 +3,7 @@ include ../.env
 export
 
 # Prevent conflicts with files of the same name
-.PHONY: help migrate-up migrate-down new-migration
+.PHONY: help migrate-up migrate-down new-migration migrate-flush
 
 # Default command
 help:
@@ -25,8 +25,12 @@ migrate-down:
 	@echo "==> Rolling back the last database migration..."
 	PSQL_CONNECTION_STRING=$(PSQL_CONNECTION_STRING) tern migrate --destination -1
 
-
 # Roll back to the beginning
-migrate-reset:
+migrate-flush:
 	@echo "==> Rolling back the last database migration..."
 	PSQL_CONNECTION_STRING=$(PSQL_CONNECTION_STRING) tern migrate --destination 0
+
+# Roll back to the beginning and reapply everything
+migrate-reset: migrate-flush
+	@echo "==> Rolling back the last database migration..."
+	PSQL_CONNECTION_STRING=$(PSQL_CONNECTION_STRING) tern migrate

@@ -21,7 +21,7 @@ type Set struct {
 	Id             uint
 	Type           SetType
 	Hash           string
-	setInformation json.RawMessage
+	SetInformation json.RawMessage
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
 }

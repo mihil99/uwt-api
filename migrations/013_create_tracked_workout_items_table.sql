@@ -25,10 +25,10 @@ EXECUTE PROCEDURE trigger_set_onUpdated();
 
 DROP TRIGGER IF EXISTS set_updatedAt ON TRACKED_WORKOUT_ITEMS;
 
-DROP INDEX IF idx_tracked_workout_items_trackedWorkoutId;
-DROP INDEX IF idx_tracked_workout_items_workoutItemId;
-DROP INDEX IF idx_tracked_workout_items_status;
-DROP INDEX IF idx_tracked_workout_items_createdAt;
-DROP INDEX IF idx_tracked_workout_items_updatedAt;
+DROP INDEX IF EXISTS idx_tracked_workout_items_trackedWorkoutId;
+DROP INDEX IF EXISTS idx_tracked_workout_items_workoutItemId;
+DROP INDEX IF EXISTS idx_tracked_workout_items_status;
+DROP INDEX IF EXISTS idx_tracked_workout_items_createdAt;
+DROP INDEX IF EXISTS idx_tracked_workout_items_updatedAt;
 
 DROP TABLE IF EXISTS TRACKED_WORKOUT_ITEMS;

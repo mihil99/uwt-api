@@ -26,4 +26,4 @@ DROP INDEX IF EXISTS idx_tracked_workouts_userId;
 DROP INDEX IF EXISTS idx_tracked_workouts_createdAt;
 DROP INDEX IF EXISTS idx_tracked_workouts_updatedAt;
 
-DROP TABLE IF EXISTS WORKOUT_ITEMS;
+DROP TABLE IF EXISTS TRACKED_WORKOUTS;

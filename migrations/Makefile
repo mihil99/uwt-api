@@ -34,3 +34,8 @@ migrate-flush:
 migrate-reset: migrate-flush
 	@echo "==> Rolling back the last database migration..."
 	PSQL_CONNECTION_STRING=$(PSQL_CONNECTION_STRING) tern migrate
+
+# Migration status
+migrate-status:
+	@echo "==> Tern status"
+	PSQL_CONNECTION_STRING=$(PSQL_CONNECTION_STRING) tern status

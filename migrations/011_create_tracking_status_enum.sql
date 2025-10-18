@@ -1,9 +1,13 @@
-CREATE TYPE tracking_status AS ENUM (
-  'PLANNED',
-  'CURRENT',
-  'DONE',
-  'CHANGED'
-);
+DO $$ BEGIN
+  CREATE TYPE tracking_status AS ENUM (
+    'PLANNED',
+    'CURRENT',
+    'DONE',
+    'CHANGED'
+  );
+EXCEPTION
+  WHEN duplicate_object THEN NULL;
+END $$;
 
 ---- create above / drop below ----
 

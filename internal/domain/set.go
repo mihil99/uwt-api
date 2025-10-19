@@ -20,8 +20,8 @@ const (
 type Set struct {
 	Id             uint
 	Type           SetType
-	Hash           string
 	SetInformation json.RawMessage
+	Hash           string
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
 }

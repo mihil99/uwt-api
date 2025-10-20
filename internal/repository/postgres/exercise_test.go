@@ -67,15 +67,20 @@ func TestExerciseRepository_Create(t *testing.T) {
 	// 3c. Verify the data in the database *directly*
 	var found domain.Exercise
 	err = testDbPool.QueryRow(ctx,
-		"SELECT id, title, user_sourced FROM exercises WHERE id = $1",
+		`SELECT id, userId, title, description, userSourced, createdAt, updatedAt
+		FROM exercises WHERE id = $1`,
 		newExercise.Id,
 	).Scan(
 		&found.Id,
+		&found.UserId,
 		&found.Title,
+		&found.Description,
 		&found.UserSourced,
+		&found.CreatedAt,
+		&found.UpdatedAt,
 	)
 
+	assert.EqualValues(t, newExercise, &found, "Exercises are not the same.")
+
 	assert.NoError(t, err)
-	assert.Equal(t, "Test Push Up", found.Title)
-	assert.Equal(t, false, found.UserSourced)
 }

@@ -18,7 +18,24 @@ func NewExerciseRepository(db *pgxpool.Pool) domain.ExerciseRepository {
 }
 
 func (r *exerciseRepository) Create(ctx context.Context, exercise *domain.Exercise) error {
-	return nil
+	queryStr := `
+			INSERT INTO EXERCISES (userId, title, description, userSourced)
+			VALUES ($1, $2, $3, $4)
+			RETURNING id, createdAt, updatedAt
+	`
+
+	err := r.db.QueryRow(ctx, queryStr,
+		exercise.UserId,
+		exercise.Title,
+		exercise.Description,
+		exercise.UserSourced,
+	).Scan(
+		&exercise.Id,
+		&exercise.CreatedAt,
+		&exercise.UpdatedAt,
+	)
+
+	return err
 }
 
 func (r *exerciseRepository) GetById(ctx context.Context, id uint) (*domain.Exercise, error) {

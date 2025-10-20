@@ -1,5 +1,5 @@
 # Load environment variables from .env file
-include ../.env
+include ../../.env
 export
 
 # Prevent conflicts with files of the same name

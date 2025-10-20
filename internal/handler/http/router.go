@@ -65,7 +65,6 @@ func RegisterRoutes(router *gin.Engine) {
 			// general
 			exercises.GET("", handlerStub)
 			exercises.POST("", handlerStub)
-			exercises.PUT("", handlerStub)
 
 			// specific
 			exercises.GET("/:exerciseId", handlerStub)

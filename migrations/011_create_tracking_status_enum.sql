@@ -1,5 +1,6 @@
 DO $$ BEGIN
   CREATE TYPE tracking_status AS ENUM (
+    'UNKNOWN',
     'PLANNED',
     'CURRENT',
     'DONE',

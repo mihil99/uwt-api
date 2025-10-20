@@ -7,16 +7,6 @@ import (
 	"time"
 )
 
-type SetType int
-
-const (
-	SetTypeUnknown SetType = iota
-	SetTypeStraight
-	SetTypeDrop
-	SetTypeSuper
-	SetTypePyramid
-)
-
 type Set struct {
 	Id             uint
 	Type           SetType

@@ -2,7 +2,6 @@ package domain
 
 import (
 	"encoding/json"
-	"time"
 )
 
 type Set struct {
@@ -10,6 +9,5 @@ type Set struct {
 	Type           SetType
 	SetInformation json.RawMessage
 	Hash           string
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
+	TimeTracking
 }

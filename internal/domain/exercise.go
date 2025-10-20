@@ -8,8 +8,7 @@ type Exercise struct {
 	Title       string
 	Description *string
 	UserSourced bool
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
+	TimeTracking
 }
 
 type ExerciseResponse struct {

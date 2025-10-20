@@ -1,7 +1,5 @@
 package domain
 
-import "time"
-
 type WorkoutItem struct {
 	Id          int
 	WorkoutId   int
@@ -10,6 +8,5 @@ type WorkoutItem struct {
 	Exercise3Id *int
 	OrderIndex  int8
 	SetsId      int
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
+	TimeTracking
 }

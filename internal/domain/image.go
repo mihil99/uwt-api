@@ -1,13 +1,10 @@
 package domain
 
-import "time"
-
 type BaseImage struct {
-	Id        int
-	Url       string
-	Hash      string
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	Id   int
+	Url  string
+	Hash string
+	TimeTracking
 }
 
 type UserImage struct {

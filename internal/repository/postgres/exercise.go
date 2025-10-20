@@ -112,10 +112,38 @@ func (r *exerciseRepository) List(ctx context.Context, limit *uint, offset *uint
 	return exercises, nil
 }
 
-func (r *exerciseRepository) Update(ctx context.Context, exercise *domain.Exercise) error {
-	return nil
+func (r *exerciseRepository) Update(ctx context.Context, id uint, ex *domain.Exercise) error {
+	queryStr := `
+		UPDATE EXERCISES
+		SET
+			title = COALESCE(NULLIF($1, ''), title),
+			description = COALESCE(NULLIF($2, ''), description)
+		WHERE id=$3
+		RETURNING id, userId, title, description, userSourced, createdAt, updatedAt
+	`
+
+	err := r.db.QueryRow(ctx, queryStr,
+		ex.Title,
+		ex.Description,
+		id,
+	).Scan(
+		&ex.Id,
+		&ex.UserId,
+		&ex.Title,
+		&ex.Description,
+		&ex.UserSourced,
+		&ex.CreatedAt,
+		&ex.UpdatedAt,
+	)
+	return err
 }
 
 func (r *exerciseRepository) Delete(ctx context.Context, id uint) error {
-	return nil
+	queryStr := `
+		DELETE FROM EXERCISES
+		WHERE id=$1
+	`
+
+	_, err := r.db.Query(ctx, queryStr, id)
+	return err
 }

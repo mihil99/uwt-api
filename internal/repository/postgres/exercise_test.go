@@ -139,3 +139,66 @@ func TestExerciseRepository_List(t *testing.T) {
 		}
 	})
 }
+
+func TestExerciseRepository_Update(t *testing.T) {
+	cleanTables(t)
+	t.Run("[INTEGRATION]<exercise update>base", func(t *testing.T) {
+		repo := postgres.NewExerciseRepository(testDbPool)
+		ctx := context.Background()
+
+		exercise := domain.Exercise{
+			UserId:      nil,
+			Title:       "Original Title",
+			Description: nil,
+			UserSourced: false,
+		}
+
+		err := repo.Create(ctx, &exercise)
+		if err != nil {
+			t.Fatalf("Insert before update failed: %v\n", err)
+		}
+
+		newExercise := exercise
+		newExercise.Title = "Updated Title"
+
+		err = repo.Update(ctx, exercise.Id, &newExercise)
+		if err != nil {
+			t.Fatalf("Update operation failed: %v\n", err)
+		}
+		assert.Equal(t, "Updated Title", newExercise.Title, "Title doesn't match the title after direct update call")
+
+		// Do another check straight to db
+		foundNewExercise, err := repo.GetById(ctx, exercise.Id)
+		if err != nil {
+			t.Fatalf("Getting updated data failed: %v\n", err)
+		}
+
+		assert.EqualValues(t, newExercise, *foundNewExercise, "Values are not equal after updating")
+	})
+}
+
+func TestExerciseRepository_Delete(t *testing.T) {
+	cleanTables(t)
+	t.Run("[INTEGRATION]<exercise delete>base", func(t *testing.T) {
+		ctx := context.Background()
+		repo := postgres.NewExerciseRepository(testDbPool)
+
+		ex := domain.Exercise{
+			UserId:      nil,
+			Title:       "Exercise to delete",
+			Description: nil,
+			UserSourced: false,
+		}
+
+		err := repo.Create(ctx, &ex)
+		if err != nil {
+			t.Fatal("Created exercise to delete")
+		}
+
+		err = repo.Delete(ctx, ex.Id)
+		assert.NoError(t, err, "Error deleting exercise")
+
+		_, err = repo.GetById(ctx, ex.Id)
+		assert.Error(t, err, "No error when getting deleted exercise")
+	})
+}

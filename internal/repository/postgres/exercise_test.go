@@ -132,9 +132,10 @@ func TestExerciseRepository_List(t *testing.T) {
 
 		results, err := repo.List(ctx, nil, nil)
 		assert.NoError(t, err)
-		for idx, result := range results {
-			fmt.Println(idx)
-			assert.Equal(t, fmt.Sprintf("Test exercise %d", idx), result.Title)
+		for idx := range 50 {
+			s := fmt.Sprintf("Test exercise %d", idx)
+			result := results[idx]
+			assert.Equal(t, s, result.Title)
 		}
 	})
 }

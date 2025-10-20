@@ -60,8 +60,56 @@ func (r *exerciseRepository) GetById(ctx context.Context, id uint) (*domain.Exer
 
 	return &result, err
 }
-func (r *exerciseRepository) List(ctx context.Context, size *uint, offset *uint) ([]domain.Exercise, error) {
-	return nil, nil
+
+func (r *exerciseRepository) List(ctx context.Context, limit *uint, offset *uint) ([]domain.Exercise, error) {
+	var effectiveLimit, effectiveOffset uint
+	if limit == nil {
+		effectiveLimit = 50
+	} else {
+		effectiveLimit = *limit
+	}
+	if offset == nil {
+		effectiveOffset = 0
+	} else {
+		effectiveOffset = *offset
+	}
+
+	queryStr := `
+		SELECT id, userId, title, description, userSourced, createdAt, updatedAt
+		FROM EXERCISES
+		ORDER BY id ASC
+		LIMIT $1
+		OFFSET $2
+	`
+
+	results, err := r.db.Query(ctx, queryStr, effectiveLimit, effectiveOffset)
+	if err != nil {
+		return nil, err
+	}
+
+	exercises := []domain.Exercise{}
+	for results.Next() {
+		var ex domain.Exercise
+		err := results.Scan(
+			&ex.Id,
+			&ex.UserId,
+			&ex.Title,
+			&ex.Description,
+			&ex.UserSourced,
+			&ex.CreatedAt,
+			&ex.UpdatedAt,
+		)
+		if err != nil {
+			return nil, err
+		}
+		exercises = append(exercises, ex)
+	}
+
+	if err = results.Err(); err != nil {
+		return nil, err
+	}
+
+	return exercises, nil
 }
 
 func (r *exerciseRepository) Update(ctx context.Context, exercise *domain.Exercise) error {

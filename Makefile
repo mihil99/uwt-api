@@ -6,6 +6,16 @@ BINARY_NAME=uwt-api
 dev:
 	go run ${CMD_PATH}/main.go
 
+.PHONY: test
+test:
+	@echo "==> Running all tests..."
+	@# This command is a bit of shell magic:
+	@# 1. 'grep -v '^#' .env.test': Reads .env.test, skipping comments.
+	@# 2. 'xargs': Formats it for the 'export' command.
+	@# 3. 'export ... && go test ./... -v': Exports the vars and runs the tests.
+	@export $$(grep -v '^#' .env.test | xargs) && \
+	go test ./... -v
+
 build:
 	@echo "Building ${BINARY_NAME}"
 	go build -o ${BINARY_PATH}/${BINARY_NAME}

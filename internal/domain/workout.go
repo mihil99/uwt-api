@@ -1,8 +1,8 @@
 package domain
 
 type Workout struct {
-	id     int
-	UserId int
+	id     uint
+	UserId uint
 	Title  string
 	TimeTracking
 }

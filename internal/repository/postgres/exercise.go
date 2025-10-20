@@ -39,9 +39,28 @@ func (r *exerciseRepository) Create(ctx context.Context, exercise *domain.Exerci
 }
 
 func (r *exerciseRepository) GetById(ctx context.Context, id uint) (*domain.Exercise, error) {
-	return nil, nil
+	queryStr := `
+		SELECT id, userId, title, description, userSourced, createdAt, updatedAt
+		FROM EXERCISES
+		WHERE id=$1
+	`
+
+	var result domain.Exercise
+	err := r.db.QueryRow(ctx, queryStr,
+		id,
+	).Scan(
+		&result.Id,
+		&result.UserId,
+		&result.Title,
+		&result.Description,
+		&result.UserSourced,
+		&result.CreatedAt,
+		&result.UpdatedAt,
+	)
+
+	return &result, err
 }
-func (r *exerciseRepository) List(ctx context.Context) ([]domain.Exercise, error) {
+func (r *exerciseRepository) List(ctx context.Context, size *uint, offset *uint) ([]domain.Exercise, error) {
 	return nil, nil
 }
 

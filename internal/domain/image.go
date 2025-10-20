@@ -1,7 +1,7 @@
 package domain
 
 type BaseImage struct {
-	Id   int
+	Id   uint
 	Url  string
 	Hash string
 	TimeTracking
@@ -9,17 +9,17 @@ type BaseImage struct {
 
 type UserImage struct {
 	BaseImage
-	UserId int
+	UserId uint
 }
 
 type ExerciseImage struct {
 	BaseImage
-	ExerciseId int
-	OrderIndex int8
+	ExerciseId uint
+	OrderIndex uint8
 }
 
 type WorkoutImage struct {
 	BaseImage
-	WorkoutId  int
-	OrderIndex int8
+	WorkoutId  uint
+	OrderIndex uint8
 }

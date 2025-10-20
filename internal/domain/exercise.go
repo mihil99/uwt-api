@@ -17,7 +17,7 @@ type Exercise struct {
 type ExerciseRepository interface {
 	Create(ctx context.Context, exercise *Exercise) error
 	GetById(ctx context.Context, id uint) (*Exercise, error)
-	List(ctx context.Context) ([]Exercise, error)
+	List(ctx context.Context, size *uint, offset *uint) ([]Exercise, error)
 	Update(ctx context.Context, exercise *Exercise) error
 	Delete(ctx context.Context, id uint) error
 }

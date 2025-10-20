@@ -1,6 +1,6 @@
 package domain
 
 type User struct {
-	id int
+	id uint
 	TimeTracking
 }

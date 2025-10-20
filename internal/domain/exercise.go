@@ -1,6 +1,9 @@
 package domain
 
-import "time"
+import (
+	"context"
+	"time"
+)
 
 type Exercise struct {
 	Id          uint
@@ -9,6 +12,14 @@ type Exercise struct {
 	Description *string
 	UserSourced bool
 	TimeTracking
+}
+
+type ExerciseRepository interface {
+	Create(ctx context.Context, exercise *Exercise) error
+	GetById(ctx context.Context, id uint) (*Exercise, error)
+	List(ctx context.Context) ([]Exercise, error)
+	Update(ctx context.Context, exercise *Exercise) error
+	Delete(ctx context.Context, id uint) error
 }
 
 type ExerciseResponse struct {

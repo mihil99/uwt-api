@@ -8,5 +8,5 @@ type WorkoutItem struct {
 	Exercise3Id *uint
 	OrderIndex  uint8
 	SetsId      uint
-	TimeTracking
+	TimeStamps
 }

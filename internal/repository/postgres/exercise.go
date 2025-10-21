@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mihil99/uwt-api/internal/domain"
 )
@@ -17,48 +18,51 @@ func NewExerciseRepository(db *pgxpool.Pool) domain.ExerciseRepository {
 	}
 }
 
-func (r *exerciseRepository) Create(ctx context.Context, exercise *domain.Exercise) error {
+func (r *exerciseRepository) Create(ctx context.Context, ex *domain.Exercise) error {
 	queryStr := `
 			INSERT INTO EXERCISES (userId, title, description, userSourced)
-			VALUES ($1, $2, $3, $4)
-			RETURNING id, createdAt, updatedAt
+			VALUES (@userId, @title, @description, @userSourced)
+			RETURNING *
 	`
 
-	err := r.db.QueryRow(ctx, queryStr,
-		exercise.UserId,
-		exercise.Title,
-		exercise.Description,
-		exercise.UserSourced,
-	).Scan(
-		&exercise.Id,
-		&exercise.CreatedAt,
-		&exercise.UpdatedAt,
-	)
+	rows, err := r.db.Query(ctx, queryStr, pgx.NamedArgs{
+		"userId":      ex.UserId,
+		"title":       ex.Title,
+		"description": ex.Description,
+		"userSourced": ex.UserSourced,
+	})
+	if err != nil {
+		return err
+	}
 
-	return err
+	createdEx, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[domain.Exercise])
+	if err != nil {
+		return err
+	}
+	*ex = createdEx
+	return nil
 }
 
 func (r *exerciseRepository) GetById(ctx context.Context, id uint) (*domain.Exercise, error) {
 	queryStr := `
 		SELECT id, userId, title, description, userSourced, createdAt, updatedAt
 		FROM EXERCISES
-		WHERE id=$1
+		WHERE id=@id
 	`
 
-	var result domain.Exercise
-	err := r.db.QueryRow(ctx, queryStr,
-		id,
-	).Scan(
-		&result.Id,
-		&result.UserId,
-		&result.Title,
-		&result.Description,
-		&result.UserSourced,
-		&result.CreatedAt,
-		&result.UpdatedAt,
-	)
+	rows, err := r.db.Query(ctx, queryStr, pgx.NamedArgs{
+		"id": id,
+	})
+	if err != nil {
+		return nil, err
+	}
 
-	return &result, err
+	ex, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[domain.Exercise])
+	if err != nil {
+		return nil, err
+	}
+
+	return &ex, nil
 }
 
 func (r *exerciseRepository) List(ctx context.Context, limit *uint, offset *uint) ([]domain.Exercise, error) {
@@ -78,37 +82,26 @@ func (r *exerciseRepository) List(ctx context.Context, limit *uint, offset *uint
 		SELECT id, userId, title, description, userSourced, createdAt, updatedAt
 		FROM EXERCISES
 		ORDER BY id ASC
-		LIMIT $1
-		OFFSET $2
+		LIMIT @limit
+		OFFSET @offset
 	`
 
-	results, err := r.db.Query(ctx, queryStr, effectiveLimit, effectiveOffset)
+	rows, err := r.db.Query(ctx, queryStr, pgx.NamedArgs{
+		"limit":  effectiveLimit,
+		"offset": effectiveOffset,
+	})
 	if err != nil {
 		return nil, err
 	}
 
-	exercises := make([]domain.Exercise, 0, effectiveLimit)
-	for results.Next() {
-		var ex domain.Exercise
-		err := results.Scan(
-			&ex.Id,
-			&ex.UserId,
-			&ex.Title,
-			&ex.Description,
-			&ex.UserSourced,
-			&ex.CreatedAt,
-			&ex.UpdatedAt,
-		)
-		if err != nil {
-			return nil, err
-		}
-		exercises = append(exercises, ex)
-	}
-
-	if err = results.Err(); err != nil {
+	exercises, err := pgx.CollectRows(rows, pgx.RowToStructByName[domain.Exercise])
+	if err != nil {
 		return nil, err
 	}
 
+	if exercises == nil {
+		return []domain.Exercise{}, nil
+	}
 	return exercises, nil
 }
 
@@ -116,34 +109,37 @@ func (r *exerciseRepository) Update(ctx context.Context, id uint, ex *domain.Exe
 	queryStr := `
 		UPDATE EXERCISES
 		SET
-			title = COALESCE(NULLIF($1, ''), title),
-			description = COALESCE(NULLIF($2, ''), description)
-		WHERE id=$3
-		RETURNING id, userId, title, description, userSourced, createdAt, updatedAt
+			title = COALESCE(NULLIF(@title, ''), title),
+			description = COALESCE(NULLIF(@description, ''), description)
+		WHERE id=@id
+		RETURNING *
 	`
 
-	err := r.db.QueryRow(ctx, queryStr,
-		ex.Title,
-		ex.Description,
-		id,
-	).Scan(
-		&ex.Id,
-		&ex.UserId,
-		&ex.Title,
-		&ex.Description,
-		&ex.UserSourced,
-		&ex.CreatedAt,
-		&ex.UpdatedAt,
-	)
-	return err
+	rows, err := r.db.Query(ctx, queryStr, pgx.NamedArgs{
+		"title":       ex.Title,
+		"description": ex.Description,
+		"id":          id,
+	})
+	if err != nil {
+		return err
+	}
+
+	updatedEx, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[domain.Exercise])
+	if err != nil {
+		return err
+	}
+	*ex = updatedEx
+	return nil
 }
 
 func (r *exerciseRepository) Delete(ctx context.Context, id uint) error {
 	queryStr := `
 		DELETE FROM EXERCISES
-		WHERE id=$1
+		WHERE id=@id
 	`
 
-	_, err := r.db.Exec(ctx, queryStr, id)
+	_, err := r.db.Exec(ctx, queryStr, pgx.NamedArgs{
+		"id": id,
+	})
 	return err
 }

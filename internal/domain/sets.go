@@ -9,5 +9,5 @@ type Set struct {
 	Type           SetType
 	SetInformation json.RawMessage
 	Hash           string
-	TimeTracking
+	TimeStamps
 }

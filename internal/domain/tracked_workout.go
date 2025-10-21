@@ -5,5 +5,5 @@ type TrackedWorkout struct {
 	WorkoutId uint
 	UserId    uint
 	Status    TrackingStatus
-	TimeTracking
+	TimeStamps
 }

@@ -6,12 +6,12 @@ import (
 )
 
 type Exercise struct {
-	Id          uint
-	UserId      *uint
-	Title       string
-	Description *string
-	UserSourced bool
-	TimeTracking
+	Id          uint    `db:"id"`
+	UserId      *uint   `db:"userId"`
+	Title       string  `db:"title"`
+	Description *string `db:"description"`
+	UserSourced bool    `db:"userSourced"`
+	TimeStamps
 }
 
 type ExerciseRepository interface {

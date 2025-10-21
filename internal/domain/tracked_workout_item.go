@@ -8,5 +8,5 @@ type TrackedWorkoutItem struct {
 	WorkoutItemId       uint
 	Status              TrackingStatus
 	TrackingInformation json.RawMessage
-	TimeTracking
+	TimeStamps
 }

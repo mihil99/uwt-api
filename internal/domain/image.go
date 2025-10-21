@@ -4,7 +4,7 @@ type BaseImage struct {
 	Id   uint
 	Url  string
 	Hash string
-	TimeTracking
+	TimeStamps
 }
 
 type UserImage struct {

@@ -2,7 +2,7 @@ package domain
 
 import "time"
 
-type TimeTracking struct {
-	CreatedAt time.Time
-	UpdatedAt time.Time
+type TimeStamps struct {
+	CreatedAt time.Time `db:"createdAt"`
+	UpdatedAt time.Time `db:"updatedAt"`
 }

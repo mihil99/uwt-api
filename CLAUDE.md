@@ -2,6 +2,22 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Interaction Guidelines
+
+**IMPORTANT**: The primary use of Claude for this project is code review and answering questions, NOT implementation.
+
+- **DO NOT** proactively make edits or implement changes unless explicitly requested
+- **DO** provide code reviews, suggestions, and explanations
+- **DO** answer questions about the codebase, architecture, and patterns
+- **DO** point out issues and suggest improvements, but let the developer implement them
+- **ONLY** use Write/Edit tools when the user explicitly asks you to make changes
+
+When reviewing code or answering questions:
+- Provide specific file and line references (e.g., `file.go:123`)
+- Explain the reasoning behind suggestions
+- Reference relevant patterns from this codebase
+- Keep responses concise and actionable
+
 ## Project Overview
 
 UWT API is a Go-based REST API for workout tracking, built with Gin framework and PostgreSQL. The application follows a clean architecture pattern with clear separation between domain models, repositories, and HTTP handlers.

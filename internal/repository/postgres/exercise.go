@@ -20,7 +20,7 @@ func NewExerciseRepository(db *pgxpool.Pool) domain.ExerciseRepository {
 
 func (r *exerciseRepository) Create(ctx context.Context, ex *domain.Exercise) error {
 	queryStr := `
-			INSERT INTO EXERCISES (userId, title, description, userSourced)
+			INSERT INTO EXERCISES (user_id, title, description, user_sourced)
 			VALUES (@userId, @title, @description, @userSourced)
 			RETURNING *
 	`
@@ -45,7 +45,7 @@ func (r *exerciseRepository) Create(ctx context.Context, ex *domain.Exercise) er
 
 func (r *exerciseRepository) GetById(ctx context.Context, id uint) (*domain.Exercise, error) {
 	queryStr := `
-		SELECT id, userId, title, description, userSourced, createdAt, updatedAt
+		SELECT id, user_id, title, description, user_sourced, created_at, updated_at
 		FROM EXERCISES
 		WHERE id=@id
 	`
@@ -79,7 +79,7 @@ func (r *exerciseRepository) List(ctx context.Context, limit *uint, offset *uint
 	}
 
 	queryStr := `
-		SELECT id, userId, title, description, userSourced, createdAt, updatedAt
+		SELECT id, user_id, title, description, user_sourced, created_at, updated_at
 		FROM EXERCISES
 		ORDER BY id ASC
 		LIMIT @limit

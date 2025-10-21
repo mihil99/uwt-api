@@ -7,10 +7,10 @@ import (
 
 type Exercise struct {
 	Id          uint    `db:"id"`
-	UserId      *uint   `db:"userId"`
+	UserId      *uint   `db:"user_id"`
 	Title       string  `db:"title"`
 	Description *string `db:"description"`
-	UserSourced bool    `db:"userSourced"`
+	UserSourced bool    `db:"user_sourced"`
 	TimeStamps
 }
 

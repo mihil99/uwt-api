@@ -1,6 +1,7 @@
 # Load environment variables from .env file
-include ../../.env
+include ../../.env.test
 export
+
 
 # Prevent conflicts with files of the same name
 .PHONY: help migrate-up migrate-down new-migration migrate-flush

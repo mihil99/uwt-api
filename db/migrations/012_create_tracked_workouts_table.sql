@@ -1,29 +1,29 @@
 CREATE TABLE IF NOT EXISTS TRACKED_WORKOUTS (
   id BIGSERIAL PRIMARY KEY,
-  workoutId BIGINT NOT NULL REFERENCES WORKOUTS (id),
-  userId BIGINT NOT NULL REFERENCES USERS (id),
+  workout_id BIGINT NOT NULL REFERENCES WORKOUTS (id),
+  user_id BIGINT NOT NULL REFERENCES USERS (id),
   status tracking_status NOT NULL DEFAULT 'PLANNED',
-  createdAt TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updatedAt TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS idx_tracked_workouts_workoutId ON TRACKED_WORKOUTS (workoutId);
-CREATE INDEX IF NOT EXISTS idx_tracked_workouts_userId ON TRACKED_WORKOUTS (userId);
-CREATE INDEX IF NOT EXISTS idx_tracked_workouts_createdAt ON TRACKED_WORKOUTS (createdAt);
-CREATE INDEX IF NOT EXISTS idx_tracked_workouts_updatedAt ON TRACKED_WORKOUTS (updatedAt);
+CREATE INDEX IF NOT EXISTS idx_tracked_workouts_workout_id ON TRACKED_WORKOUTS (workout_id);
+CREATE INDEX IF NOT EXISTS idx_tracked_workouts_user_id ON TRACKED_WORKOUTS (user_id);
+CREATE INDEX IF NOT EXISTS idx_tracked_workouts_created_at ON TRACKED_WORKOUTS (created_at);
+CREATE INDEX IF NOT EXISTS idx_tracked_workouts_updated_at ON TRACKED_WORKOUTS (updated_at);
 
-CREATE OR REPLACE TRIGGER set_updatedAt
+CREATE OR REPLACE TRIGGER set_updated_at
 BEFORE UPDATE ON TRACKED_WORKOUTS
 FOR EACH ROW
-EXECUTE PROCEDURE trigger_set_onUpdated();
+EXECUTE PROCEDURE trigger_set_on_updated();
 
 ---- create above / drop below ----
 
-DROP TRIGGER IF EXISTS set_updatedAt ON TRACKED_WORKOUTS;
+DROP TRIGGER IF EXISTS set_updated_at ON TRACKED_WORKOUTS;
 
-DROP INDEX IF EXISTS idx_tracked_workouts_workoutId;
-DROP INDEX IF EXISTS idx_tracked_workouts_userId;
-DROP INDEX IF EXISTS idx_tracked_workouts_createdAt;
-DROP INDEX IF EXISTS idx_tracked_workouts_updatedAt;
+DROP INDEX IF EXISTS idx_tracked_workouts_workout_id;
+DROP INDEX IF EXISTS idx_tracked_workouts_user_id;
+DROP INDEX IF EXISTS idx_tracked_workouts_created_at;
+DROP INDEX IF EXISTS idx_tracked_workouts_updated_at;
 
 DROP TABLE IF EXISTS TRACKED_WORKOUTS;

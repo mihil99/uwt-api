@@ -69,7 +69,7 @@ func TestExerciseRepository_Create(t *testing.T) {
 		// 3c. Verify the data in the database *directly*
 		var found domain.Exercise
 		err = testDbPool.QueryRow(ctx,
-			`SELECT id, userId, title, description, userSourced, createdAt, updatedAt
+			`SELECT id, user_id, title, description, user_sourced, created_at, updated_at
 			FROM EXERCISES WHERE id = $1`,
 			newExercise.Id,
 		).Scan(

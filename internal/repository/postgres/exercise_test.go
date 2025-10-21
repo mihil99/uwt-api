@@ -70,7 +70,7 @@ func TestExerciseRepository_Create(t *testing.T) {
 		var found domain.Exercise
 		err = testDbPool.QueryRow(ctx,
 			`SELECT id, userId, title, description, userSourced, createdAt, updatedAt
-			FROM exercises WHERE id = $1`,
+			FROM EXERCISES WHERE id = $1`,
 			newExercise.Id,
 		).Scan(
 			&found.Id,

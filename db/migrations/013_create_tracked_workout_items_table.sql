@@ -5,7 +5,7 @@ CREATE TABLE TRACKED_WORKOUT_ITEMS (
   status tracking_status NOT NULL DEFAULT 'PLANNED',
   trackingInformation JSONB NOT NULL,
   createdAt TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updatedAtAt TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  updatedAt TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 
@@ -13,7 +13,7 @@ CREATE INDEX IF NOT EXISTS idx_tracked_workout_items_trackedWorkoutId ON TRACKED
 CREATE INDEX IF NOT EXISTS idx_tracked_workout_items_workoutItemId ON TRACKED_WORKOUT_ITEMS (workoutItemId);
 CREATE INDEX IF NOT EXISTS idx_tracked_workout_items_status ON TRACKED_WORKOUT_ITEMS (status);
 CREATE INDEX IF NOT EXISTS idx_tracked_workout_items_createdAt ON TRACKED_WORKOUT_ITEMS (createdAt);
-CREATE INDEX IF NOT EXISTS idx_tracked_workout_items_updatedAt ON TRACKED_WORKOUT_ITEMS (createdAt);
+CREATE INDEX IF NOT EXISTS idx_tracked_workout_items_updatedAt ON TRACKED_WORKOUT_ITEMS (updatedAt);
 
 
 CREATE OR REPLACE TRIGGER set_updatedAt

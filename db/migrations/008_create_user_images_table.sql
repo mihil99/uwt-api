@@ -21,7 +21,7 @@ EXECUTE PROCEDURE trigger_set_onUpdated();
 
 DROP TRIGGER IF EXISTS set_updatedAt ON USER_IMAGES;
 
-DROP INDEX IF EXISTS idx_user_images_exerciseId;
+DROP INDEX IF EXISTS idx_user_images_userId;
 DROP INDEX IF EXISTS idx_user_images_hash;
 DROP INDEX IF EXISTS idx_user_images_createdAt;
 DROP INDEX IF EXISTS idx_user_images_updatedAt;

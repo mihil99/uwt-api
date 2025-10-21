@@ -87,7 +87,7 @@ func (r *exerciseRepository) List(ctx context.Context, limit *uint, offset *uint
 		return nil, err
 	}
 
-	exercises := []domain.Exercise{}
+	exercises := make([]domain.Exercise, 0, effectiveLimit)
 	for results.Next() {
 		var ex domain.Exercise
 		err := results.Scan(
@@ -144,6 +144,6 @@ func (r *exerciseRepository) Delete(ctx context.Context, id uint) error {
 		WHERE id=$1
 	`
 
-	_, err := r.db.Query(ctx, queryStr, id)
+	_, err := r.db.Exec(ctx, queryStr, id)
 	return err
 }

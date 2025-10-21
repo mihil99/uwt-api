@@ -60,7 +60,7 @@ func RegisterRoutes(router *gin.Engine) {
 		}
 
 		// exercises
-		exercises := v1.Group("/exercises", handlerStub)
+		exercises := v1.Group("/exercises")
 		{
 			// general
 			exercises.GET("", handlerStub)

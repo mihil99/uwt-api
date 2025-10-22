@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS EXERCISES (
+CREATE TABLE IF NOT EXISTS exercises (
     id BIGSERIAL PRIMARY KEY,
     user_id BIGINT REFERENCES USERS(id),
     title TEXT NOT NULL CHECK(title!=''),
@@ -10,22 +10,22 @@ CREATE TABLE IF NOT EXISTS EXERCISES (
       CHECK ((user_sourced = false AND user_id IS NULL) OR (user_sourced = true AND user_sourced IS NOT NULL))
 );
 
-CREATE INDEX IF NOT EXISTS idx_exercises_user_id ON EXERCISES (user_id);
-CREATE INDEX IF NOT EXISTS idx_exercises_created_at ON EXERCISES (created_at);
-CREATE INDEX IF NOT EXISTS idx_exercises_updated_at ON EXERCISES (updated_at);
+CREATE INDEX IF NOT EXISTS idx_exercises_user_id ON exercises (user_id);
+CREATE INDEX IF NOT EXISTS idx_exercises_created_at ON exercises (created_at);
+CREATE INDEX IF NOT EXISTS idx_exercises_updated_at ON exercises (updated_at);
 
 CREATE OR REPLACE TRIGGER set_updated_at
-BEFORE UPDATE ON EXERCISES
+BEFORE UPDATE ON exercises
 FOR EACH ROW
 EXECUTE PROCEDURE trigger_set_on_updated();
 
 ---- create above / drop below ----
 
-DROP TRIGGER IF EXISTS set_updated_at ON EXERCISES;
+DROP TRIGGER IF EXISTS set_updated_at ON exercises;
 
 DROP INDEX IF EXISTS idx_exercises_user_id;
 DROP INDEX IF EXISTS idx_exercises_created_at;
 DROP INDEX IF EXISTS idx_exercises_updated_at;
 
 
-DROP TABLE EXERCISES;
+DROP TABLE exercises;

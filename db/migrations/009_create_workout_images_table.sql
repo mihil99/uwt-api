@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS WORKOUT_IMAGES (
+CREATE TABLE IF NOT EXISTS workout_images (
   id BIGSERIAL PRIMARY KEY,
   workout_id BIGINT NOT NULL REFERENCES WORKOUTS(id),
   url TEXT NOT NULL UNIQUE,
@@ -8,23 +8,23 @@ CREATE TABLE IF NOT EXISTS WORKOUT_IMAGES (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS idx_workout_images_workout_id ON WORKOUT_IMAGES (workout_id);
-CREATE INDEX IF NOT EXISTS idx_workout_images_hash ON WORKOUT_IMAGES (hash);
-CREATE INDEX IF NOT EXISTS idx_workout_images_created_at ON WORKOUT_IMAGES (created_at);
-CREATE INDEX IF NOT EXISTS idx_workout_images_updated_at ON WORKOUT_IMAGES (updated_at);
+CREATE INDEX IF NOT EXISTS idx_workout_images_workout_id ON workout_images (workout_id);
+CREATE INDEX IF NOT EXISTS idx_workout_images_hash ON workout_images (hash);
+CREATE INDEX IF NOT EXISTS idx_workout_images_created_at ON workout_images (created_at);
+CREATE INDEX IF NOT EXISTS idx_workout_images_updated_at ON workout_images (updated_at);
 
 CREATE OR REPLACE TRIGGER set_updated_at
-BEFORE UPDATE ON WORKOUT_IMAGES
+BEFORE UPDATE ON workout_images
 FOR EACH ROW
 EXECUTE PROCEDURE trigger_set_on_updated();
 
 ---- create above / drop below ----
 
-DROP TRIGGER IF EXISTS set_updated_at ON WORKOUT_IMAGES;
+DROP TRIGGER IF EXISTS set_updated_at ON workout_images;
 
 DROP INDEX IF EXISTS idx_workout_images_workout_id;
 DROP INDEX IF EXISTS idx_workout_images_hash;
 DROP INDEX IF EXISTS idx_workout_images_created_at;
 DROP INDEX IF EXISTS idx_workout_images_updated_at;
 
-DROP TABLE IF EXISTS WORKOUT_IMAGES;
+DROP TABLE IF EXISTS workout_images;

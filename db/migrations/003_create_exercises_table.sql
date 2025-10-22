@@ -1,11 +1,13 @@
 CREATE TABLE IF NOT EXISTS EXERCISES (
     id BIGSERIAL PRIMARY KEY,
     user_id BIGINT REFERENCES USERS(id),
-    title TEXT NOT NULL,
+    title TEXT NOT NULL CHECK(title!=''),
     description TEXT,
     user_sourced BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT user_sourced_requires_user_id
+      CHECK ((user_sourced = false AND user_id IS NULL) OR (user_sourced = true AND user_sourced IS NOT NULL))
 );
 
 CREATE INDEX IF NOT EXISTS idx_exercises_user_id ON EXERCISES (user_id);

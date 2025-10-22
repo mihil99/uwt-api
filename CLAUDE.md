@@ -18,6 +18,19 @@ When reviewing code or answering questions:
 - Reference relevant patterns from this codebase
 - Keep responses concise and actionable
 
+### Code Guidelines Management
+
+The project has a `CODE_GUIDELINES.md` file with a "Developer Notes" section at the bottom for temporary developer preferences.
+
+**When the user asks to update the guidelines** (e.g., "update the guidelines with my notes" or "add this to the guidelines"):
+1. **Read and interpret** the rough notes from the "Developer Notes" section
+2. **Write a clean, polished version** into the appropriate section of `CODE_GUIDELINES.md`
+3. **Keep it concise but clear** - use the minimum words needed to convey the pattern
+4. **Add short examples only if needed** for clarity - keep examples minimal
+5. **Clear the "Developer Notes" section** after incorporating the notes (delete everything after `<!-- Add your temporary notes below this line -->`)
+
+The goal is to transform informal developer notes into professional, scannable guidelines that follow the existing style and structure of the document.
+
 ## Project Overview
 
 UWT API is a Go-based REST API for workout tracking, built with Gin framework and PostgreSQL. The application follows a clean architecture pattern with clear separation between domain models, repositories, and HTTP handlers.

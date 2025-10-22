@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -19,6 +20,9 @@ func NewExerciseRepository(db *pgxpool.Pool) domain.ExerciseRepository {
 }
 
 func (r *exerciseRepository) Create(ctx context.Context, ex *domain.Exercise) error {
+	if ex.Title == "" {
+		return fmt.Errorf("Title not set in exercise struct")
+	}
 	queryStr := `
 			INSERT INTO EXERCISES (user_id, title, description, user_sourced)
 			VALUES (@userId, @title, @description, @userSourced)

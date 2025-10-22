@@ -5,7 +5,8 @@ CREATE TABLE tracked_workout_items (
   status tracking_status NOT NULL DEFAULT 'PLANNED',
   tracking_information JSONB NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  deleted_at TIMESTAMPTZ NULL DEFAULT NULL
 );
 
 

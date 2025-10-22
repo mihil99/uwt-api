@@ -5,7 +5,8 @@ CREATE TABLE IF NOT EXISTS exercise_images (
   hash TEXT NOT NULL UNIQUE,
   order_index SMALLINT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  deleted_at TIMESTAMPTZ NULL DEFAULT NULL
 );
 
 CREATE INDEX IF NOT EXISTS idx_exercise_images_exercise_id ON exercise_images (exercise_id);

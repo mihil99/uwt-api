@@ -7,7 +7,8 @@ CREATE TABLE IF NOT EXISTS workout_items (
   order_index SMALLINT NOT NULL,
   sets_id BIGINT NOT NULL REFERENCES WORKOUT_SETS(id),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  deleted_at TIMESTAMPTZ NULL DEFAULT NULL
 );
 
 CREATE INDEX IF NOT EXISTS idx_workout_items_workout_id ON workout_items(workout_id);

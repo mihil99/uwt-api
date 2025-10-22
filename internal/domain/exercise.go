@@ -10,7 +10,7 @@ type Exercise struct {
 	UserId      *uint   `db:"user_id"`
 	Title       string  `db:"title"`
 	Description *string `db:"description"`
-	UserSourced bool    `db:"user_sourced"`
+	IsPublic    bool    `db:"is_public"`
 	TimeStamps
 }
 

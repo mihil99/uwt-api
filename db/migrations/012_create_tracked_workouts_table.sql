@@ -4,7 +4,8 @@ CREATE TABLE IF NOT EXISTS tracked_workouts (
   user_id BIGINT NOT NULL REFERENCES USERS (id),
   status tracking_status NOT NULL DEFAULT 'PLANNED',
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  deleted_at TIMESTAMPTZ NULL DEFAULT NULL
 );
 
 CREATE INDEX IF NOT EXISTS idx_tracked_workouts_workout_id ON tracked_workouts (workout_id);

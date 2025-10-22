@@ -4,7 +4,8 @@ CREATE TABLE IF NOT EXISTS user_images (
   url TEXT NOT NULL UNIQUE,
   hash TEXT NOT NULL UNIQUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  deleted_at TIMESTAMPTZ NULL DEFAULT NULL
 );
 
 CREATE INDEX IF NOT EXISTS idx_user_images_user_id ON user_images (user_id);

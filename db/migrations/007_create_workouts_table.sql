@@ -3,7 +3,8 @@ CREATE TABLE IF NOT EXISTS workouts (
   user_id BIGINT NOT NULL REFERENCES USERS (id),
   title TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  deleted_at TIMESTAMPTZ NULL DEFAULT NULL
 );
 
 CREATE INDEX IF NOT EXISTS idx_workouts_user_id ON workouts (user_id);

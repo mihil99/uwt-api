@@ -53,8 +53,8 @@ func seedTestDb(t *testing.T) ([]domain.Exercise, error) {
 	const insertCount = 100
 
 	queryStr := `
-		INSERT INTO EXERCISES (user_id, title, description, user_sourced)
-		VALUES (@user_id, @title, @description, @user_sourced)
+		INSERT INTO EXERCISES (user_id, title, description, is_public)
+		VALUES (@user_id, @title, @description, @is_public)
 		RETURNING *
 	`
 
@@ -62,10 +62,10 @@ func seedTestDb(t *testing.T) ([]domain.Exercise, error) {
 
 	for i := range insertCount {
 		batch.Queue(queryStr, pgx.NamedArgs{
-			"user_id":      nil,
-			"title":        fmt.Sprintf("Exercise %d", i),
-			"description":  nil,
-			"user_sourced": false,
+			"user_id":     nil,
+			"title":       fmt.Sprintf("Exercise %d", i),
+			"description": nil,
+			"is_public":   false,
 		})
 	}
 
@@ -104,7 +104,7 @@ func TestExerciseRepository_Create(t *testing.T) {
 			UserId:      nil,
 			Title:       "Test exercise",
 			Description: nil,
-			UserSourced: false,
+			IsPublic:    false,
 		}
 		err := r.Create(ctx, &ex)
 
@@ -124,7 +124,7 @@ func TestExerciseRepository_Create(t *testing.T) {
 			UserId:      helpers.UintPtr(user.Id),
 			Title:       "User created exercise",
 			Description: nil,
-			UserSourced: true,
+			IsPublic:    true,
 		}
 		err = r.Create(ctx, &ex)
 
@@ -141,7 +141,7 @@ func TestExerciseRepository_Create(t *testing.T) {
 			UserId:      nil,
 			Title:       "",
 			Description: nil,
-			UserSourced: false,
+			IsPublic:    false,
 		}
 
 		err := r.Create(ctx, &ex)
@@ -153,7 +153,7 @@ func TestExerciseRepository_Create(t *testing.T) {
 			UserId:      nil,
 			Title:       "Test exercise",
 			Description: helpers.StrPtr("Test description"),
-			UserSourced: false,
+			IsPublic:    false,
 		}
 
 		err := r.Create(ctx, &ex)
@@ -172,7 +172,7 @@ func TestExerciseRepository_Create(t *testing.T) {
 			UserId:      nil,
 			Title:       "Test exercise",
 			Description: nil,
-			UserSourced: false,
+			IsPublic:    false,
 		}
 
 		err := r.Create(ctx, &ex)
@@ -199,7 +199,7 @@ func TestExerciseRepository_Create(t *testing.T) {
 			UserId:      helpers.UintPtr(user.Id),
 			Title:       "Test exercise",
 			Description: nil,
-			UserSourced: false,
+			IsPublic:    false,
 		}
 		err = r.Create(ctx, &ex1)
 		assert.NoError(t, err, "Should throw error if usersourced=false and there's a userid set")
@@ -208,7 +208,7 @@ func TestExerciseRepository_Create(t *testing.T) {
 			UserId:      nil,
 			Title:       "Test exercise",
 			Description: nil,
-			UserSourced: true,
+			IsPublic:    true,
 		}
 		err = r.Create(ctx, &ex2)
 		assert.NoError(t, err, "Should throw error if usersourced=true and there's a userid set")

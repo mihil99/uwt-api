@@ -4,7 +4,8 @@ CREATE TABLE IF NOT EXISTS workout_sets (
   hash TEXT NOT NULL UNIQUE,
   set_information JSONB NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  deleted_at TIMESTAMPTZ NULL DEFAULT NULL
 );
 
 CREATE INDEX IF NOT EXISTS idx_workout_sets_hash ON workout_sets (hash);

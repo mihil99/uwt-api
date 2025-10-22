@@ -24,8 +24,8 @@ func (r *exerciseRepository) Create(ctx context.Context, ex *domain.Exercise) er
 		return fmt.Errorf("Title not set in exercise struct")
 	}
 	queryStr := `
-			INSERT INTO EXERCISES (user_id, title, description, user_sourced)
-			VALUES (@userId, @title, @description, @userSourced)
+			INSERT INTO exercises (user_id, title, description, is_public)
+			VALUES (@userId, @title, @description, @is_public)
 			RETURNING *
 	`
 
@@ -33,7 +33,7 @@ func (r *exerciseRepository) Create(ctx context.Context, ex *domain.Exercise) er
 		"userId":      ex.UserId,
 		"title":       ex.Title,
 		"description": ex.Description,
-		"userSourced": ex.UserSourced,
+		"is_public":   ex.IsPublic,
 	})
 	if err != nil {
 		return err
@@ -49,9 +49,10 @@ func (r *exerciseRepository) Create(ctx context.Context, ex *domain.Exercise) er
 
 func (r *exerciseRepository) GetById(ctx context.Context, id uint) (*domain.Exercise, error) {
 	queryStr := `
-		SELECT id, user_id, title, description, user_sourced, created_at, updated_at
-		FROM EXERCISES
+		SELECT id, user_id, title, description, is_public, created_at, updated_at, deleted_at
+		FROM exercises
 		WHERE id=@id
+			AND deleted_at IS NULL
 	`
 
 	rows, err := r.db.Query(ctx, queryStr, pgx.NamedArgs{
@@ -83,8 +84,9 @@ func (r *exerciseRepository) List(ctx context.Context, limit *uint, offset *uint
 	}
 
 	queryStr := `
-		SELECT id, user_id, title, description, user_sourced, created_at, updated_at
-		FROM EXERCISES
+		SELECT id, user_id, title, description, is_public, created_at, updated_at, deleted_at
+		FROM exercises
+		WHERE deleted_at IS NULL
 		ORDER BY id ASC
 		LIMIT @limit
 		OFFSET @offset
@@ -111,11 +113,12 @@ func (r *exerciseRepository) List(ctx context.Context, limit *uint, offset *uint
 
 func (r *exerciseRepository) Update(ctx context.Context, id uint, ex *domain.Exercise) error {
 	queryStr := `
-		UPDATE EXERCISES
+		UPDATE exercises
 		SET
 			title = COALESCE(NULLIF(@title, ''), title),
 			description = COALESCE(NULLIF(@description, ''), description)
 		WHERE id=@id
+			AND is_deleted IS NULL
 		RETURNING *
 	`
 
@@ -138,7 +141,8 @@ func (r *exerciseRepository) Update(ctx context.Context, id uint, ex *domain.Exe
 
 func (r *exerciseRepository) Delete(ctx context.Context, id uint) error {
 	queryStr := `
-		DELETE FROM EXERCISES
+		UPDATE exercises
+		SET deleted_at = NOW()
 		WHERE id=@id
 	`
 

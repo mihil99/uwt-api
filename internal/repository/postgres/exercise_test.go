@@ -112,7 +112,7 @@ func TestExerciseRepository_Create(t *testing.T) {
 		assert.NotNil(t, ex.Id, "Expecting id to be filled in after inserting")
 
 		foundEx, err := r.GetById(ctx, ex.Id)
-		assert.EqualValues(t, &ex, foundEx, "Expecting values to be equal between db, and modified exercise after insert")
+		assert.EqualValues(t, ex, *foundEx, "Expecting values to be equal between db, and modified exercise after insert")
 	})
 	t.Run("Creating userSourced exercise.", func(t *testing.T) {
 		cleanTables(t)
@@ -133,7 +133,7 @@ func TestExerciseRepository_Create(t *testing.T) {
 
 		foundEx, err := r.GetById(ctx, ex.Id)
 		require.NoError(t, err, "Failed getting exercise after creation")
-		assert.EqualValues(t, &ex, foundEx, "Created and found exercises should be the same")
+		assert.EqualValues(t, ex, *foundEx, "Created and found exercises should be the same")
 	})
 	t.Run("Returns error when title is empty", func(t *testing.T) {
 		cleanTables(t)
@@ -141,7 +141,7 @@ func TestExerciseRepository_Create(t *testing.T) {
 			UserId:      nil,
 			Title:       "",
 			Description: nil,
-			IsPublic:    false,
+			IsPublic:    true,
 		}
 
 		err := r.Create(ctx, &ex)
@@ -153,7 +153,7 @@ func TestExerciseRepository_Create(t *testing.T) {
 			UserId:      nil,
 			Title:       "Test exercise",
 			Description: helpers.StrPtr("Test description"),
-			IsPublic:    false,
+			IsPublic:    true,
 		}
 
 		err := r.Create(ctx, &ex)
@@ -172,7 +172,7 @@ func TestExerciseRepository_Create(t *testing.T) {
 			UserId:      nil,
 			Title:       "Test exercise",
 			Description: nil,
-			IsPublic:    false,
+			IsPublic:    true,
 		}
 
 		err := r.Create(ctx, &ex)
@@ -180,54 +180,47 @@ func TestExerciseRepository_Create(t *testing.T) {
 		assert.NotNil(t, ex.Id, "Id field should be filled in after creation")
 		assert.NotNil(t, ex.CreatedAt, "CreatedAt field should be filled in after creation")
 		assert.NotNil(t, ex.UpdatedAt, "UpdatedAt field should be filled in after creation")
+		assert.Nil(t, ex.DeletedAt, "DeletedAt field should be nil in after creation")
 
 		foundEx, err := r.GetById(ctx, ex.Id)
 		require.NoError(t, err, "No exercise found after creation")
 		assert.NotNil(t, foundEx.CreatedAt, "CreatedAt field should be filled in in database")
 		assert.NotNil(t, foundEx.UpdatedAt, "UpdatedAt field should be filled in in database")
+		assert.Nil(t, foundEx.DeletedAt, "DeletedAt field should be nil")
 		assert.Less(t, beforeCreationTime, foundEx.CreatedAt, "Db time should be after start of test time")
 		assert.Less(t, beforeCreationTime, foundEx.UpdatedAt, "Db time should be after start of test time")
 		assert.Equal(t, foundEx.CreatedAt, foundEx.UpdatedAt, "When creating exercise, createdAt and updatedAt should be equal")
 	})
-	t.Run("Checks for user_sourced-user_id mismatch", func(t *testing.T) {
+}
+
+func TestExerciseRepository_GetById(t *testing.T) {
+	ctx := context.Background()
+	r := postgres.NewExerciseRepository(testDbPool)
+	t.Run("Returns exercise if valid id", func(t *testing.T) {
 		cleanTables(t)
-		user := domain.User{}
-		err := u.Create(ctx, &user)
-		require.NoError(t, err, "Failed creating user for test")
-
-		ex1 := domain.Exercise{
-			UserId:      helpers.UintPtr(user.Id),
-			Title:       "Test exercise",
-			Description: nil,
-			IsPublic:    false,
-		}
-		err = r.Create(ctx, &ex1)
-		assert.NoError(t, err, "Should throw error if usersourced=false and there's a userid set")
-
-		ex2 := domain.Exercise{
-			UserId:      nil,
+		ex := domain.Exercise{
 			Title:       "Test exercise",
 			Description: nil,
 			IsPublic:    true,
 		}
-		err = r.Create(ctx, &ex2)
-		assert.NoError(t, err, "Should throw error if usersourced=true and there's a userid set")
-	})
-}
+		err := r.Create(ctx, &ex)
+		require.NoError(t, err, "Failed creating exercise for testing")
 
-func TestExerciseRepository_GetById(t *testing.T) {
-	cleanTables(t)
-	t.Run("Returns exercise if valid id", func(t *testing.T) {
-		cleanTables(t)
-		assert.True(t, false, "False testing stub")
+		foundEx, err := r.GetById(ctx, ex.Id)
+		assert.NoError(t, err, "Error while retrieving exercise")
+		assert.EqualValues(t, ex, *foundEx)
 	})
 	t.Run("Returns error if exercise not found", func(t *testing.T) {
 		cleanTables(t)
-		assert.True(t, false, "False testing stub")
+		ex, err := r.GetById(ctx, 99999)
+		assert.Nil(t, ex, "Found exercise should be nil")
+		assert.Error(t, err, "Error should be thrown if not found")
 	})
 	t.Run("Returns error when id not valid", func(t *testing.T) {
 		cleanTables(t)
-		assert.True(t, false, "False testing stub")
+		ex, err := r.GetById(ctx, 0)
+		assert.Nil(t, ex, "Found exercise should be nil")
+		assert.Error(t, err, "Error should be thrown if not found")
 	})
 }
 

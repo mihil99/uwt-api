@@ -1,6 +1,6 @@
 CREATE TABLE IF NOT EXISTS exercises (
     id BIGSERIAL PRIMARY KEY,
-    user_id BIGINT REFERENCES USERS(id),
+    user_id BIGINT REFERENCES users(id),
     title TEXT NOT NULL CHECK(title!=''),
     description TEXT,
     is_public BOOLEAN NOT NULL DEFAULT FALSE,

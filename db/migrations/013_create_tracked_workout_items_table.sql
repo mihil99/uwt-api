@@ -1,7 +1,7 @@
 CREATE TABLE tracked_workout_items (
   id BIGSERIAL PRIMARY KEY,
-  tracked_workout_id BIGINT NOT NULL REFERENCES TRACKED_WORKOUTS (id),
-  workout_item_id BIGINT NOT NULL REFERENCES WORKOUT_ITEMS (id),
+  tracked_workout_id BIGINT NOT NULL REFERENCES tracked_workouts (id),
+  workout_item_id BIGINT NOT NULL REFERENCES workout_items (id),
   status tracking_status NOT NULL DEFAULT 'PLANNED',
   tracking_information JSONB NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -15,6 +15,7 @@ CREATE INDEX IF NOT EXISTS idx_tracked_workout_items_workout_item_id ON tracked_
 CREATE INDEX IF NOT EXISTS idx_tracked_workout_items_status ON tracked_workout_items (status);
 CREATE INDEX IF NOT EXISTS idx_tracked_workout_items_created_at ON tracked_workout_items (created_at);
 CREATE INDEX IF NOT EXISTS idx_tracked_workout_items_updated_at ON tracked_workout_items (updated_at);
+CREATE INDEX IF NOT EXISTS idx_tracked_workout_items_deleted_at ON tracked_workout_items (deleted_at);
 
 
 CREATE OR REPLACE TRIGGER set_updated_at
@@ -31,5 +32,6 @@ DROP INDEX IF EXISTS idx_tracked_workout_items_workout_item_id;
 DROP INDEX IF EXISTS idx_tracked_workout_items_status;
 DROP INDEX IF EXISTS idx_tracked_workout_items_created_at;
 DROP INDEX IF EXISTS idx_tracked_workout_items_updated_at;
+DROP INDEX IF EXISTS idx_tracked_workout_items_deleted_at;
 
 DROP TABLE IF EXISTS tracked_workout_items;

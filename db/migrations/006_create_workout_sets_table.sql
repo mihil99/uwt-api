@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS workout_sets (
 CREATE INDEX IF NOT EXISTS idx_workout_sets_hash ON workout_sets (hash);
 CREATE INDEX IF NOT EXISTS idx_workout_sets_created_at ON workout_sets (created_at);
 CREATE INDEX IF NOT EXISTS idx_workout_sets_updated_at ON workout_sets (updated_at);
+CREATE INDEX IF NOT EXISTS idx_workout_sets_deleted_at ON workout_sets (deleted_at);
 
 CREATE OR REPLACE TRIGGER set_updated_at
 BEFORE UPDATE ON workout_sets
@@ -24,5 +25,6 @@ DROP TRIGGER IF EXISTS set_updated_at ON workout_sets;
 DROP INDEX IF EXISTS idx_workout_sets_hash;
 DROP INDEX IF EXISTS idx_workout_sets_created_at;
 DROP INDEX IF EXISTS idx_workout_sets_updated_at;
+DROP INDEX IF EXISTS idx_workout_sets_deleted_at;
 
 DROP TABLE IF EXISTS workout_sets;

@@ -1,6 +1,6 @@
 # CODE_GUIDELINES.md
 
-This document describes the established patterns, conventions, and guidelines for the UWT API codebase. Follow these patterns when adding new features to maintain consistency.
+This document describes the established patterns, conventions, and guidelines for the UWT API codebase.
 
 ---
 
@@ -15,193 +15,123 @@ This document describes the established patterns, conventions, and guidelines fo
 
 ## Naming Conventions
 
-### Database (SQL)
-
-**Tables:**
-- UPPERCASE with underscores: `EXERCISES`, `WORKOUT_ITEMS`
-
-**Columns:**
-- snake_case: `user_id`, `created_at`, `updated_at`
-
-**Primary Keys:**
-```sql
-id BIGSERIAL PRIMARY KEY
-```
-
-**Foreign Keys:**
-```sql
-user_id BIGINT NOT NULL REFERENCES USERS(id)
-```
-
-### Go Code
-
-**Packages:**
-- All lowercase: `domain`, `postgres`, `http`
-
-**Types:**
-- PascalCase: `Exercise`, `WorkoutItem`
-
-**Interfaces:**
-```go
-type ExerciseRepository interface { ... }
-```
-
-**Constructors:**
-```go
-func NewExerciseRepository(db *pgxpool.Pool) domain.ExerciseRepository { ... }
-```
-
-**Standard CRUD Methods:**
-- `Create(ctx context.Context, entity *Entity) error`
-- `GetById(ctx context.Context, id uint) (*Entity, error)`
-- `List(ctx context.Context, limit *uint, offset *uint) ([]Entity, error)`
-- `Update(ctx context.Context, id uint, entity *Entity) error`
-- `Delete(ctx context.Context, id uint) error`
-
 ---
 
 ## Architecture Patterns
 
-### Domain Layer (`internal/domain/`)
+### Code Organization
 
-Contains:
-- Entity definitions
-- Repository interfaces
-- Request/Response DTOs
-- Business enums
+**Co-location**: Keep code close to where it's used. Only create general helpers/utils if they're used throughout the entire project. Domains may have small helper files for domain-specific utilities, but only if the main files would become too cluttered.
 
-### Repository Layer (`internal/repository/postgres/`)
+### Shared Functionality
 
-- Implements domain repository interfaces
-- Uses `*pgxpool.Pool` for database access
-- Returns raw pgx errors (no wrapping)
-- Keeps logic "dumb" - no business rule validation
+**Embedded structs**: Use embedded structs for common functionality across domain models.
 
-### Handler Layer (`internal/handler/http/`)
+```go
+// domain/base.go
+type TimeStamps struct {
+    CreatedAt time.Time  `db:"created_at"`
+    UpdatedAt time.Time  `db:"updated_at"`
+    DeletedAt *time.Time `db:"deleted_at"`
+}
 
-- Gin HTTP handlers
-- Input validation
-- Routes organized under `/v1`
+// domain/exercise.go
+type Exercise struct {
+    Id          uint    `db:"id"`
+    Title       string  `db:"title"`
+    TimeStamps          // Embedded
+}
+```
+
+### Domain Entities
+
+**Struct tags**: Structs should use either `db` tags (for database entities) or `json` tags (for API DTOs), never both. Keep concerns separated.
+
+```go
+// Database entity
+type Exercise struct {
+    Id    uint   `db:"id"`
+    Title string `db:"title"`
+}
+
+// API response
+type ExerciseResponse struct {
+    Id    uint   `json:"id"`
+    Title string `json:"title"`
+}
+```
+
+### Repository Pattern
+
+Repositories implement standard CRUD operations using pgx with named arguments. Methods mutate pointers for Create/Update operations to return database-generated values.
+
+**Standard methods**:
+- `Create`: Inserts entity, mutates pointer to populate ID and timestamps
+- `GetById`: Returns single entity or error
+- `List`: Returns slice with optional limit/offset
+- `Update`: Updates entity, mutates pointer with returned values
+- `Delete`: Soft deletes by setting `deleted_at`
+
+```go
+func (r *exerciseRepository) Create(ctx context.Context, ex *domain.Exercise) error {
+    query := `INSERT INTO exercises (title) VALUES (@title) RETURNING *`
+    rows, _ := r.db.Query(ctx, query, pgx.NamedArgs{"title": ex.Title})
+    created, _ := pgx.CollectOneRow(rows, pgx.RowToStructByName[domain.Exercise])
+    *ex = created  // Mutate to populate ID and timestamps
+    return nil
+}
+```
 
 ---
 
 ## Database Conventions
 
-### Migrations
+### Standard Columns
 
-**Location:** `db/migrations/`
+**Timestamps**: Most tables use `created_at`, `updated_at`, and `deleted_at` columns for temporal tracking.
 
-**Naming:** `###_description.sql` (e.g., `001_create_exercises_table.sql`)
-
-**Structure:**
-```sql
--- CREATE section
-
-CREATE TABLE IF NOT EXISTS TABLE_NAME (
-  id BIGSERIAL PRIMARY KEY,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
----- create above / drop below ----
-
--- ROLLBACK section
-
-DROP TABLE IF EXISTS TABLE_NAME;
-```
-
-### Common Patterns
-
-**Timestamps:**
 ```sql
 created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+deleted_at TIMESTAMPTZ NULL DEFAULT NULL
 ```
 
-**Triggers for updatedAt:**
-```sql
-CREATE OR REPLACE TRIGGER set_updated_at
-BEFORE UPDATE ON TABLE_NAME
-FOR EACH ROW
-EXECUTE PROCEDURE trigger_set_on_updated();
-```
+### Performance
+
+**Indices**: Add indices to columns that need to be searchable, unless the performance impact is prohibitive.
 
 ---
 
 ## Testing Guidelines
 
-### Integration Tests
+### Test Package Naming
 
-**Location:** Same directory as implementation with `_test.go` suffix
+Each package that will be tested uses a test package named `<package>_test` (e.g., `postgres_test`).
 
-**Package:** Use `package postgres_test` for external testing
+### Assertion Methods
 
-**Setup:**
+**`log.Fatal` / `log.Fatalf`**: Use in `TestMain` for setup failures that prevent any tests from running (e.g., database connection failure).
+
+**`require`**: Use when a failure should immediately stop the current test. Typically for setup operations or prerequisites that must succeed for the test to continue.
+
 ```go
-var testDbPool *pgxpool.Pool
-
-func TestMain(m *testing.M) {
-    // Initialize test database connection
-    // Run tests
-    // Exit
-}
-
-func cleanTables(t *testing.T) {
-    // TRUNCATE tables RESTART IDENTITY CASCADE
-}
+require.NoError(t, err, "Failed creating user for test")
 ```
 
-**Test Naming:**
-- Function: `TestRepositoryName_MethodName`
-- Subtest: `[INTEGRATION]<entity action>description`
+**`assert`**: Use for actual test assertions. Test continues even if assertion fails, allowing multiple checks per test.
 
-**Structure:**
-1. Setup (create test data)
-2. Execute (call method under test)
-3. Assert (verify results)
-4. Verify (optional - check database state)
-
-### What to Test in Repositories
-
-**✅ Do Test:**
-- CRUD operations work correctly
-- Timestamps are populated
-- Pagination works
-- Foreign key relationships
-- Critical DB constraints (smoke tests)
-
-**❌ Don't Test:**
-- Business rule validation (belongs in service/domain layer)
-- Every possible DB constraint
-- PostgreSQL itself
+```go
+assert.NoError(t, err, "Should not error")
+assert.NotNil(t, ex.Id, "Id should be populated")
+```
 
 ---
 
 ## Error Handling
 
-### Repository Layer
-- Return raw pgx errors without wrapping
-- Let service layer interpret error types
-
-### Service Layer
-- Interpret pgx errors (not found, constraint violations, etc.)
-- Add business context
-- Return appropriate error types
-
-### Handler Layer
-- Convert service errors to HTTP status codes
-- Return user-friendly error messages
-
 ---
 
 ## Summary
-
-**Key Principles:**
-1. **Consistency** - Follow established patterns
-2. **Separation of Concerns** - Domain defines interfaces, repository implements
-3. **Dumb Repositories** - No business logic, just data access
-4. **Test Isolation** - Clean database between tests
-5. **Explicit Over Implicit** - List all columns, no SELECT *
 
 ---
 
@@ -216,5 +146,3 @@ func cleanTables(t *testing.T) {
 > Use this space to write quick notes about patterns you want to establish, conventions you're trying out, or reminders for Claude about your preferences.
 
 <!-- Add your temporary notes below this line -->
-
-

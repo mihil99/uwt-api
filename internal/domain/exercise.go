@@ -18,7 +18,7 @@ type ExerciseRepository interface {
 	Create(ctx context.Context, exercise *Exercise) error
 	GetById(ctx context.Context, id uint) (*Exercise, error)
 	List(ctx context.Context, limit *uint, offset *uint) ([]Exercise, error)
-	Update(ctx context.Context, id uint, exercise *Exercise) error
+	Update(ctx context.Context, id uint, exercise *ExerciseUpdate) (*Exercise, error)
 	Delete(ctx context.Context, id uint) error
 }
 
@@ -27,20 +27,22 @@ type ExerciseResponse struct {
 	ObfuscatedUserId *uint     `json:"userId,omitempty"`
 	Title            string    `json:"title"`
 	Description      *string   `json:"description,omitempty"`
-	CreatedAt        time.Time `json:"createdAt"`
-	UpdatedAt        time.Time `json:"updatedAt"`
+	CreatedAt        time.Time `json:"created_at"`
+	UpdatedAt        time.Time `json:"updated_at"`
+	DeletedAt        time.Time `json:"deleted_at"`
 }
 
-type CreateExerciseRequest struct {
+type ExerciseCreate struct {
 	Title       string  `json:"title" binding:"required"`
 	Description *string `json:"description"`
+	IsPublic    bool    `json:"is_public"`
 }
 
-type UpdateExerciseRequest struct {
+type ExerciseUpdate struct {
 	Title       *string `json:"title,omitempty"`
 	Description *string `json:"description,omitempty"`
+	IsPublic    *bool   `json:"is_public,omitempty"`
 }
 
-type CreatedExerciseResponse ExerciseResponse
-
-type UpdatedExerciseResponse CreatedExerciseResponse
+type ExerciseCreateResponse ExerciseResponse
+type ExerciseUpdateResponse ExerciseResponse

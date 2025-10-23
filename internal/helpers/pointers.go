@@ -11,3 +11,7 @@ func IntPtr(i int) *int {
 func UintPtr(u uint) *uint {
 	return &u
 }
+
+func BoolPtr(b bool) *bool {
+	return &b
+}

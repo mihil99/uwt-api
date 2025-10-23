@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"sort"
 	"testing"
 	"time"
 
@@ -225,29 +226,74 @@ func TestExerciseRepository_GetById(t *testing.T) {
 }
 
 func TestExerciseRepository_List(t *testing.T) {
+	ctx := context.Background()
+	r := postgres.NewExerciseRepository(testDbPool)
 	t.Run("Returns all exercises from in default case: 1 - 50", func(t *testing.T) {
 		cleanTables(t)
-		assert.True(t, false, "False testing stub")
+		seedTestDb(t)
+		exercises, err := r.List(ctx, nil, nil)
+		assert.NoError(t, err, "Error fetching list of exercises")
+		assert.Len(t, exercises, 50)
+		for i, exercise := range exercises {
+			assert.Equal(t, fmt.Sprintf("Exercise %d", i), exercise.Title)
+		}
 	})
 	t.Run("Returns exercises with right offset and limit", func(t *testing.T) {
 		cleanTables(t)
-		assert.True(t, false, "False testing stub")
+		seedTestDb(t)
+		exercises, err := r.List(ctx, helpers.UintPtr(20), helpers.UintPtr(10))
+		assert.NoError(t, err, "Error fetching list of exercises")
+		assert.Len(t, exercises, 20)
+		for i, exercise := range exercises {
+			assert.Equal(t, fmt.Sprintf("Exercise %d", i+10), exercise.Title)
+		}
 	})
 	t.Run("Returns empty list if no exercises found", func(t *testing.T) {
 		cleanTables(t)
-		assert.True(t, false, "False testing stub")
+		exercises, err := r.List(ctx, helpers.UintPtr(50), helpers.UintPtr(200000))
+		assert.NoError(t, err, "No results should return empty list")
+		assert.Len(t, exercises, 0, "Length of results should be 0")
 	})
 	t.Run("Orders results consistently by id", func(t *testing.T) {
 		cleanTables(t)
-		assert.True(t, false, "False testing stub")
+		seedTestDb(t)
+		exercises, err := r.List(ctx, nil, nil)
+		assert.NoError(t, err, "Should return exercises")
+		assert.Len(t, exercises, 50, "Length of results should be 50")
+		assert.True(t, sort.SliceIsSorted(exercises, func(i, j int) bool {
+			return exercises[i].Id < exercises[j].Id
+		}))
 	})
 }
 
 func TestExerciseRepository_Update(t *testing.T) {
-	cleanTables(t)
+	ctx := context.Background()
+	r := postgres.NewExerciseRepository(testDbPool)
 	t.Run("Updates exercise fields successfully", func(t *testing.T) {
 		cleanTables(t)
-		assert.True(t, false, "False testing stub")
+		ex := domain.Exercise{
+			UserId:      nil,
+			Title:       "Test exercise",
+			Description: nil,
+			IsPublic:    false,
+		}
+		err := r.Create(ctx, &ex)
+		require.NoError(t, err, "Need exercise before updating")
+		require.NotNil(t, ex.Id, "Need exercise id for update")
+
+		exUpdate := domain.ExerciseUpdate{
+			Title:       nil,
+			Description: helpers.StrPtr("New description"),
+			IsPublic:    helpers.BoolPtr(true),
+		}
+		updatedExercise, err := r.Update(ctx, ex.Id, &exUpdate)
+		require.NoError(t, err, "Update operation should work")
+		require.NotNil(t, updatedExercise, "Updated exercise should not be nil")
+		assert.Equal(t, exUpdate.Description, updatedExercise.Description)
+
+		foundEx, err := r.GetById(ctx, ex.Id)
+		require.NoError(t, err, "Need to check database values after update")
+		assert.EqualValues(t, updatedExercise, foundEx)
 	})
 	t.Run("Updates only provided fields (and updatedAt)", func(t *testing.T) {
 		cleanTables(t)

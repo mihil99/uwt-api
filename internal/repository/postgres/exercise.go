@@ -107,32 +107,33 @@ func (r *exerciseRepository) List(ctx context.Context, limit *uint, offset *uint
 	return exercises, nil
 }
 
-func (r *exerciseRepository) Update(ctx context.Context, id uint, ex *domain.Exercise) error {
+func (r *exerciseRepository) Update(ctx context.Context, id uint, exUpdate *domain.ExerciseUpdate) (*domain.Exercise, error) {
 	queryStr := `
 		UPDATE exercises
 		SET
 			title = COALESCE(NULLIF(@title, ''), title),
-			description = COALESCE(NULLIF(@description, ''), description)
+			description = COALESCE(NULLIF(@description, ''), description),
+			is_public = COALESCE(@is_public, is_public)
 		WHERE id=@id
-			AND is_deleted IS NULL
+			AND deleted_at IS NULL
 		RETURNING *
 	`
 
 	rows, err := r.db.Query(ctx, queryStr, pgx.NamedArgs{
-		"title":       ex.Title,
-		"description": ex.Description,
+		"title":       exUpdate.Title,
+		"description": exUpdate.Description,
+		"is_public":   exUpdate.IsPublic,
 		"id":          id,
 	})
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	updatedEx, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[domain.Exercise])
 	if err != nil {
-		return err
+		return nil, err
 	}
-	*ex = updatedEx
-	return nil
+	return &updatedEx, nil
 }
 
 func (r *exerciseRepository) Delete(ctx context.Context, id uint) error {

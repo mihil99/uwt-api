@@ -109,10 +109,11 @@ func TestExerciseRepository_Create(t *testing.T) {
 		}
 		err := r.Create(ctx, &ex)
 
-		assert.NoError(t, err, "Expecting no error when inserting a valid exercise")
+		require.NoError(t, err, "Expecting no error when inserting a valid exercise")
 		assert.NotNil(t, ex.Id, "Expecting id to be filled in after inserting")
 
 		foundEx, err := r.GetById(ctx, ex.Id)
+		require.NoError(t, err, "We need to get the exercise from the db directly after creation")
 		assert.EqualValues(t, ex, *foundEx, "Expecting values to be equal between db, and modified exercise after insert")
 	})
 	t.Run("Creating userSourced exercise.", func(t *testing.T) {
@@ -129,7 +130,7 @@ func TestExerciseRepository_Create(t *testing.T) {
 		}
 		err = r.Create(ctx, &ex)
 
-		assert.NoError(t, err, "Create operation shouldn't throw error")
+		require.NoError(t, err, "Create operation shouldn't throw error")
 		assert.NotNil(t, ex.Id, "Id should be filled in after creation")
 
 		foundEx, err := r.GetById(ctx, ex.Id)
@@ -158,11 +159,12 @@ func TestExerciseRepository_Create(t *testing.T) {
 		}
 
 		err := r.Create(ctx, &ex)
-		assert.NoError(t, err, "Creation of exercise should work")
+		require.NoError(t, err, "Creation of exercise should work")
 		assert.NotNil(t, ex.Id, "Id field should be filled in after creation")
 
 		foundEx, err := r.GetById(ctx, ex.Id)
 		require.NoError(t, err, "No exercise found after creation")
+		require.NotNil(t, foundEx, "No exercise found after creation")
 
 		assert.Equal(t, ex.Description, foundEx.Description)
 	})
@@ -177,7 +179,7 @@ func TestExerciseRepository_Create(t *testing.T) {
 		}
 
 		err := r.Create(ctx, &ex)
-		assert.NoError(t, err, "Creation of exercise should work")
+		require.NoError(t, err, "Creation of exercise should work")
 		assert.NotNil(t, ex.Id, "Id field should be filled in after creation")
 		assert.NotNil(t, ex.CreatedAt, "CreatedAt field should be filled in after creation")
 		assert.NotNil(t, ex.UpdatedAt, "UpdatedAt field should be filled in after creation")
@@ -232,7 +234,7 @@ func TestExerciseRepository_List(t *testing.T) {
 		cleanTables(t)
 		seedTestDb(t)
 		exercises, err := r.List(ctx, nil, nil)
-		assert.NoError(t, err, "Error fetching list of exercises")
+		require.NoError(t, err, "Error fetching list of exercises")
 		assert.Len(t, exercises, 50)
 		for i, exercise := range exercises {
 			assert.Equal(t, fmt.Sprintf("Exercise %d", i), exercise.Title)
@@ -242,7 +244,8 @@ func TestExerciseRepository_List(t *testing.T) {
 		cleanTables(t)
 		seedTestDb(t)
 		exercises, err := r.List(ctx, helpers.UintPtr(20), helpers.UintPtr(10))
-		assert.NoError(t, err, "Error fetching list of exercises")
+		require.NoError(t, err, "Error fetching list of exercises")
+		require.NotNil(t, exercises, "Exercises should be returned after fetching list")
 		assert.Len(t, exercises, 20)
 		for i, exercise := range exercises {
 			assert.Equal(t, fmt.Sprintf("Exercise %d", i+10), exercise.Title)
@@ -251,14 +254,16 @@ func TestExerciseRepository_List(t *testing.T) {
 	t.Run("Returns empty list if no exercises found", func(t *testing.T) {
 		cleanTables(t)
 		exercises, err := r.List(ctx, helpers.UintPtr(50), helpers.UintPtr(200000))
-		assert.NoError(t, err, "No results should return empty list")
+		require.NoError(t, err, "No results should return empty list")
+		require.NotNil(t, exercises, "No results should return empty list")
 		assert.Len(t, exercises, 0, "Length of results should be 0")
 	})
 	t.Run("Orders results consistently by id", func(t *testing.T) {
 		cleanTables(t)
 		seedTestDb(t)
 		exercises, err := r.List(ctx, nil, nil)
-		assert.NoError(t, err, "Should return exercises")
+		require.NoError(t, err, "Should return exercises")
+		require.NotNil(t, exercises, "Should return exercises")
 		assert.Len(t, exercises, 50, "Length of results should be 50")
 		assert.True(t, sort.SliceIsSorted(exercises, func(i, j int) bool {
 			return exercises[i].Id < exercises[j].Id
@@ -310,7 +315,6 @@ func TestExerciseRepository_Update(t *testing.T) {
 }
 
 func TestExerciseRepository_Delete(t *testing.T) {
-	cleanTables(t)
 	t.Run("Deletes exercise successfully", func(t *testing.T) {
 		cleanTables(t)
 		assert.True(t, false, "False testing stub")

@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -142,9 +143,11 @@ func (r *exerciseRepository) Delete(ctx context.Context, id uint) error {
 		SET deleted_at = NOW()
 		WHERE id=@id
 	`
-
-	_, err := r.db.Exec(ctx, queryStr, pgx.NamedArgs{
+	cmdTag, err := r.db.Exec(ctx, queryStr, pgx.NamedArgs{
 		"id": id,
 	})
+	if cmdTag.RowsAffected() != 1 {
+		return fmt.Errorf("No rows affected")
+	}
 	return err
 }

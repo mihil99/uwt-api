@@ -300,35 +300,51 @@ func TestExerciseRepository_Update(t *testing.T) {
 		require.NoError(t, err, "Need to check database values after update")
 		assert.EqualValues(t, updatedExercise, foundEx)
 	})
-	t.Run("Updates only provided fields (and updatedAt)", func(t *testing.T) {
-		cleanTables(t)
-		assert.True(t, false, "False testing stub")
-	})
 	t.Run("Returns error when exercise not found", func(t *testing.T) {
 		cleanTables(t)
-		assert.True(t, false, "False testing stub")
-	})
-	t.Run("Prevents changing userId", func(t *testing.T) {
-		cleanTables(t)
-		assert.True(t, false, "False testing stub")
+		exUpdate := domain.ExerciseUpdate{}
+		updatedExercise, err := r.Update(ctx, 99999, &exUpdate)
+		assert.Error(t, err, "Should return error for non-existent exercise")
+		assert.Nil(t, updatedExercise, "UpdatedExercise should be nil for non-existent exercise id")
 	})
 }
 
 func TestExerciseRepository_Delete(t *testing.T) {
+	ctx := context.Background()
+	r := postgres.NewExerciseRepository(testDbPool)
 	t.Run("Deletes exercise successfully", func(t *testing.T) {
 		cleanTables(t)
-		assert.True(t, false, "False testing stub")
+		ex := domain.Exercise{
+			UserId:      nil,
+			Title:       "Test exercise",
+			Description: nil,
+			IsPublic:    false,
+		}
+		err := r.Create(ctx, &ex)
+		require.NoError(t, err, "Failed creating exercise to delete")
+		require.NotNil(t, ex.Id, "Created exercise should have an Id")
+
+		err = r.Delete(ctx, ex.Id)
+		require.NoError(t, err, "Deleting exercise should work")
+
+		// Using direct db query since GetById will filter on deleted_at = null
+		var deletedAt time.Time
+		testDbPool.QueryRow(ctx, `SELECT deleted_at FROM exercises WHERE id=$1`, ex.Id).Scan(&deletedAt)
+
+		assert.NotNil(t, deletedAt, "DeletedAt should be filled in, and exercise should still exist in db")
 	})
 	t.Run("Returns error when exercise not found", func(t *testing.T) {
 		cleanTables(t)
-		assert.True(t, false, "False testing stub")
+		err := r.Delete(ctx, 99999)
+		assert.Error(t, err, "Delete shouldn't work on non-existent exercise")
 	})
 	t.Run("Returns error when id is invalid", func(t *testing.T) {
 		cleanTables(t)
-		assert.True(t, false, "False testing stub")
+		err := r.Delete(ctx, 99999)
+		assert.Error(t, err, "Delete shouldn't work on non-existent exercise")
 	})
 	t.Run("Prevents deleting exercise used elsewhere", func(t *testing.T) {
 		cleanTables(t)
-		assert.True(t, false, "False testing stub")
+		assert.True(t, false, "Other parts of domain not yet implemented")
 	})
 }

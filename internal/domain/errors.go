@@ -2,6 +2,11 @@ package domain
 
 import "fmt"
 
+const (
+	EntityTypeUser     = "User"
+	EntityTypeExercise = "Exercise"
+)
+
 type NotFoundError struct {
 	EntityType string
 	Id         uint

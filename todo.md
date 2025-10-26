@@ -5,7 +5,9 @@
 - [x] Remove userSourced in exercises table, add is_public column
 - [x] Database cleanup
 - [ ] Setup docs for functions
-- [ ] Go through project so far and write guidelines
+- [x] Go through project so far and write guidelines
 - [ ] Define more things
-  - [ ] test naming
+  - [x] test naming
   - [ ] ...
+- [ ] Go through project and switch from uint to uint32 wherever possible (possibly necessary for obfuscating ids)
+- [ ] Setup error handling

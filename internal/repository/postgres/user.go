@@ -22,12 +22,10 @@ func NewUserRepository(db *pgxpool.Pool) domain.UserRepository {
 func (r *userRepository) Create(ctx context.Context, user *domain.User) error {
 	queryStr := `
 		INSERT INTO users DEFAULT VALUES
-		RETURNING *
+		RETURNING id, created_at, updated_at, deleted_at
 	`
 
-	rows, err := r.db.Query(ctx, queryStr, pgx.NamedArgs{
-		"id": user.Id,
-	})
+	rows, err := r.db.Query(ctx, queryStr)
 	if err != nil {
 		return err
 	}
@@ -42,7 +40,7 @@ func (r *userRepository) Create(ctx context.Context, user *domain.User) error {
 
 func (r *userRepository) GetById(ctx context.Context, id uint) (*domain.User, error) {
 	queryStr := `
-		SELECT *
+		SELECT id, created_at, updated_at, deleted_at
 		FROM users
 		WHERE id=@id
 			AND deleted_at IS NULL
@@ -76,7 +74,7 @@ func (r *userRepository) List(ctx context.Context, limit *uint, offset *uint) ([
 	}
 
 	queryStr := `
-		SELECT *
+		SELECT id, created_at, updated_at, deleted_at
 		FROM users
 		WHERE deleted_at IS NULL
 		ORDER BY id ASC
@@ -116,8 +114,11 @@ func (r *userRepository) Delete(ctx context.Context, id uint) error {
 	cmdTag, err := r.db.Exec(ctx, queryStr, pgx.NamedArgs{
 		"id": id,
 	})
+	if err != nil {
+		return err
+	}
 	if cmdTag.RowsAffected() != 1 {
 		return fmt.Errorf("No rows affected")
 	}
-	return err
+	return nil
 }

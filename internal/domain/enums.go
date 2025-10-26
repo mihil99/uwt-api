@@ -77,7 +77,7 @@ func (s *SetType) Scan(value any) error {
 	val, ok := stringToSetType[string(b)]
 	if !ok {
 		*s = SetTypeUnknown
-		return fmt.Errorf("Unkown SetType: %s", string(b))
+		return fmt.Errorf("Unknown SetType: %s", string(b))
 	}
 
 	*s = val
@@ -93,7 +93,7 @@ func (t *TrackingStatus) Scan(value any) error {
 	val, ok := stringToTrackingStatus[string(b)]
 	if !ok {
 		*t = TrackingStatusUnknown
-		return fmt.Errorf("Unkown SetType: %s", string(b))
+		return fmt.Errorf("Unknown TrackingStatus: %s", string(b))
 	}
 
 	*t = val

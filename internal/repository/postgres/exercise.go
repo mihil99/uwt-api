@@ -23,7 +23,7 @@ func (r *exerciseRepository) Create(ctx context.Context, ex *domain.Exercise) er
 	queryStr := `
 			INSERT INTO exercises (user_id, title, description, is_public)
 			VALUES (@userId, @title, @description, @is_public)
-			RETURNING *
+			RETURNING id, user_id, title, description, is_public, created_at, updated_at, deleted_at
 	`
 
 	rows, err := r.db.Query(ctx, queryStr, pgx.NamedArgs{
@@ -117,7 +117,7 @@ func (r *exerciseRepository) Update(ctx context.Context, id uint, exUpdate *doma
 			is_public = COALESCE(@is_public, is_public)
 		WHERE id=@id
 			AND deleted_at IS NULL
-		RETURNING *
+		RETURNING id, user_id, title, description, is_public, created_at, updated_at, deleted_at
 	`
 
 	rows, err := r.db.Query(ctx, queryStr, pgx.NamedArgs{
@@ -146,6 +146,9 @@ func (r *exerciseRepository) Delete(ctx context.Context, id uint) error {
 	cmdTag, err := r.db.Exec(ctx, queryStr, pgx.NamedArgs{
 		"id": id,
 	})
+	if err != nil {
+		return err
+	}
 	if cmdTag.RowsAffected() != 1 {
 		return fmt.Errorf("No rows affected")
 	}

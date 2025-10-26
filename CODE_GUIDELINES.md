@@ -146,3 +146,5 @@ assert.NotNil(t, ex.Id, "Id should be populated")
 > Use this space to write quick notes about patterns you want to establish, conventions you're trying out, or reminders for Claude about your preferences.
 
 <!-- Add your temporary notes below this line -->
+
+- Never use `select *`, always specify all columns

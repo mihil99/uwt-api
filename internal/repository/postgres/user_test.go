@@ -136,7 +136,7 @@ func TestUserRepository_List(t *testing.T) {
 			assert.Equal(t, uint(i+11), user.Id)
 		}
 	})
-	t.Run("Returns empty list if no exercises found", func(t *testing.T) {
+	t.Run("Returns empty list if no users found", func(t *testing.T) {
 		CleanTables(t)
 		users, err := u.List(ctx, nil, helpers.UintPtr(99999))
 		require.NoError(t, err, "getting non-existent list of users shouldn't throw error")
@@ -171,7 +171,7 @@ func TestUserRepository_Delete(t *testing.T) {
 
 		// Using direct db query since GetById will filter on deleted_at = null
 		var deletedAt time.Time
-		testDbPool.QueryRow(ctx, `SELECT deleted_at FROM user WHERE id=$1`, ex.Id).Scan(&deletedAt)
+		testDbPool.QueryRow(ctx, `SELECT deleted_at FROM users WHERE id=$1`, ex.Id).Scan(&deletedAt)
 
 		assert.NotNil(t, deletedAt, "DeletedAt should be filled in, and user should still exist in db")
 	})

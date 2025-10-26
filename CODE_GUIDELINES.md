@@ -96,6 +96,18 @@ updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 deleted_at TIMESTAMPTZ NULL DEFAULT NULL
 ```
 
+### Query Patterns
+
+**Explicit column selection**: Always specify columns explicitly in SELECT queries rather than using `SELECT *`. This protects against schema changes and makes dependencies clear.
+
+```go
+// Good
+query := `SELECT id, title, user_id, created_at, updated_at FROM exercises WHERE id = $1`
+
+// Avoid
+query := `SELECT * FROM exercises WHERE id = $1`
+```
+
 ### Performance
 
 **Indices**: Add indices to columns that need to be searchable, unless the performance impact is prohibitive.
@@ -146,5 +158,3 @@ assert.NotNil(t, ex.Id, "Id should be populated")
 > Use this space to write quick notes about patterns you want to establish, conventions you're trying out, or reminders for Claude about your preferences.
 
 <!-- Add your temporary notes below this line -->
-
-- Never use `select *`, always specify all columns

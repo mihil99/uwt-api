@@ -7,8 +7,8 @@ type NotFoundError struct {
 	Id         uint
 }
 
-func (e *NotFoundError) Error() error {
-	return fmt.Errorf("%s with Id %d not found", e.EntityType, e.Id)
+func (e *NotFoundError) Error() string {
+	return fmt.Sprintf("%s with Id %d not found", e.EntityType, e.Id)
 }
 
 type ValidationError struct {
@@ -16,6 +16,6 @@ type ValidationError struct {
 	Message string
 }
 
-func (e *ValidationError) Error() error {
-	return fmt.Errorf("Validation failed on %s: %s", e.Field, e.Message)
+func (e *ValidationError) Error() string {
+	return fmt.Sprintf("Validation failed on %s: %s", e.Field, e.Message)
 }

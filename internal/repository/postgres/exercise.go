@@ -61,7 +61,10 @@ func (r *exerciseRepository) GetById(ctx context.Context, id uint) (*domain.Exer
 
 	ex, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[domain.Exercise])
 	if err != nil {
-		return nil, err
+		if err == pgx.ErrNoRows {
+			return nil, &domain.NotFoundError{EntityType: "Exercise", Id: id}
+		}
+		return nil, fmt.Errorf("Failed to get user %d: %w", id, err)
 	}
 
 	return &ex, nil

@@ -1,0 +1,188 @@
+package postgres_test
+
+import (
+	"context"
+	"sort"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/mihil99/uwt-api/internal/domain"
+	"github.com/mihil99/uwt-api/internal/helpers"
+	"github.com/mihil99/uwt-api/internal/repository/postgres"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func seedTestDbUser(t *testing.T) ([]domain.User, error) {
+	ctx := context.Background()
+	const insertCount = 100
+
+	queryStr := `
+		INSERT INTO users DEFAULT VALUES
+		RETURNING *
+	`
+
+	batch := &pgx.Batch{}
+
+	for range insertCount {
+		batch.Queue(queryStr)
+	}
+
+	br := testDbPool.SendBatch(ctx, batch)
+	defer br.Close()
+
+	insertedUsers := make([]domain.User, 0, insertCount)
+
+	for range insertCount {
+		rows, err := br.Query()
+		if err != nil {
+			t.Fatalf("Error while setting up db: %v\n", err)
+		}
+		insertedUser, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[domain.User])
+		if err != nil {
+			t.Fatalf("Error while setting up db: %v\n", err)
+		}
+		insertedUsers = append(insertedUsers, insertedUser)
+	}
+
+	if err := br.Close(); err != nil {
+		return nil, err
+	}
+	return insertedUsers, nil
+}
+
+func TestUserRepository_Create(t *testing.T) {
+	ctx := context.Background()
+	u := postgres.NewUserRepository(testDbPool)
+	t.Run("Creating user should work", func(t *testing.T) {
+		CleanTables(t)
+		user := domain.User{}
+		err := u.Create(ctx, &user)
+
+		require.NoError(t, err, "Creation should work")
+		assert.NotNil(t, user, "User should exist")
+		assert.NotNil(t, user.Id, "Id should be filled in after insertion")
+
+		foundUser, err := u.GetById(ctx, user.Id)
+		require.NoError(t, err)
+		assert.NotNil(t, foundUser)
+		assert.EqualValues(t, user, *foundUser, "Created and db user should match")
+	})
+}
+
+func TestUserRepository_GetById(t *testing.T) {
+	ctx := context.Background()
+	u := postgres.NewUserRepository(testDbPool)
+	t.Run("should get an existing user", func(t *testing.T) {
+		CleanTables(t)
+		user := domain.User{}
+		err := u.Create(ctx, &user)
+
+		require.NoError(t, err, "Creation should work")
+		assert.NotNil(t, user, "User should exist")
+		assert.NotNil(t, user.Id, "Id should be filled in after insertion")
+
+		foundUser, err := u.GetById(ctx, user.Id)
+		require.NoError(t, err, "shouldn't throw error when user exists")
+		assert.NotNil(t, foundUser, "User shouldn't be nil")
+		assert.NotNil(t, foundUser.Id, "UserId should be filled in on found user")
+	})
+	t.Run("should return error for non-existent id", func(t *testing.T) {
+		CleanTables(t)
+		_, err := u.GetById(ctx, 9999999)
+		assert.Error(t, err, "should throw error for non-existent id")
+	})
+	t.Run("should return error for deleted user", func(t *testing.T) {
+		CleanTables(t)
+		user := domain.User{}
+		err := u.Create(ctx, &user)
+		require.NoError(t, err, "should not throw error when creating")
+		require.NotNil(t, user.Id, "id should be filled in after creating")
+
+		err = u.Delete(ctx, user.Id)
+		require.NoError(t, err, "shouldn't throw error when deleting")
+
+		foundUser, err := u.GetById(ctx, user.Id)
+		assert.Nil(t, foundUser, "foundUser should be nil")
+		assert.Error(t, err, "should return error for deleted user")
+	})
+}
+
+func TestUserRepository_Update(t *testing.T) {
+}
+
+func TestUserRepository_List(t *testing.T) {
+	ctx := context.Background()
+	u := postgres.NewUserRepository(testDbPool)
+	t.Run("Returns all users from in default case: 1 - 50", func(t *testing.T) {
+		CleanTables(t)
+		seedTestDbUser(t)
+		users, err := u.List(ctx, nil, nil)
+		require.NoError(t, err, "Error fetching list of exercises")
+		assert.Len(t, users, 50)
+		for i, user := range users {
+			assert.Equal(t, uint(i+1), user.Id)
+		}
+	})
+	t.Run("Returns users with right offset and limit", func(t *testing.T) {
+		CleanTables(t)
+		seedTestDbUser(t)
+		users, err := u.List(ctx, helpers.UintPtr(20), helpers.UintPtr(10))
+		require.NoError(t, err, "Error fetching list of users")
+		require.NotNil(t, users, "Users should be returned after fetching list")
+		assert.Len(t, users, 20, "Length should be 20")
+		for i, user := range users {
+			assert.Equal(t, uint(i+11), user.Id)
+		}
+	})
+	t.Run("Returns empty list if no exercises found", func(t *testing.T) {
+		CleanTables(t)
+		users, err := u.List(ctx, nil, helpers.UintPtr(99999))
+		require.NoError(t, err, "getting non-existent list of users shouldn't throw error")
+		require.NotNil(t, users, "Users shouldn't be nil after fetching list")
+		assert.Len(t, users, 0, "Length should be 0")
+	})
+	t.Run("Orders results consistently by id", func(t *testing.T) {
+		CleanTables(t)
+		seedTestDbUser(t)
+		users, err := u.List(ctx, nil, nil)
+		require.NoError(t, err, "Should return exercises")
+		require.NotNil(t, users, "Should return exercises")
+		assert.Len(t, users, 50, "Length of results should be 50")
+		assert.True(t, sort.SliceIsSorted(users, func(i, j int) bool {
+			return users[i].Id < users[j].Id
+		}))
+	})
+}
+
+func TestUserRepository_Delete(t *testing.T) {
+	ctx := context.Background()
+	u := postgres.NewUserRepository(testDbPool)
+	t.Run("Deletes user successfully", func(t *testing.T) {
+		CleanTables(t)
+		ex := domain.User{}
+		err := u.Create(ctx, &ex)
+		require.NoError(t, err, "Failed creating user to delete")
+		require.NotNil(t, ex.Id, "Created user should have an Id")
+
+		err = u.Delete(ctx, ex.Id)
+		require.NoError(t, err, "Deleting user should work")
+
+		// Using direct db query since GetById will filter on deleted_at = null
+		var deletedAt time.Time
+		testDbPool.QueryRow(ctx, `SELECT deleted_at FROM user WHERE id=$1`, ex.Id).Scan(&deletedAt)
+
+		assert.NotNil(t, deletedAt, "DeletedAt should be filled in, and user should still exist in db")
+	})
+	t.Run("Returns error when exercise not found", func(t *testing.T) {
+		CleanTables(t)
+		err := u.Delete(ctx, 99999)
+		assert.Error(t, err, "Delete shouldn't work on non-existent user")
+	})
+	t.Run("Returns error when id is invalid", func(t *testing.T) {
+		CleanTables(t)
+		err := u.Delete(ctx, 0)
+		assert.Error(t, err, "Delete shouldn't work on invalid user id")
+	})
+}

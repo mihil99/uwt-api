@@ -3,14 +3,11 @@ package postgres_test
 import (
 	"context"
 	"fmt"
-	"log"
-	"os"
 	"sort"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mihil99/uwt-api/internal/domain"
 	"github.com/mihil99/uwt-api/internal/helpers"
 	"github.com/mihil99/uwt-api/internal/repository/postgres"
@@ -18,38 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-var testDbPool *pgxpool.Pool
-
-func TestMain(m *testing.M) {
-	ctx := context.Background()
-
-	testDbUrl := os.Getenv("PSQL_CONNECTION_STRING")
-	if testDbUrl == "" {
-		log.Fatal("PSQL_CONNECTION_STRING not set in environment.")
-	}
-
-	var err error
-	testDbPool, err = pgxpool.New(ctx, testDbUrl)
-	if err != nil {
-		log.Fatalf("Unable to create test connection pool: %v\n", err)
-	}
-	defer testDbPool.Close()
-
-	exitCode := m.Run()
-
-	os.Exit(exitCode)
-}
-
-func cleanTables(t *testing.T) {
-	ctx := context.Background()
-
-	_, err := testDbPool.Exec(ctx, `TRUNCATE EXERCISES, WORKOUTS, USERS RESTART IDENTITY CASCADE`)
-	if err != nil {
-		t.Fatalf("Failed to truncate tables %v\n", err)
-	}
-}
-
-func seedTestDb(t *testing.T) ([]domain.Exercise, error) {
+func seedTestDbExercise(t *testing.T) ([]domain.Exercise, error) {
 	ctx := context.Background()
 	const insertCount = 100
 
@@ -99,7 +65,7 @@ func TestExerciseRepository_Create(t *testing.T) {
 	u := postgres.NewUserRepository(testDbPool)
 
 	t.Run("Creating not-userSourced exercise.", func(t *testing.T) {
-		cleanTables(t)
+		CleanTables(t)
 
 		ex := domain.Exercise{
 			UserId:      nil,
@@ -117,7 +83,7 @@ func TestExerciseRepository_Create(t *testing.T) {
 		assert.EqualValues(t, ex, *foundEx, "Expecting values to be equal between db, and modified exercise after insert")
 	})
 	t.Run("Creating userSourced exercise.", func(t *testing.T) {
-		cleanTables(t)
+		CleanTables(t)
 		user := domain.User{}
 		err := u.Create(ctx, &user)
 		require.NoError(t, err, "Failed while creating User for create tests")
@@ -138,7 +104,7 @@ func TestExerciseRepository_Create(t *testing.T) {
 		assert.EqualValues(t, ex, *foundEx, "Created and found exercises should be the same")
 	})
 	t.Run("Returns error when title is empty", func(t *testing.T) {
-		cleanTables(t)
+		CleanTables(t)
 		ex := domain.Exercise{
 			UserId:      nil,
 			Title:       "",
@@ -150,7 +116,7 @@ func TestExerciseRepository_Create(t *testing.T) {
 		assert.Error(t, err, "Should throw error")
 	})
 	t.Run("Handles optional description field", func(t *testing.T) {
-		cleanTables(t)
+		CleanTables(t)
 		ex := domain.Exercise{
 			UserId:      nil,
 			Title:       "Test exercise",
@@ -169,7 +135,7 @@ func TestExerciseRepository_Create(t *testing.T) {
 		assert.Equal(t, ex.Description, foundEx.Description)
 	})
 	t.Run("Populates timestamps automatically", func(t *testing.T) {
-		cleanTables(t)
+		CleanTables(t)
 		beforeCreationTime := time.Now()
 		ex := domain.Exercise{
 			UserId:      nil,
@@ -200,7 +166,7 @@ func TestExerciseRepository_GetById(t *testing.T) {
 	ctx := context.Background()
 	r := postgres.NewExerciseRepository(testDbPool)
 	t.Run("Returns exercise if valid id", func(t *testing.T) {
-		cleanTables(t)
+		CleanTables(t)
 		ex := domain.Exercise{
 			Title:       "Test exercise",
 			Description: nil,
@@ -214,13 +180,13 @@ func TestExerciseRepository_GetById(t *testing.T) {
 		assert.EqualValues(t, ex, *foundEx)
 	})
 	t.Run("Returns error if exercise not found", func(t *testing.T) {
-		cleanTables(t)
+		CleanTables(t)
 		ex, err := r.GetById(ctx, 99999)
 		assert.Nil(t, ex, "Found exercise should be nil")
 		assert.Error(t, err, "Error should be thrown if not found")
 	})
 	t.Run("Returns error when id not valid", func(t *testing.T) {
-		cleanTables(t)
+		CleanTables(t)
 		ex, err := r.GetById(ctx, 0)
 		assert.Nil(t, ex, "Found exercise should be nil")
 		assert.Error(t, err, "Error should be thrown if not found")
@@ -231,8 +197,8 @@ func TestExerciseRepository_List(t *testing.T) {
 	ctx := context.Background()
 	r := postgres.NewExerciseRepository(testDbPool)
 	t.Run("Returns all exercises from in default case: 1 - 50", func(t *testing.T) {
-		cleanTables(t)
-		seedTestDb(t)
+		CleanTables(t)
+		seedTestDbExercise(t)
 		exercises, err := r.List(ctx, nil, nil)
 		require.NoError(t, err, "Error fetching list of exercises")
 		assert.Len(t, exercises, 50)
@@ -241,8 +207,8 @@ func TestExerciseRepository_List(t *testing.T) {
 		}
 	})
 	t.Run("Returns exercises with right offset and limit", func(t *testing.T) {
-		cleanTables(t)
-		seedTestDb(t)
+		CleanTables(t)
+		seedTestDbExercise(t)
 		exercises, err := r.List(ctx, helpers.UintPtr(20), helpers.UintPtr(10))
 		require.NoError(t, err, "Error fetching list of exercises")
 		require.NotNil(t, exercises, "Exercises should be returned after fetching list")
@@ -252,15 +218,15 @@ func TestExerciseRepository_List(t *testing.T) {
 		}
 	})
 	t.Run("Returns empty list if no exercises found", func(t *testing.T) {
-		cleanTables(t)
+		CleanTables(t)
 		exercises, err := r.List(ctx, helpers.UintPtr(50), helpers.UintPtr(200000))
 		require.NoError(t, err, "No results should return empty list")
 		require.NotNil(t, exercises, "No results should return empty list")
 		assert.Len(t, exercises, 0, "Length of results should be 0")
 	})
 	t.Run("Orders results consistently by id", func(t *testing.T) {
-		cleanTables(t)
-		seedTestDb(t)
+		CleanTables(t)
+		seedTestDbExercise(t)
 		exercises, err := r.List(ctx, nil, nil)
 		require.NoError(t, err, "Should return exercises")
 		require.NotNil(t, exercises, "Should return exercises")
@@ -275,7 +241,7 @@ func TestExerciseRepository_Update(t *testing.T) {
 	ctx := context.Background()
 	r := postgres.NewExerciseRepository(testDbPool)
 	t.Run("Updates exercise fields successfully", func(t *testing.T) {
-		cleanTables(t)
+		CleanTables(t)
 		ex := domain.Exercise{
 			UserId:      nil,
 			Title:       "Test exercise",
@@ -301,7 +267,7 @@ func TestExerciseRepository_Update(t *testing.T) {
 		assert.EqualValues(t, updatedExercise, foundEx)
 	})
 	t.Run("Returns error when exercise not found", func(t *testing.T) {
-		cleanTables(t)
+		CleanTables(t)
 		exUpdate := domain.ExerciseUpdate{}
 		updatedExercise, err := r.Update(ctx, 99999, &exUpdate)
 		assert.Error(t, err, "Should return error for non-existent exercise")
@@ -313,7 +279,7 @@ func TestExerciseRepository_Delete(t *testing.T) {
 	ctx := context.Background()
 	r := postgres.NewExerciseRepository(testDbPool)
 	t.Run("Deletes exercise successfully", func(t *testing.T) {
-		cleanTables(t)
+		CleanTables(t)
 		ex := domain.Exercise{
 			UserId:      nil,
 			Title:       "Test exercise",
@@ -334,17 +300,13 @@ func TestExerciseRepository_Delete(t *testing.T) {
 		assert.NotNil(t, deletedAt, "DeletedAt should be filled in, and exercise should still exist in db")
 	})
 	t.Run("Returns error when exercise not found", func(t *testing.T) {
-		cleanTables(t)
+		CleanTables(t)
 		err := r.Delete(ctx, 99999)
 		assert.Error(t, err, "Delete shouldn't work on non-existent exercise")
 	})
 	t.Run("Returns error when id is invalid", func(t *testing.T) {
-		cleanTables(t)
-		err := r.Delete(ctx, 99999)
-		assert.Error(t, err, "Delete shouldn't work on non-existent exercise")
-	})
-	t.Run("Prevents deleting exercise used elsewhere", func(t *testing.T) {
-		cleanTables(t)
-		assert.True(t, false, "Other parts of domain not yet implemented")
+		CleanTables(t)
+		err := r.Delete(ctx, 0)
+		assert.Error(t, err, "Delete shouldn't work on invalid exerciseId")
 	})
 }

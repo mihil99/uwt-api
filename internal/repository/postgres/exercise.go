@@ -113,7 +113,7 @@ func (r *exerciseRepository) Update(ctx context.Context, id uint, exUpdate *doma
 		UPDATE exercises
 		SET
 			title = COALESCE(NULLIF(@title, ''), title),
-			description = COALESCE(NULLIF(@description, ''), description),
+			description = COALESCE(@description, description),
 			is_public = COALESCE(@is_public, is_public)
 		WHERE id=@id
 			AND deleted_at IS NULL

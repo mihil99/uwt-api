@@ -69,33 +69,51 @@ func (t TrackingStatus) Value() (driver.Value, error) {
 }
 
 func (s *SetType) Scan(value any) error {
-	b, ok := value.([]byte)
-	if !ok {
-		return fmt.Errorf("Type assertion to []byte failed for SetType")
+	if value == nil {
+		return fmt.Errorf("Cannot scan NULL into SetType")
 	}
 
-	val, ok := stringToSetType[string(b)]
+	var strVal string
+	switch v := value.(type) {
+	case []byte:
+		strVal = string(v)
+	case string:
+		strVal = v
+	default:
+		return fmt.Errorf("Cannot scan type %T into SetType", value)
+	}
+
+	setType, ok := stringToSetType[strVal]
 	if !ok {
 		*s = SetTypeUnknown
-		return fmt.Errorf("Unknown SetType: %s", string(b))
+		return fmt.Errorf("Unknown SetType value %s", strVal)
 	}
 
-	*s = val
+	*s = setType
 	return nil
 }
 
 func (t *TrackingStatus) Scan(value any) error {
-	b, ok := value.([]byte)
-	if !ok {
-		return fmt.Errorf("Type assertion to []byte failed for TrackingStatus")
+	if value == nil {
+		return fmt.Errorf("Cannot scan NULL into TrackingStatus")
 	}
 
-	val, ok := stringToTrackingStatus[string(b)]
+	var strVal string
+	switch v := value.(type) {
+	case []byte:
+		strVal = string(v)
+	case string:
+		strVal = v
+	default:
+		return fmt.Errorf("Cannot scan type %T into TrackingStatus", value)
+	}
+
+	trackingStatus, ok := stringToTrackingStatus[strVal]
 	if !ok {
 		*t = TrackingStatusUnknown
-		return fmt.Errorf("Unknown TrackingStatus: %s", string(b))
+		return fmt.Errorf("Unknown SetType value %s", strVal)
 	}
 
-	*t = val
+	*t = trackingStatus
 	return nil
 }

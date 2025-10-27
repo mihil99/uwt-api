@@ -6,6 +6,7 @@
 - [x] Database cleanup
 - [ ] Setup docs for functions
 - [x] Go through project so far and write guidelines
+- [ ] implement logging
 - [ ] Define more things
   - [x] test naming
   - [ ] ...

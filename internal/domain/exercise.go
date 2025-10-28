@@ -22,6 +22,14 @@ type ExerciseRepository interface {
 	Delete(ctx context.Context, id uint) error
 }
 
+type ExerciseService interface {
+	Create(ctx context.Context, exercise *ExerciseCreate) error
+	GetById(ctx context.Context, id uint) (*Exercise, error)
+	List(ctx context.Context, limit *uint, offset *uint) ([]Exercise, error)
+	Update(ctx context.Context, id uint, exercise *ExerciseUpdate) (*Exercise, error)
+	Delete(ctx context.Context, id uint) error
+}
+
 type ExerciseResponse struct {
 	ObfuscatedId     uint      `json:"id"`
 	ObfuscatedUserId *uint     `json:"userId,omitempty"`

@@ -2,12 +2,15 @@ package http
 
 import (
 	gin "github.com/gin-gonic/gin"
+	"github.com/mihil99/uwt-api/internal/domain"
+	"github.com/mihil99/uwt-api/internal/handler"
 )
 
-func RegisterRoutes(router *gin.Engine) {
+func RegisterRoutes(router *gin.Engine, exerciseService *domain.ExerciseService) {
 	handlerStub := func(c *gin.Context) {
 		c.String(200, "[%s] %s\n", c.Request.Method, c.Request.URL.Path)
 	}
+	exerciseHandler := handler.NewExerciseHandler(*exerciseService)
 
 	// general
 	router.GET("/ping", handlerStub)
@@ -63,14 +66,14 @@ func RegisterRoutes(router *gin.Engine) {
 		exercises := v1.Group("/exercises")
 		{
 			// general
-			exercises.GET("", handlerStub)
-			exercises.POST("", handlerStub)
+			exercises.GET("", exerciseHandler.List)
+			exercises.POST("", exerciseHandler.Create)
 
 			// specific
-			exercises.GET("/:exerciseId", handlerStub)
-			exercises.PATCH("/:exerciseId", handlerStub)
-			exercises.PUT("/:exerciseId", handlerStub)
-			exercises.DELETE("/:exerciseId", handlerStub)
+			exercises.GET("/:exerciseId", exerciseHandler.GetById)
+			exercises.PATCH("/:exerciseId", exerciseHandler.Update)
+			exercises.PUT("/:exerciseId", exerciseHandler.Update)
+			exercises.DELETE("/:exerciseId", exerciseHandler.Delete)
 		}
 
 		// users

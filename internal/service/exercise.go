@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/mihil99/uwt-api/internal/domain"
+	"github.com/mihil99/uwt-api/internal/helpers"
 )
 
 type exerciseService struct {
@@ -27,12 +28,38 @@ func (s *exerciseService) Create(ctx context.Context, exerciseCreate *domain.Exe
 	return s.repo.Create(ctx, &exercise)
 }
 
-func (s *exerciseService) GetById(ctx context.Context, id uint64) (*domain.Exercise, error) {
-	return s.repo.GetById(ctx, id)
+func (s *exerciseService) GetById(ctx context.Context, id uint64) (*domain.ExerciseResponse, error) {
+	exercise, _ := s.repo.GetById(ctx, id)
+	response := &domain.ExerciseResponse{
+		ObfuscatedId:     domain.Id(exercise.Id),
+		ObfuscatedUserId: helpers.IdPtr(domain.Id(*exercise.UserId)),
+		Title:            exercise.Title,
+		Description:      exercise.Description,
+		IsPublic:         exercise.IsPublic,
+		CreatedAt:        exercise.CreatedAt,
+		UpdatedAt:        exercise.UpdatedAt,
+		DeletedAt:        exercise.DeletedAt,
+	}
+	return response, nil
 }
 
-func (s *exerciseService) List(ctx context.Context, limit *uint, offset *uint) ([]domain.Exercise, error) {
-	return s.repo.List(ctx, limit, offset)
+func (s *exerciseService) List(ctx context.Context, limit *uint, offset *uint) ([]domain.ExerciseResponse, error) {
+	exercises, _ := s.repo.List(ctx, limit, offset)
+	var responses []domain.ExerciseResponse
+	for _, exercise := range exercises {
+		response := domain.ExerciseResponse{
+			ObfuscatedId:     domain.Id(exercise.Id),
+			ObfuscatedUserId: helpers.Uint64ToIdPtr(exercise.UserId),
+			Title:            exercise.Title,
+			Description:      exercise.Description,
+			IsPublic:         exercise.IsPublic,
+			CreatedAt:        exercise.CreatedAt,
+			UpdatedAt:        exercise.UpdatedAt,
+			DeletedAt:        exercise.DeletedAt,
+		}
+		responses = append(responses, response)
+	}
+	return responses, nil
 }
 
 func (s *exerciseService) Update(ctx context.Context, id uint64, exercise *domain.ExerciseUpdate) (*domain.Exercise, error) {

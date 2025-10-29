@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
@@ -40,6 +41,11 @@ func (r *exerciseRepository) Create(ctx context.Context, ex *domain.Exercise) er
 	if err != nil {
 		return err
 	}
+	fmt.Printf(" create %v\n", createdEx)
+	marshalled, _ := json.Marshal(createdEx)
+	fmt.Printf(" marshalled %s\n", marshalled)
+	unmarshalled, _ := json.Marshal(createdEx)
+	fmt.Printf(" unmarshalled %s\n", unmarshalled)
 	*ex = createdEx
 	return nil
 }

@@ -24,20 +24,21 @@ type ExerciseRepository interface {
 
 type ExerciseService interface {
 	Create(ctx context.Context, exercise *ExerciseCreate) error
-	GetById(ctx context.Context, id uint64) (*Exercise, error)
-	List(ctx context.Context, limit *uint, offset *uint) ([]Exercise, error)
+	GetById(ctx context.Context, id uint64) (*ExerciseResponse, error)
+	List(ctx context.Context, limit *uint, offset *uint) ([]ExerciseResponse, error)
 	Update(ctx context.Context, id uint64, exercise *ExerciseUpdate) (*Exercise, error)
 	Delete(ctx context.Context, id uint64) error
 }
 
 type ExerciseResponse struct {
-	ObfuscatedId     uint64    `json:"id"`
-	ObfuscatedUserId *uint64   `json:"userId,omitempty"`
-	Title            string    `json:"title"`
-	Description      *string   `json:"description,omitempty"`
-	CreatedAt        time.Time `json:"created_at"`
-	UpdatedAt        time.Time `json:"updated_at"`
-	DeletedAt        time.Time `json:"deleted_at"`
+	ObfuscatedId     Id         `json:"id"`
+	ObfuscatedUserId *Id        `json:"userId,omitempty"`
+	Title            string     `json:"title"`
+	Description      *string    `json:"description,omitempty"`
+	IsPublic         bool       `json:"is_public"`
+	CreatedAt        time.Time  `json:"created_at"`
+	UpdatedAt        time.Time  `json:"updated_at"`
+	DeletedAt        *time.Time `json:"deleted_at"`
 }
 
 type ExerciseCreate struct {

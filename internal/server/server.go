@@ -2,7 +2,9 @@ package server
 
 import (
 	"context"
+	"math/big"
 
+	"github.com/c2h5oh/hide"
 	gin "github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mihil99/uwt-api/internal/handler/http"
@@ -12,6 +14,7 @@ import (
 
 func Create() *gin.Engine {
 	server := gin.Default()
+	hide.Default.SetUint64(big.NewInt(2860486313))
 	server.GET("/", func(c *gin.Context) {
 		c.String(200, "Hi!\n")
 	})

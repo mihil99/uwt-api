@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"fmt"
 	"net/http"
 	"strconv"
 
@@ -28,6 +29,7 @@ func NewExerciseHandler(service domain.ExerciseService) ExerciseHandler {
 
 func (h *exerciseHandler) Create(c *gin.Context) {
 	var req domain.ExerciseCreate
+	fmt.Printf("%v", req)
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return

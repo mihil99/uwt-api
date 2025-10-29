@@ -1,11 +1,14 @@
 package domain
 
 import (
+	// "fmt"
+	// "strconv"
 	"fmt"
 	"strconv"
 	"time"
 
 	"github.com/c2h5oh/hide"
+	// "github.com/c2h5oh/hide"
 )
 
 type TimeStamps struct {
@@ -13,8 +16,6 @@ type TimeStamps struct {
 	UpdatedAt time.Time  `db:"updated_at"`
 	DeletedAt *time.Time `db:"deleted_at"`
 }
-
-type Id uint64
 
 // func (id Id) MarshalJSON() ([]byte, error) {
 // 	fmt.Println("here")
@@ -48,16 +49,46 @@ type Id uint64
 // 	return nil
 // }
 
+// func (id Id) MarshalJSON() ([]byte, error) {
+// 	obfuscated := hide.Default.Uint64Obfuscate(uint64(id))
+// 	fmt.Println("here")
+// 	return []byte(fmt.Sprintf(`%d`, obfuscated)), nil
+// }
+
+// func (id *Id) UnmarshalJSON(data []byte) error {
+// 	fmt.Println("here")
+// 	str := string(data)
+// 	decoded, err := strconv.ParseUint(str, 10, 64)
+// 	if err != nil {
+// 		return err
+// 	}
+// 	deobfuscated := hide.Default.Uint64Deobfuscate(decoded)
+// 	*id = Id(deobfuscated)
+// 	return nil
+// }
+
+type Id uint64
+
 func (id Id) MarshalJSON() ([]byte, error) {
 	obfuscated := hide.Default.Uint64Obfuscate(uint64(id))
-	fmt.Println("here")
-	return fmt.Appendf(nil, `%d`, obfuscated), nil
+	return []byte(fmt.Sprintf(`%d`, obfuscated)), nil
 }
 
 func (id *Id) UnmarshalJSON(data []byte) error {
-	fmt.Println("here")
 	str := string(data)
 	decoded, err := strconv.ParseUint(str, 10, 64)
+	if err != nil {
+		return err
+	}
+	deobfuscated := hide.Default.Uint64Deobfuscate(decoded)
+	*id = Id(deobfuscated)
+	return nil
+}
+
+// For URI binding (this is what Gin uses!)
+func (id *Id) UnmarshalParam(param string) error {
+	fmt.Println("UnmarshalParam called:", param)
+	decoded, err := strconv.ParseUint(param, 10, 64)
 	if err != nil {
 		return err
 	}

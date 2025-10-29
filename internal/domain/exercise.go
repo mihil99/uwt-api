@@ -41,6 +41,10 @@ type ExerciseResponse struct {
 	DeletedAt        *time.Time `json:"deleted_at"`
 }
 
+type ExerciseGet struct {
+	Id Id `uri:"exerciseId" binding:"required"`
+}
+
 type ExerciseCreate struct {
 	Title       string  `json:"title" binding:"required"`
 	Description *string `json:"description"`

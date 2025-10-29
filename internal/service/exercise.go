@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"github.com/mihil99/uwt-api/internal/domain"
-	"github.com/mihil99/uwt-api/internal/helpers"
 )
 
 type exerciseService struct {
@@ -29,10 +28,13 @@ func (s *exerciseService) Create(ctx context.Context, exerciseCreate *domain.Exe
 }
 
 func (s *exerciseService) GetById(ctx context.Context, id uint64) (*domain.ExerciseResponse, error) {
-	exercise, _ := s.repo.GetById(ctx, id)
+	exercise, err := s.repo.GetById(ctx, id)
+	if err != nil {
+		return nil, err
+	}
 	response := &domain.ExerciseResponse{
 		ObfuscatedId:     domain.Id(exercise.Id),
-		ObfuscatedUserId: helpers.IdPtr(domain.Id(*exercise.UserId)),
+		ObfuscatedUserId: (*domain.Id)(exercise.UserId),
 		Title:            exercise.Title,
 		Description:      exercise.Description,
 		IsPublic:         exercise.IsPublic,
@@ -44,12 +46,15 @@ func (s *exerciseService) GetById(ctx context.Context, id uint64) (*domain.Exerc
 }
 
 func (s *exerciseService) List(ctx context.Context, limit *uint, offset *uint) ([]domain.ExerciseResponse, error) {
-	exercises, _ := s.repo.List(ctx, limit, offset)
+	exercises, err := s.repo.List(ctx, limit, offset)
+	if err != nil {
+		return nil, err
+	}
 	var responses []domain.ExerciseResponse
 	for _, exercise := range exercises {
 		response := domain.ExerciseResponse{
 			ObfuscatedId:     domain.Id(exercise.Id),
-			ObfuscatedUserId: helpers.Uint64ToIdPtr(exercise.UserId),
+			ObfuscatedUserId: (*domain.Id)(exercise.UserId),
 			Title:            exercise.Title,
 			Description:      exercise.Description,
 			IsPublic:         exercise.IsPublic,

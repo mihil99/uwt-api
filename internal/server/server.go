@@ -15,6 +15,7 @@ import (
 func Create() *gin.Engine {
 	server := gin.Default()
 	hide.Default.SetUint64(big.NewInt(2860486313))
+	hide.Default.SetXor(big.NewInt(9823475029))
 	server.GET("/", func(c *gin.Context) {
 		c.String(200, "Hi!\n")
 	})

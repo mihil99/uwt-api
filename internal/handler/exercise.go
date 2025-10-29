@@ -42,13 +42,15 @@ func (h *exerciseHandler) Create(c *gin.Context) {
 }
 
 func (h *exerciseHandler) GetById(c *gin.Context) {
-	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Invalid exercise Id"})
+	// id, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	var req domain.ExerciseGet
+	if err := c.ShouldBindUri(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	exercise, err := h.service.GetById(c.Request.Context(), uint64(id))
+	fmt.Println(req.Id)
+	exercise, err := h.service.GetById(c.Request.Context(), uint64(req.Id))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "exercise not found"})
 		return

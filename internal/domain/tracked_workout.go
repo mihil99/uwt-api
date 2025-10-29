@@ -1,9 +1,9 @@
 package domain
 
 type TrackedWorkout struct {
-	id        uint
-	WorkoutId uint
-	UserId    uint
+	Id        uint64
+	WorkoutId uint64
+	UserId    uint64
 	Status    TrackingStatus
 	TimeStamps
 }

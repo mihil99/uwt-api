@@ -70,7 +70,7 @@ func (t TrackingStatus) Value() (driver.Value, error) {
 
 func (s *SetType) Scan(value any) error {
 	if value == nil {
-		return fmt.Errorf("Cannot scan NULL into SetType")
+		return fmt.Errorf("cannot scan NULL into SetType")
 	}
 
 	var strVal string
@@ -80,13 +80,13 @@ func (s *SetType) Scan(value any) error {
 	case string:
 		strVal = v
 	default:
-		return fmt.Errorf("Cannot scan type %T into SetType", value)
+		return fmt.Errorf("cannot scan type %T into SetType", value)
 	}
 
 	setType, ok := stringToSetType[strVal]
 	if !ok {
 		*s = SetTypeUnknown
-		return fmt.Errorf("Unknown SetType value %s", strVal)
+		return fmt.Errorf("unknown SetType value %s", strVal)
 	}
 
 	*s = setType
@@ -95,7 +95,7 @@ func (s *SetType) Scan(value any) error {
 
 func (t *TrackingStatus) Scan(value any) error {
 	if value == nil {
-		return fmt.Errorf("Cannot scan NULL into TrackingStatus")
+		return fmt.Errorf("cannot scan NULL into TrackingStatus")
 	}
 
 	var strVal string
@@ -105,13 +105,13 @@ func (t *TrackingStatus) Scan(value any) error {
 	case string:
 		strVal = v
 	default:
-		return fmt.Errorf("Cannot scan type %T into TrackingStatus", value)
+		return fmt.Errorf("cannot scan type %T into TrackingStatus", value)
 	}
 
 	trackingStatus, ok := stringToTrackingStatus[strVal]
 	if !ok {
 		*t = TrackingStatusUnknown
-		return fmt.Errorf("Unknown SetType value %s", strVal)
+		return fmt.Errorf("unknown TrackingStatus value %s", strVal)
 	}
 
 	*t = trackingStatus

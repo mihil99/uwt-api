@@ -5,7 +5,7 @@ import (
 )
 
 type Set struct {
-	Id             uint
+	Id             uint64
 	Type           SetType
 	SetInformation json.RawMessage
 	Hash           string

@@ -1,12 +1,12 @@
 package domain
 
 type WorkoutItem struct {
-	Id          uint
-	WorkoutId   uint
-	Exercise1Id uint
-	Exercise2Id *uint
-	Exercise3Id *uint
+	Id          uint64
+	WorkoutId   uint64
+	Exercise1Id uint64
+	Exercise2Id *uint64
+	Exercise3Id *uint64
 	OrderIndex  uint8
-	SetsId      uint
+	SetsId      uint64
 	TimeStamps
 }

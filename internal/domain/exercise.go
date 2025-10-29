@@ -6,8 +6,8 @@ import (
 )
 
 type Exercise struct {
-	Id          uint    `db:"id"`
-	UserId      *uint   `db:"user_id"`
+	Id          uint64  `db:"id"`
+	UserId      *uint64 `db:"user_id"`
 	Title       string  `db:"title"`
 	Description *string `db:"description"`
 	IsPublic    bool    `db:"is_public"`
@@ -16,23 +16,23 @@ type Exercise struct {
 
 type ExerciseRepository interface {
 	Create(ctx context.Context, exercise *Exercise) error
-	GetById(ctx context.Context, id uint) (*Exercise, error)
+	GetById(ctx context.Context, id uint64) (*Exercise, error)
 	List(ctx context.Context, limit *uint, offset *uint) ([]Exercise, error)
-	Update(ctx context.Context, id uint, exercise *ExerciseUpdate) (*Exercise, error)
-	Delete(ctx context.Context, id uint) error
+	Update(ctx context.Context, id uint64, exercise *ExerciseUpdate) (*Exercise, error)
+	Delete(ctx context.Context, id uint64) error
 }
 
 type ExerciseService interface {
 	Create(ctx context.Context, exercise *ExerciseCreate) error
-	GetById(ctx context.Context, id uint) (*Exercise, error)
+	GetById(ctx context.Context, id uint64) (*Exercise, error)
 	List(ctx context.Context, limit *uint, offset *uint) ([]Exercise, error)
-	Update(ctx context.Context, id uint, exercise *ExerciseUpdate) (*Exercise, error)
-	Delete(ctx context.Context, id uint) error
+	Update(ctx context.Context, id uint64, exercise *ExerciseUpdate) (*Exercise, error)
+	Delete(ctx context.Context, id uint64) error
 }
 
 type ExerciseResponse struct {
-	ObfuscatedId     uint      `json:"id"`
-	ObfuscatedUserId *uint     `json:"userId,omitempty"`
+	ObfuscatedId     uint64    `json:"id"`
+	ObfuscatedUserId *uint64   `json:"userId,omitempty"`
 	Title            string    `json:"title"`
 	Description      *string   `json:"description,omitempty"`
 	CreatedAt        time.Time `json:"created_at"`

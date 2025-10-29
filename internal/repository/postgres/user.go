@@ -38,7 +38,7 @@ func (r *userRepository) Create(ctx context.Context, user *domain.User) error {
 	return nil
 }
 
-func (r *userRepository) GetById(ctx context.Context, id uint) (*domain.User, error) {
+func (r *userRepository) GetById(ctx context.Context, id uint64) (*domain.User, error) {
 	queryStr := `
 		SELECT id, created_at, updated_at, deleted_at
 		FROM users
@@ -101,11 +101,11 @@ func (r *userRepository) List(ctx context.Context, limit *uint, offset *uint) ([
 	return users, nil
 }
 
-func (r *userRepository) Update(ctx context.Context, id uint, ex *domain.User) error {
+func (r *userRepository) Update(ctx context.Context, id uint64, ex *domain.User) error {
 	return fmt.Errorf("Not implemented")
 }
 
-func (r *userRepository) Delete(ctx context.Context, id uint) error {
+func (r *userRepository) Delete(ctx context.Context, id uint64) error {
 	queryStr := `
 		UPDATE users
 		SET deleted_at = NOW()

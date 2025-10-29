@@ -46,7 +46,7 @@ func (h *exerciseHandler) GetById(c *gin.Context) {
 		return
 	}
 
-	exercise, err := h.service.GetById(c.Request.Context(), uint(id))
+	exercise, err := h.service.GetById(c.Request.Context(), uint64(id))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "exercise not found"})
 		return
@@ -101,7 +101,7 @@ func (h *exerciseHandler) Update(c *gin.Context) {
 		return
 	}
 
-	exercise, err := h.service.Update(c.Request.Context(), uint(id), &req)
+	exercise, err := h.service.Update(c.Request.Context(), uint64(id), &req)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -116,7 +116,7 @@ func (h *exerciseHandler) Delete(c *gin.Context) {
 		return
 	}
 
-	if err := h.service.Delete(c.Request.Context(), uint(id)); err != nil {
+	if err := h.service.Delete(c.Request.Context(), uint64(id)); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}

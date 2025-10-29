@@ -8,6 +8,10 @@ func IntPtr(i int) *int {
 	return &i
 }
 
+func IdPtr(id uint64) *uint64 {
+	return &id
+}
+
 func UintPtr(u uint) *uint {
 	return &u
 }

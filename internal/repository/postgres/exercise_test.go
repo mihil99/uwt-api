@@ -89,7 +89,7 @@ func TestExerciseRepository_Create(t *testing.T) {
 		require.NoError(t, err, "Failed while creating User for create tests")
 
 		ex := domain.Exercise{
-			UserId:      helpers.UintPtr(user.Id),
+			UserId:      helpers.IdPtr(user.Id),
 			Title:       "User created exercise",
 			Description: nil,
 			IsPublic:    true,

@@ -27,7 +27,7 @@ func (s *exerciseService) Create(ctx context.Context, exerciseCreate *domain.Exe
 	return s.repo.Create(ctx, &exercise)
 }
 
-func (s *exerciseService) GetById(ctx context.Context, id uint) (*domain.Exercise, error) {
+func (s *exerciseService) GetById(ctx context.Context, id uint64) (*domain.Exercise, error) {
 	return s.repo.GetById(ctx, id)
 }
 
@@ -35,10 +35,10 @@ func (s *exerciseService) List(ctx context.Context, limit *uint, offset *uint) (
 	return s.repo.List(ctx, limit, offset)
 }
 
-func (s *exerciseService) Update(ctx context.Context, id uint, exercise *domain.ExerciseUpdate) (*domain.Exercise, error) {
+func (s *exerciseService) Update(ctx context.Context, id uint64, exercise *domain.ExerciseUpdate) (*domain.Exercise, error) {
 	return s.repo.Update(ctx, id, exercise)
 }
 
-func (s *exerciseService) Delete(ctx context.Context, id uint) error {
+func (s *exerciseService) Delete(ctx context.Context, id uint64) error {
 	return s.repo.Delete(ctx, id)
 }

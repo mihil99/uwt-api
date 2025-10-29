@@ -9,7 +9,7 @@ const (
 
 type NotFoundError struct {
 	EntityType string
-	Id         uint
+	Id         uint64
 }
 
 func (e *NotFoundError) Error() string {

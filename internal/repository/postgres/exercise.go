@@ -44,7 +44,7 @@ func (r *exerciseRepository) Create(ctx context.Context, ex *domain.Exercise) er
 	return nil
 }
 
-func (r *exerciseRepository) GetById(ctx context.Context, id uint) (*domain.Exercise, error) {
+func (r *exerciseRepository) GetById(ctx context.Context, id uint64) (*domain.Exercise, error) {
 	queryStr := `
 		SELECT id, user_id, title, description, is_public, created_at, updated_at, deleted_at
 		FROM exercises
@@ -111,7 +111,7 @@ func (r *exerciseRepository) List(ctx context.Context, limit *uint, offset *uint
 	return exercises, nil
 }
 
-func (r *exerciseRepository) Update(ctx context.Context, id uint, exUpdate *domain.ExerciseUpdate) (*domain.Exercise, error) {
+func (r *exerciseRepository) Update(ctx context.Context, id uint64, exUpdate *domain.ExerciseUpdate) (*domain.Exercise, error) {
 	queryStr := `
 		UPDATE exercises
 		SET
@@ -140,7 +140,7 @@ func (r *exerciseRepository) Update(ctx context.Context, id uint, exUpdate *doma
 	return &updatedEx, nil
 }
 
-func (r *exerciseRepository) Delete(ctx context.Context, id uint) error {
+func (r *exerciseRepository) Delete(ctx context.Context, id uint64) error {
 	queryStr := `
 		UPDATE exercises
 		SET deleted_at = NOW()

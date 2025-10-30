@@ -252,15 +252,15 @@ func TestExerciseRepository_Update(t *testing.T) {
 		require.NoError(t, err, "Need exercise before updating")
 		require.NotNil(t, ex.Id, "Need exercise id for update")
 
-		exUpdate := domain.ExerciseUpdate{
+		exPatch := domain.ExercisePatch{
 			Title:       nil,
 			Description: helpers.StrPtr("New description"),
 			IsPublic:    helpers.BoolPtr(true),
 		}
-		updatedExercise, err := r.Update(ctx, ex.Id, &exUpdate)
+		updatedExercise, err := r.Update(ctx, ex.Id, &exPatch)
 		require.NoError(t, err, "Update operation should work")
 		require.NotNil(t, updatedExercise, "Updated exercise should not be nil")
-		assert.Equal(t, exUpdate.Description, updatedExercise.Description)
+		assert.Equal(t, exPatch.Description, updatedExercise.Description)
 
 		foundEx, err := r.GetById(ctx, ex.Id)
 		require.NoError(t, err, "Need to check database values after update")
@@ -268,7 +268,7 @@ func TestExerciseRepository_Update(t *testing.T) {
 	})
 	t.Run("Returns error when exercise not found", func(t *testing.T) {
 		CleanTables(t)
-		exUpdate := domain.ExerciseUpdate{}
+		exUpdate := domain.ExercisePatch{}
 		updatedExercise, err := r.Update(ctx, 99999, &exUpdate)
 		assert.Error(t, err, "Should return error for non-existent exercise")
 		assert.Nil(t, updatedExercise, "UpdatedExercise should be nil for non-existent exercise id")

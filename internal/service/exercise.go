@@ -18,13 +18,26 @@ func NewExerciseService(repo domain.ExerciseRepository) domain.ExerciseService {
 
 // TODO: needs validation
 
-func (s *exerciseService) Create(ctx context.Context, exerciseCreate *domain.ExerciseCreate) error {
+func (s *exerciseService) Create(ctx context.Context, exerciseCreate *domain.ExerciseCreate) (*domain.ExerciseCreateResponse, error) {
 	exercise := domain.Exercise{
 		Title:       exerciseCreate.Title,
 		Description: exerciseCreate.Description,
 		IsPublic:    exerciseCreate.IsPublic,
 	}
-	return s.repo.Create(ctx, &exercise)
+	if err := s.repo.Create(ctx, &exercise); err != nil {
+		return nil, err
+	}
+	response := &domain.ExerciseCreateResponse{
+		ObfuscatedId:     domain.Id(exercise.Id),
+		ObfuscatedUserId: (*domain.Id)(exercise.UserId),
+		Title:            exercise.Title,
+		Description:      exercise.Description,
+		IsPublic:         exercise.IsPublic,
+		CreatedAt:        exercise.CreatedAt,
+		UpdatedAt:        exercise.UpdatedAt,
+		DeletedAt:        exercise.DeletedAt,
+	}
+	return response, nil
 }
 
 func (s *exerciseService) GetById(ctx context.Context, id uint64) (*domain.ExerciseResponse, error) {
@@ -67,8 +80,29 @@ func (s *exerciseService) List(ctx context.Context, limit *uint, offset *uint) (
 	return responses, nil
 }
 
-func (s *exerciseService) Update(ctx context.Context, id uint64, exercise *domain.ExerciseUpdate) (*domain.Exercise, error) {
-	return s.repo.Update(ctx, id, exercise)
+func (s *exerciseService) Update(ctx context.Context, id uint64, exerciseUpdate *domain.ExerciseUpdate) (*domain.ExerciseUpdateResponse, error) {
+	// Convert DTO to patch entity
+	patch := &domain.ExercisePatch{
+		Title:       exerciseUpdate.Title,
+		Description: exerciseUpdate.Description,
+		IsPublic:    exerciseUpdate.IsPublic,
+	}
+
+	exercise, err := s.repo.Update(ctx, id, patch)
+	if err != nil {
+		return nil, err
+	}
+	response := &domain.ExerciseUpdateResponse{
+		ObfuscatedId:     domain.Id(exercise.Id),
+		ObfuscatedUserId: (*domain.Id)(exercise.UserId),
+		Title:            exercise.Title,
+		Description:      exercise.Description,
+		IsPublic:         exercise.IsPublic,
+		CreatedAt:        exercise.CreatedAt,
+		UpdatedAt:        exercise.UpdatedAt,
+		DeletedAt:        exercise.DeletedAt,
+	}
+	return response, nil
 }
 
 func (s *exerciseService) Delete(ctx context.Context, id uint64) error {

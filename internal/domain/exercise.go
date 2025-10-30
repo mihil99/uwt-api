@@ -14,19 +14,25 @@ type Exercise struct {
 	TimeStamps
 }
 
+type ExercisePatch struct {
+	Title       *string `db:"title"`
+	Description *string `db:"description"`
+	IsPublic    *bool   `db:"is_public"`
+}
+
 type ExerciseRepository interface {
 	Create(ctx context.Context, exercise *Exercise) error
 	GetById(ctx context.Context, id uint64) (*Exercise, error)
 	List(ctx context.Context, limit *uint, offset *uint) ([]Exercise, error)
-	Update(ctx context.Context, id uint64, exercise *ExerciseUpdate) (*Exercise, error)
+	Update(ctx context.Context, id uint64, patch *ExercisePatch) (*Exercise, error)
 	Delete(ctx context.Context, id uint64) error
 }
 
 type ExerciseService interface {
-	Create(ctx context.Context, exercise *ExerciseCreate) error
+	Create(ctx context.Context, exercise *ExerciseCreate) (*ExerciseCreateResponse, error)
 	GetById(ctx context.Context, id uint64) (*ExerciseResponse, error)
 	List(ctx context.Context, limit *uint, offset *uint) ([]ExerciseResponse, error)
-	Update(ctx context.Context, id uint64, exercise *ExerciseUpdate) (*Exercise, error)
+	Update(ctx context.Context, id uint64, exercise *ExerciseUpdate) (*ExerciseUpdateResponse, error)
 	Delete(ctx context.Context, id uint64) error
 }
 
@@ -34,14 +40,14 @@ type ExerciseResponse struct {
 	ObfuscatedId     Id         `json:"id"`
 	ObfuscatedUserId *Id        `json:"userId,omitempty"`
 	Title            string     `json:"title"`
-	Description      *string    `json:"description,omitempty"`
+	Description      *string    `json:"description"`
 	IsPublic         bool       `json:"is_public"`
 	CreatedAt        time.Time  `json:"created_at"`
 	UpdatedAt        time.Time  `json:"updated_at"`
 	DeletedAt        *time.Time `json:"deleted_at"`
 }
 
-type ExerciseGet struct {
+type ExerciseUri struct {
 	Id Id `uri:"exerciseId" binding:"required"`
 }
 

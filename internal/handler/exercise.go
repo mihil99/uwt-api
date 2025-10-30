@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"fmt"
 	"net/http"
 	"strconv"
 
@@ -29,33 +28,31 @@ func NewExerciseHandler(service domain.ExerciseService) ExerciseHandler {
 
 func (h *exerciseHandler) Create(c *gin.Context) {
 	var req domain.ExerciseCreate
-	fmt.Printf("%v", req)
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	if err := h.service.Create(c.Request.Context(), &req); err != nil {
+	response, err := h.service.Create(c.Request.Context(), &req)
+	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	c.JSON(http.StatusCreated, req)
+	c.JSON(http.StatusCreated, response)
 }
 
 func (h *exerciseHandler) GetById(c *gin.Context) {
-	// id, err := strconv.ParseUint(c.Param("id"), 10, 32)
-	var req domain.ExerciseGet
-	if err := c.ShouldBindUri(&req); err != nil {
+	var uri domain.ExerciseUri
+	if err := c.ShouldBindUri(&uri); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	fmt.Println(req.Id)
-	exercise, err := h.service.GetById(c.Request.Context(), uint64(req.Id))
+	response, err := h.service.GetById(c.Request.Context(), uint64(uri.Id))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "exercise not found"})
 		return
 	}
-	c.JSON(http.StatusOK, exercise)
+	c.JSON(http.StatusOK, response)
 }
 
 func (h *exerciseHandler) List(c *gin.Context) {
@@ -93,9 +90,9 @@ func (h *exerciseHandler) List(c *gin.Context) {
 }
 
 func (h *exerciseHandler) Update(c *gin.Context) {
-	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Invalid exercise Id"})
+	var uri domain.ExerciseUri
+	if err := c.ShouldBindUri(&uri); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
@@ -105,22 +102,22 @@ func (h *exerciseHandler) Update(c *gin.Context) {
 		return
 	}
 
-	exercise, err := h.service.Update(c.Request.Context(), uint64(id), &req)
+	response, err := h.service.Update(c.Request.Context(), uint64(uri.Id), &req)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, exercise)
+	c.JSON(http.StatusOK, response)
 }
 
 func (h *exerciseHandler) Delete(c *gin.Context) {
-	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Invalid exercise Id"})
+	var uri domain.ExerciseUri
+	if err := c.ShouldBindUri(&uri); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	if err := h.service.Delete(c.Request.Context(), uint64(id)); err != nil {
+	if err := h.service.Delete(c.Request.Context(), uint64(uri.Id)); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}

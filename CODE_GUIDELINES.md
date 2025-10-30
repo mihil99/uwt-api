@@ -61,6 +61,14 @@ type ExerciseResponse struct {
 }
 ```
 
+### Layer Responsibilities
+
+**Repository Layer**: Works with domain entities using `uint64` IDs. Mutates pointers to return database-generated values.
+
+**Service Layer**: Accepts request DTOs, returns response DTOs. Converts between entities and DTOs. Uses `uint64` IDs internally.
+
+**Handler Layer**: Binds HTTP requests to DTOs, returns JSON responses. Uses `domain.Id` (obfuscated) for external API.
+
 ### Repository Pattern
 
 Repositories implement standard CRUD operations using pgx with named arguments. Methods mutate pointers for Create/Update operations to return database-generated values.
@@ -69,7 +77,7 @@ Repositories implement standard CRUD operations using pgx with named arguments. 
 - `Create`: Inserts entity, mutates pointer to populate ID and timestamps
 - `GetById`: Returns single entity or error
 - `List`: Returns slice with optional limit/offset
-- `Update`: Updates entity, mutates pointer with returned values
+- `Update`: Accepts patch entity for partial updates, returns updated entity
 - `Delete`: Soft deletes by setting `deleted_at`
 
 ```go
@@ -79,6 +87,115 @@ func (r *exerciseRepository) Create(ctx context.Context, ex *domain.Exercise) er
     created, _ := pgx.CollectOneRow(rows, pgx.RowToStructByName[domain.Exercise])
     *ex = created  // Mutate to populate ID and timestamps
     return nil
+}
+```
+
+### Patch Entities for Partial Updates
+
+Use patch entities (not DTOs) for partial updates in the repository layer. Patch entities use pointers to distinguish "not provided" from "set to empty/false".
+
+```go
+// Full entity (for Create, Read)
+type Exercise struct {
+    Id          uint64  `db:"id"`
+    Title       string  `db:"title"`      // Required
+    IsPublic    bool    `db:"is_public"`
+}
+
+// Patch entity (for Update)
+type ExercisePatch struct {
+    Title    *string `db:"title"`       // nil = don't update
+    IsPublic *bool   `db:"is_public"`   // nil = don't update
+}
+
+// Repository uses patch entity
+func (r *repo) Update(ctx context.Context, id uint64, patch *ExercisePatch) (*Exercise, error) {
+    query := `UPDATE exercises SET title = COALESCE(@title, title) WHERE id = @id`
+    // ...
+}
+
+// Service converts DTO to patch entity
+func (s *service) Update(ctx context.Context, id uint64, dto *ExerciseUpdate) (*ExerciseResponse, error) {
+    patch := &ExercisePatch{Title: dto.Title, IsPublic: dto.IsPublic}
+    exercise, _ := s.repo.Update(ctx, id, patch)
+    return toResponse(exercise), nil
+}
+```
+
+### Service Layer Pattern
+
+Services always accept request DTOs and return response DTOs. Never return raw entities.
+
+```go
+type ExerciseService interface {
+    Create(ctx context.Context, req *ExerciseCreate) (*ExerciseResponse, error)
+    GetById(ctx context.Context, id uint64) (*ExerciseResponse, error)
+    Update(ctx context.Context, id uint64, req *ExerciseUpdate) (*ExerciseResponse, error)
+    Delete(ctx context.Context, id uint64) error
+}
+
+func (s *exerciseService) Create(ctx context.Context, req *ExerciseCreate) (*ExerciseResponse, error) {
+    exercise := domain.Exercise{Title: req.Title}
+    if err := s.repo.Create(ctx, &exercise); err != nil {
+        return nil, err
+    }
+    return &ExerciseResponse{
+        ObfuscatedId: domain.Id(exercise.Id),  // uint64 → obfuscated
+        Title:        exercise.Title,
+    }, nil
+}
+```
+
+### DTO Naming Conventions
+
+```go
+// URI binding (route params like /exercises/:exerciseId)
+type ExerciseUri struct {
+    Id Id `uri:"exerciseId" binding:"required"`
+}
+
+// Request DTOs (incoming from client)
+type ExerciseCreate struct {
+    Title string `json:"title" binding:"required"`
+}
+
+type ExerciseUpdate struct {
+    Title *string `json:"title,omitempty"`  // Pointer = optional field
+}
+
+// Response DTOs (outgoing to client)
+type ExerciseResponse struct {
+    ObfuscatedId Id     `json:"id"`
+    Title        string `json:"title"`
+}
+```
+
+### ID Obfuscation
+
+IDs are `uint64` internally (database, repository, service) and become obfuscated `domain.Id` only in response DTOs at the API boundary.
+
+**For responses (outgoing)**: Convert `uint64` → `domain.Id` in service layer. The `MarshalJSON` method automatically obfuscates when serializing to JSON.
+
+**For requests (incoming)**:
+- **URI params** (`GET /exercises/:exerciseId`): Use `ExerciseUri` with `domain.Id`. Gin calls `UnmarshalParam` to deobfuscate automatically.
+- **JSON body**: If accepting IDs in request body, use `domain.Id` field. `UnmarshalJSON` deobfuscates automatically.
+- **Handler converts to uint64**: Cast `domain.Id` to `uint64` when calling service: `service.GetById(ctx, uint64(uri.Id))`
+
+```go
+// Handler example showing deobfuscation flow
+func (h *exerciseHandler) GetById(c *gin.Context) {
+    var uri ExerciseUri
+    if err := c.ShouldBindUri(&uri); err != nil {  // Calls UnmarshalParam, deobfuscates
+        c.JSON(400, gin.H{"error": err.Error()})
+        return
+    }
+
+    response, err := h.service.GetById(c, uint64(uri.Id))  // Pass deobfuscated uint64
+    if err != nil {
+        c.JSON(500, gin.H{"error": err.Error()})
+        return
+    }
+    c.JSON(200, response)  // MarshalJSON re-obfuscates for client
 }
 ```
 

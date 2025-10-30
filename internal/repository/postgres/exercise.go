@@ -2,7 +2,6 @@ package postgres
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
@@ -41,11 +40,6 @@ func (r *exerciseRepository) Create(ctx context.Context, ex *domain.Exercise) er
 	if err != nil {
 		return err
 	}
-	fmt.Printf(" create %v\n", createdEx)
-	marshalled, _ := json.Marshal(createdEx)
-	fmt.Printf(" marshalled %s\n", marshalled)
-	unmarshalled, _ := json.Marshal(createdEx)
-	fmt.Printf(" unmarshalled %s\n", unmarshalled)
 	*ex = createdEx
 	return nil
 }
@@ -70,7 +64,7 @@ func (r *exerciseRepository) GetById(ctx context.Context, id uint64) (*domain.Ex
 		if err == pgx.ErrNoRows {
 			return nil, &domain.NotFoundError{EntityType: "Exercise", Id: id}
 		}
-		return nil, fmt.Errorf("Failed to get user %d: %w", id, err)
+		return nil, fmt.Errorf("failed to get user %d: %w", id, err)
 	}
 
 	return &ex, nil
@@ -117,7 +111,7 @@ func (r *exerciseRepository) List(ctx context.Context, limit *uint, offset *uint
 	return exercises, nil
 }
 
-func (r *exerciseRepository) Update(ctx context.Context, id uint64, exUpdate *domain.ExerciseUpdate) (*domain.Exercise, error) {
+func (r *exerciseRepository) Update(ctx context.Context, id uint64, patch *domain.ExercisePatch) (*domain.Exercise, error) {
 	queryStr := `
 		UPDATE exercises
 		SET
@@ -130,9 +124,9 @@ func (r *exerciseRepository) Update(ctx context.Context, id uint64, exUpdate *do
 	`
 
 	rows, err := r.db.Query(ctx, queryStr, pgx.NamedArgs{
-		"title":       exUpdate.Title,
-		"description": exUpdate.Description,
-		"is_public":   exUpdate.IsPublic,
+		"title":       patch.Title,
+		"description": patch.Description,
+		"is_public":   patch.IsPublic,
 		"id":          id,
 	})
 	if err != nil {
@@ -159,7 +153,7 @@ func (r *exerciseRepository) Delete(ctx context.Context, id uint64) error {
 		return err
 	}
 	if cmdTag.RowsAffected() != 1 {
-		return fmt.Errorf("No rows affected")
+		return fmt.Errorf("no rows affected")
 	}
 	return err
 }

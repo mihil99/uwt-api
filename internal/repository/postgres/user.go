@@ -102,7 +102,7 @@ func (r *userRepository) List(ctx context.Context, limit *uint, offset *uint) ([
 }
 
 func (r *userRepository) Update(ctx context.Context, id uint64, ex *domain.User) error {
-	return fmt.Errorf("Not implemented")
+	return fmt.Errorf("not implemented")
 }
 
 func (r *userRepository) Delete(ctx context.Context, id uint64) error {
@@ -118,7 +118,7 @@ func (r *userRepository) Delete(ctx context.Context, id uint64) error {
 		return err
 	}
 	if cmdTag.RowsAffected() != 1 {
-		return fmt.Errorf("No rows affected")
+		return fmt.Errorf("no rows affected")
 	}
 	return nil
 }

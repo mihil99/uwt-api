@@ -122,7 +122,7 @@ func TestUserRepository_List(t *testing.T) {
 		require.NoError(t, err, "Error fetching list of exercises")
 		assert.Len(t, users, 50)
 		for i, user := range users {
-			assert.Equal(t, uint(i+1), user.Id)
+			assert.Equal(t, uint64(i+1), user.Id)
 		}
 	})
 	t.Run("Returns users with right offset and limit", func(t *testing.T) {
@@ -133,7 +133,7 @@ func TestUserRepository_List(t *testing.T) {
 		require.NotNil(t, users, "Users should be returned after fetching list")
 		assert.Len(t, users, 20, "Length should be 20")
 		for i, user := range users {
-			assert.Equal(t, uint(i+11), user.Id)
+			assert.Equal(t, uint64(i+11), user.Id)
 		}
 	})
 	t.Run("Returns empty list if no users found", func(t *testing.T) {

@@ -4,7 +4,8 @@ BINARY_NAME=uwt-api
 
 .PHONY: dev
 dev:
-	go run ${CMD_PATH}/main.go
+	air 
+	# go run ${CMD_PATH}/main.go
 
 .PHONY: test
 test:

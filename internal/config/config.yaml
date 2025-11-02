@@ -5,9 +5,9 @@ server:
   port: 8080
 
 database:
-  connectionstring: 
+  connection_string: # Set via environment variable DATABASE_CONNECTION_STRING
   pool_size: 10
 
 obfuscation:
-  prime:
-  xor:
+  prime: # Set via environment variable OBFUSCATION_PRIME
+  xor: # Set via environment variable OBFUSCATION_XOR

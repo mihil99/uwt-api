@@ -12,24 +12,24 @@ import (
 )
 
 type Config struct {
-	Environment string
+	Environment string `mapstructure:"environment"`
 	Server      ServerConfig
 	Database    DatabaseConfig
 	Obfuscation ObfuscationConfig
 }
 
 type ServerConfig struct {
-	Port uint
+	Port uint `mapstructure:"port"`
 }
 
 type DatabaseConfig struct {
-	ConnectionString string
-	PoolSize         int
+	ConnectionString string `mapstructure:"connection_string"`
+	PoolSize         int    `mapstructure:"pool_size"`
 }
 
 type ObfuscationConfig struct {
-	Prime uint64
-	Xor   uint64
+	Prime uint64 `mapstructure:"prime"`
+	Xor   uint64 `mapstructure:"xor"`
 }
 
 var (
@@ -88,9 +88,9 @@ func loadConfig() *Config {
 	}
 
 	bindings := map[string]string{
-		"Database.ConnectionString": "DATABASE_CONNECTION_STRING",
-		"Obfuscation.Prime":         "OBFUSCATION_PRIME",
-		"Obfuscation.Xor":           "OBFUSCATION_XOR",
+		"database.connection_string": "DATABASE_CONNECTION_STRING",
+		"obfuscation.prime":          "OBFUSCATION_PRIME",
+		"obfuscation.xor":            "OBFUSCATION_XOR",
 	}
 
 	for key, envVar := range bindings {
@@ -105,4 +105,11 @@ func loadConfig() *Config {
 	}
 
 	return &cfg
+}
+
+func (c *Config) Validate() {
+	// TODO: add more validations
+	if c.Database.ConnectionString == "" {
+		log.Fatal("Database connection string cannot be empty")
+	}
 }

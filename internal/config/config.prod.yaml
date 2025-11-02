@@ -1,5 +1,5 @@
 environment: production
 
 database:
-  connectionstring: 
+  connection_string: # Set via environment variable DATABASE_CONNECTION_STRING
   pool_size: 50

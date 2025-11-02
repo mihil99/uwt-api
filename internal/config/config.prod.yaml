@@ -1,0 +1,5 @@
+environment: production
+
+database:
+  connectionstring: 
+  pool_size: 50

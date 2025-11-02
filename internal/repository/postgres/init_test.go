@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/mihil99/uwt-api/internal/config"
 )
 
 var testDbPool *pgxpool.Pool
@@ -14,9 +15,10 @@ var testDbPool *pgxpool.Pool
 func TestMain(m *testing.M) {
 	ctx := context.Background()
 
-	testDbUrl := os.Getenv("PSQL_CONNECTION_STRING")
+	cfg := config.Get()
+	testDbUrl := cfg.Database.ConnectionString
 	if testDbUrl == "" {
-		log.Fatal("PSQL_CONNECTION_STRING not set in environment.")
+		log.Fatal("DATABASE_CONNECTION_STRING not set in environment.")
 	}
 
 	var err error

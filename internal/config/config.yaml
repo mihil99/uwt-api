@@ -1,0 +1,13 @@
+# Anything not filled in here will be set via environment variables
+environment: development
+
+server:
+  port: 8080
+
+database:
+  connectionstring: 
+  pool_size: 10
+
+obfuscation:
+  prime:
+  xor:

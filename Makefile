@@ -14,8 +14,7 @@ test:
 	@# 1. 'grep -v '^#' .env.test': Reads .env.test, skipping comments.
 	@# 2. 'xargs': Formats it for the 'export' command.
 	@# 3. 'export ... && go test ./... -v': Exports the vars and runs the tests.
-	@export $$(grep -v '^#' .env.test | xargs) && \
-	go test ./... -v
+	APPLICATION_MODE=test go test ./... -v
 
 build:
 	@echo "Building ${BINARY_NAME}"

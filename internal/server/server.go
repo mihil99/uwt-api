@@ -7,19 +7,21 @@ import (
 	"github.com/c2h5oh/hide"
 	gin "github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/mihil99/uwt-api/internal/config"
 	"github.com/mihil99/uwt-api/internal/handler/http"
 	"github.com/mihil99/uwt-api/internal/repository/postgres"
 	"github.com/mihil99/uwt-api/internal/service"
 )
 
 func Create() *gin.Engine {
+	cfg := config.Get()
 	server := gin.Default()
-	hide.Default.SetUint64(big.NewInt(2860486313))
-	hide.Default.SetXor(big.NewInt(9823475029))
+	hide.Default.SetUint64(big.NewInt(int64(cfg.Obfuscation.Prime)))
+	hide.Default.SetXor(big.NewInt(int64(cfg.Obfuscation.Xor)))
 	server.GET("/", func(c *gin.Context) {
 		c.String(200, "Hi!\n")
 	})
-	dbPool, err := pgxpool.New(context.Background(), "REDACTED_DATABASE_URL")
+	dbPool, err := pgxpool.New(context.Background(), cfg.Database.ConnectionString)
 	if err != nil {
 		panic(err)
 	}

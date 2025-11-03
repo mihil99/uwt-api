@@ -18,9 +18,6 @@ func Create() *gin.Engine {
 	server := gin.Default()
 	hide.Default.SetUint64(big.NewInt(int64(cfg.Obfuscation.Prime)))
 	hide.Default.SetXor(big.NewInt(int64(cfg.Obfuscation.Xor)))
-	server.GET("/", func(c *gin.Context) {
-		c.String(200, "Hi!\n")
-	})
 	dbPool, err := pgxpool.New(context.Background(), cfg.Database.ConnectionString)
 	if err != nil {
 		panic(err)

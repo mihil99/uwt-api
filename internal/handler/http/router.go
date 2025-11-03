@@ -8,13 +8,14 @@ import (
 
 func RegisterRoutes(router *gin.Engine, exerciseService *domain.ExerciseService) {
 	handlerStub := func(c *gin.Context) {
-		c.String(200, "[%s] %s\n", c.Request.Method, c.Request.URL.Path)
+		c.String(200, "[%s] %s", c.Request.Method, c.Request.URL.Path)
 	}
 	exerciseHandler := handler.NewExerciseHandler(*exerciseService)
+	healthHandler := handler.NewHealthHandler()
 
 	// general
-	router.GET("/ping", handlerStub)
-	router.GET("/health-check", handlerStub)
+	router.GET("/ping", healthHandler.Ping)
+	router.GET("/health-check", healthHandler.Check)
 
 	v1 := router.Group("/v1")
 	{

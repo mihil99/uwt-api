@@ -28,14 +28,14 @@ func (s *exerciseService) Create(ctx context.Context, exerciseCreate *domain.Exe
 		return nil, err
 	}
 	response := &domain.ExerciseCreateResponse{
-		ObfuscatedId:     domain.Id(exercise.Id),
-		ObfuscatedUserId: (*domain.Id)(exercise.UserId),
-		Title:            exercise.Title,
-		Description:      exercise.Description,
-		IsPublic:         exercise.IsPublic,
-		CreatedAt:        exercise.CreatedAt,
-		UpdatedAt:        exercise.UpdatedAt,
-		DeletedAt:        exercise.DeletedAt,
+		Id:          domain.Id(exercise.Id),
+		UserId:      (*domain.Id)(exercise.UserId),
+		Title:       exercise.Title,
+		Description: exercise.Description,
+		IsPublic:    exercise.IsPublic,
+		CreatedAt:   exercise.CreatedAt,
+		UpdatedAt:   exercise.UpdatedAt,
+		DeletedAt:   exercise.DeletedAt,
 	}
 	return response, nil
 }
@@ -46,14 +46,14 @@ func (s *exerciseService) GetById(ctx context.Context, id uint64) (*domain.Exerc
 		return nil, err
 	}
 	response := &domain.ExerciseResponse{
-		ObfuscatedId:     domain.Id(exercise.Id),
-		ObfuscatedUserId: (*domain.Id)(exercise.UserId),
-		Title:            exercise.Title,
-		Description:      exercise.Description,
-		IsPublic:         exercise.IsPublic,
-		CreatedAt:        exercise.CreatedAt,
-		UpdatedAt:        exercise.UpdatedAt,
-		DeletedAt:        exercise.DeletedAt,
+		Id:          domain.Id(exercise.Id),
+		UserId:      (*domain.Id)(exercise.UserId),
+		Title:       exercise.Title,
+		Description: exercise.Description,
+		IsPublic:    exercise.IsPublic,
+		CreatedAt:   exercise.CreatedAt,
+		UpdatedAt:   exercise.UpdatedAt,
+		DeletedAt:   exercise.DeletedAt,
 	}
 	return response, nil
 }
@@ -66,14 +66,14 @@ func (s *exerciseService) List(ctx context.Context, limit *uint, offset *uint) (
 	var responses []domain.ExerciseResponse
 	for _, exercise := range exercises {
 		response := domain.ExerciseResponse{
-			ObfuscatedId:     domain.Id(exercise.Id),
-			ObfuscatedUserId: (*domain.Id)(exercise.UserId),
-			Title:            exercise.Title,
-			Description:      exercise.Description,
-			IsPublic:         exercise.IsPublic,
-			CreatedAt:        exercise.CreatedAt,
-			UpdatedAt:        exercise.UpdatedAt,
-			DeletedAt:        exercise.DeletedAt,
+			Id:          domain.Id(exercise.Id),
+			UserId:      (*domain.Id)(exercise.UserId),
+			Title:       exercise.Title,
+			Description: exercise.Description,
+			IsPublic:    exercise.IsPublic,
+			CreatedAt:   exercise.CreatedAt,
+			UpdatedAt:   exercise.UpdatedAt,
+			DeletedAt:   exercise.DeletedAt,
 		}
 		responses = append(responses, response)
 	}
@@ -93,14 +93,14 @@ func (s *exerciseService) Update(ctx context.Context, id uint64, exerciseUpdate 
 		return nil, err
 	}
 	response := &domain.ExerciseUpdateResponse{
-		ObfuscatedId:     domain.Id(exercise.Id),
-		ObfuscatedUserId: (*domain.Id)(exercise.UserId),
-		Title:            exercise.Title,
-		Description:      exercise.Description,
-		IsPublic:         exercise.IsPublic,
-		CreatedAt:        exercise.CreatedAt,
-		UpdatedAt:        exercise.UpdatedAt,
-		DeletedAt:        exercise.DeletedAt,
+		Id:          domain.Id(exercise.Id),
+		UserId:      (*domain.Id)(exercise.UserId),
+		Title:       exercise.Title,
+		Description: exercise.Description,
+		IsPublic:    exercise.IsPublic,
+		CreatedAt:   exercise.CreatedAt,
+		UpdatedAt:   exercise.UpdatedAt,
+		DeletedAt:   exercise.DeletedAt,
 	}
 	return response, nil
 }

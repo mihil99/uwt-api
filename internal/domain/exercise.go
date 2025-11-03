@@ -39,14 +39,14 @@ type ExerciseService interface {
 }
 
 type ExerciseResponse struct {
-	ObfuscatedId     Id         `json:"id"`
-	ObfuscatedUserId *Id        `json:"userId,omitempty"`
-	Title            string     `json:"title"`
-	Description      *string    `json:"description"`
-	IsPublic         bool       `json:"is_public"`
-	CreatedAt        time.Time  `json:"created_at"`
-	UpdatedAt        time.Time  `json:"updated_at"`
-	DeletedAt        *time.Time `json:"deleted_at"`
+	Id          Id         `json:"id"`
+	UserId      *Id        `json:"userId,omitempty"`
+	Title       string     `json:"title"`
+	Description *string    `json:"description"`
+	IsPublic    bool       `json:"is_public"`
+	CreatedAt   time.Time  `json:"created_at"`
+	UpdatedAt   time.Time  `json:"updated_at"`
+	DeletedAt   *time.Time `json:"deleted_at"`
 }
 
 type ExerciseUri struct {

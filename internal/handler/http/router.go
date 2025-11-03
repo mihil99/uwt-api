@@ -91,9 +91,13 @@ func RegisterRoutes(router *gin.Engine, exerciseService *domain.ExerciseService)
 		}
 
 		// auth
-		v1.POST("/login", handlerStub)
-		v1.POST("/logout", handlerStub)
-		v1.POST("/refresh", handlerStub)
+		auth := v1.Group("/")
+		{
+			auth.POST("/register", handlerStub)
+			auth.POST("/login", handlerStub)
+			auth.POST("/logout", handlerStub)
+			auth.POST("/refresh", handlerStub)
+		}
 
 	}
 

@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"strings"
 
 	"github.com/mihil99/uwt-api/internal/domain"
 )
@@ -19,8 +20,14 @@ func NewExerciseService(repo domain.ExerciseRepository) domain.ExerciseService {
 // TODO: needs validation
 
 func (s *exerciseService) Create(ctx context.Context, exerciseCreate *domain.ExerciseCreate) (*domain.ExerciseCreateResponse, error) {
+	exerciseCreate.Title = strings.TrimSpace(exerciseCreate.Title)
+
+	if exerciseCreate.Title == "" {
+		return nil, &domain.ValidationError{Field: "title", Message: "Title is required"}
+	}
+
 	exercise := domain.Exercise{
-		Title:       exerciseCreate.Title,
+		Title:       strings.TrimSpace(exerciseCreate.Title),
 		Description: exerciseCreate.Description,
 		IsPublic:    exerciseCreate.IsPublic,
 	}
@@ -81,7 +88,13 @@ func (s *exerciseService) List(ctx context.Context, limit *uint, offset *uint) (
 }
 
 func (s *exerciseService) Update(ctx context.Context, id uint64, exerciseUpdate *domain.ExerciseUpdate) (*domain.ExerciseUpdateResponse, error) {
-	// Convert DTO to patch entity
+	if exerciseUpdate.Title != nil {
+		*exerciseUpdate.Title = strings.TrimSpace(*exerciseUpdate.Title)
+		if *exerciseUpdate.Title == "" {
+			return nil, &domain.ValidationError{Field: "title", Message: "Title cannot be empty"}
+		}
+	}
+
 	patch := &domain.ExercisePatch{
 		Title:       exerciseUpdate.Title,
 		Description: exerciseUpdate.Description,

@@ -54,14 +54,14 @@ type ExerciseUri struct {
 }
 
 type ExerciseCreate struct {
-	Title       string  `json:"title" binding:"required"`
-	Description *string `json:"description"`
+	Title       string  `json:"title" binding:"required,min=1,max=255"`
+	Description *string `json:"description" binding:"omitempty,max=1000"`
 	IsPublic    bool    `json:"is_public"`
 }
 
 type ExerciseUpdate struct {
-	Title       *string `json:"title,omitempty"`
-	Description *string `json:"description,omitempty"`
+	Title       *string `json:"title,omitempty" binding:"omitempty,min=1,max=255"`
+	Description *string `json:"description,omitempty" binding:"omitempty,max=1000"`
 	IsPublic    *bool   `json:"is_public,omitempty"`
 }
 

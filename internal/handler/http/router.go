@@ -6,11 +6,12 @@ import (
 	"github.com/mihil99/uwt-api/internal/handler"
 )
 
-func RegisterRoutes(router *gin.Engine, exerciseService *domain.ExerciseService) {
+func RegisterRoutes(router *gin.Engine, exerciseService *domain.ExerciseService, authService *domain.AuthService) {
 	handlerStub := func(c *gin.Context) {
 		c.String(200, "[%s] %s", c.Request.Method, c.Request.URL.Path)
 	}
 	exerciseHandler := handler.NewExerciseHandler(*exerciseService)
+	authHandler := handler.NewAuthHandler(*authService)
 	healthHandler := handler.NewHealthHandler()
 
 	// general
@@ -93,8 +94,8 @@ func RegisterRoutes(router *gin.Engine, exerciseService *domain.ExerciseService)
 		// auth
 		auth := v1.Group("/")
 		{
-			auth.POST("/register", handlerStub)
-			auth.POST("/login", handlerStub)
+			auth.POST("/register", authHandler.Register)
+			auth.POST("/login", authHandler.Login)
 			auth.POST("/logout", handlerStub)
 			auth.POST("/refresh", handlerStub)
 		}

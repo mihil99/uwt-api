@@ -24,6 +24,8 @@ func Create() *gin.Engine {
 	}
 	exerciseRepository := postgres.NewExerciseRepository(dbPool)
 	exerciseService := service.NewExerciseService(exerciseRepository)
-	http.RegisterRoutes(server, &exerciseService)
+	authRepository := postgres.NewAuthRepository(dbPool)
+	authService := service.NewAuthService(authRepository)
+	http.RegisterRoutes(server, &exerciseService, &authService)
 	return server
 }

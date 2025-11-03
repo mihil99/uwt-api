@@ -31,11 +31,12 @@ type UserLogoutResponse UserResponse
 
 type AuthRepository interface {
 	CreateUser(ctx context.Context, user *User) error
+	GetPasswordHashAndIdByEmail(ctx context.Context, email string) (*string, *uint64, error)
 }
 
 type AuthService interface {
 	Register(ctx context.Context, userCreate *UserCreate) (*UserCreateResponse, error)
 	Login(ctx context.Context, userLogin *UserLogin) (*AuthResponse, error)
-	Logout(ctx context.Context, userId uint64) (*AuthResponse, error)
-	Refresh(ctx context.Context, userId uint64) (*AuthResponse, error)
+	// Logout(ctx context.Context, userId uint64) (*AuthResponse, error)
+	// Refresh(ctx context.Context, userId uint64) (*AuthResponse, error)
 }

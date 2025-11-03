@@ -6,13 +6,13 @@ import (
 )
 
 type User struct {
-	Id           uint64
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
-	DeletedAt    *time.Time
-	Email        *string
-	PasswordHash *string
-	AuthType     AuthType
+	Id           uint64     `db:"id"`
+	CreatedAt    time.Time  `db:"created_at"`
+	UpdatedAt    time.Time  `db:"updated_at"`
+	DeletedAt    *time.Time `db:"deleted_at"`
+	Email        *string    `db:"email"`
+	PasswordHash *string    `db:"password_hash"`
+	AuthType     AuthType   `db:"auth_type"`
 }
 
 type UserRepository interface {

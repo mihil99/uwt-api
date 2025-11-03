@@ -22,7 +22,7 @@ func (r *authRepository) CreateUser(ctx context.Context, user *domain.User) erro
 	queryStr := `
 			INSERT INTO users (email, password_hash, auth_type)
 			VALUES (@email, @password_hash, @auth_type)
-			RETURNING id, email, password_hash, created_at, updated_at, deleted_at
+			RETURNING id, email, password_hash, auth_type, created_at, updated_at, deleted_at
 	`
 
 	rows, err := r.db.Query(ctx, queryStr, pgx.NamedArgs{
@@ -40,4 +40,22 @@ func (r *authRepository) CreateUser(ctx context.Context, user *domain.User) erro
 	}
 	*user = createdUser
 	return nil
+}
+
+func (r *authRepository) GetPasswordHashAndIdByEmail(ctx context.Context, email string) (*string, *uint64, error) {
+	queryStr := `
+		SELECT id, password_hash
+		FROM users
+		WHERE email=@email
+			AND deleted_at IS NULL
+	`
+	var passwordHash *string
+	var id *uint64
+	err := r.db.QueryRow(ctx, queryStr, pgx.NamedArgs{
+		"email": email,
+	}).Scan(&id, &passwordHash)
+	if err != nil {
+		return nil, nil, err
+	}
+	return passwordHash, id, nil
 }

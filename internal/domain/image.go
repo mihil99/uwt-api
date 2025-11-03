@@ -1,10 +1,14 @@
 package domain
 
+import "time"
+
 type BaseImage struct {
-	Id   uint64
-	Url  string
-	Hash string
-	TimeStamps
+	Id        uint64
+	Url       string
+	Hash      string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+	DeletedAt *time.Time
 }
 
 type UserImage struct {

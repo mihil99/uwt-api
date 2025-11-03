@@ -1,5 +1,7 @@
 package domain
 
+import "time"
+
 type WorkoutItem struct {
 	Id          uint64
 	WorkoutId   uint64
@@ -8,5 +10,7 @@ type WorkoutItem struct {
 	Exercise3Id *uint64
 	OrderIndex  uint8
 	SetsId      uint64
-	TimeStamps
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+	DeletedAt   *time.Time
 }

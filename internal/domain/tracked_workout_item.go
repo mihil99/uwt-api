@@ -1,6 +1,9 @@
 package domain
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"time"
+)
 
 type TrackedWorkoutItem struct {
 	Id                  uint64
@@ -8,5 +11,7 @@ type TrackedWorkoutItem struct {
 	WorkoutItemId       uint64
 	Status              TrackingStatus
 	TrackingInformation json.RawMessage
-	TimeStamps
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
+	DeletedAt           *time.Time
 }

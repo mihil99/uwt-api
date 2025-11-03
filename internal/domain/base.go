@@ -3,16 +3,9 @@ package domain
 import (
 	"fmt"
 	"strconv"
-	"time"
 
 	"github.com/c2h5oh/hide"
 )
-
-type TimeStamps struct {
-	CreatedAt time.Time  `db:"created_at"`
-	UpdatedAt time.Time  `db:"updated_at"`
-	DeletedAt *time.Time `db:"deleted_at"`
-}
 
 type Id uint64
 

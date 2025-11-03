@@ -2,6 +2,7 @@ package domain
 
 import (
 	"encoding/json"
+	"time"
 )
 
 type Set struct {
@@ -9,5 +10,7 @@ type Set struct {
 	Type           SetType
 	SetInformation json.RawMessage
 	Hash           string
-	TimeStamps
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+	DeletedAt      *time.Time
 }

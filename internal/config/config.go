@@ -16,6 +16,7 @@ type Config struct {
 	Server      ServerConfig
 	Database    DatabaseConfig
 	Obfuscation ObfuscationConfig
+	Security    SecurityConfig
 }
 
 type ServerConfig struct {
@@ -30,6 +31,10 @@ type DatabaseConfig struct {
 type ObfuscationConfig struct {
 	Prime uint64 `mapstructure:"prime"`
 	Xor   uint64 `mapstructure:"xor"`
+}
+
+type SecurityConfig struct {
+	JWTSecret string `mapstructure:"jwt_secret"`
 }
 
 var (
@@ -91,6 +96,7 @@ func loadConfig() *Config {
 		"database.connection_string": "DATABASE_CONNECTION_STRING",
 		"obfuscation.prime":          "OBFUSCATION_PRIME",
 		"obfuscation.xor":            "OBFUSCATION_XOR",
+		"security.jwt_secret":        "JWT_SECRET",
 	}
 
 	for key, envVar := range bindings {

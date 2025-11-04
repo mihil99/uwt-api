@@ -11,3 +11,9 @@ database:
 obfuscation:
   prime: # Set via environment variable OBFUSCATION_PRIME
   xor: # Set via environment variable OBFUSCATION_XOR
+
+hashing:
+  salt:
+  
+security:
+  jwt_secret: # Set via environment variable JWT_SECRET

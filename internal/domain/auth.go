@@ -14,6 +14,10 @@ type UserLogin struct {
 	Password string `json:"password" binding:"required"`
 }
 
+type UserRefresh struct {
+	RefreshToken string `json:"refresh_token" binding:"required"`
+}
+
 type UserResponse struct {
 	Success bool   `json:"success"`
 	Message string `json:"message,omitempty"`
@@ -32,11 +36,13 @@ type UserLogoutResponse UserResponse
 type AuthRepository interface {
 	CreateUser(ctx context.Context, user *User) error
 	GetPasswordHashAndIdByEmail(ctx context.Context, email string) (*string, *uint64, error)
+	StoreRefreshTokenHash(ctx context.Context, userId uint64, token_hash string) error
+	GetUserIdByRefreshTokenHash(ctx context.Context, token_hash string) (*uint64, error)
 }
 
 type AuthService interface {
 	Register(ctx context.Context, userCreate *UserCreate) (*UserCreateResponse, error)
 	Login(ctx context.Context, userLogin *UserLogin) (*AuthResponse, error)
+	Refresh(ctx context.Context, refreshToken string) (*AuthResponse, error)
 	// Logout(ctx context.Context, userId uint64) (*AuthResponse, error)
-	// Refresh(ctx context.Context, userId uint64) (*AuthResponse, error)
 }

@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
 	"fmt"
 	"time"
@@ -54,6 +55,16 @@ func (s *authService) Login(ctx context.Context, userLogin *domain.UserLogin) (*
 	}
 	if match {
 		token, refreshToken := issueTokens(*id)
+		hashed_refresh_token := hashToken(refreshToken)
+		fmt.Println(refreshToken)
+		fmt.Println(hashed_refresh_token)
+		if err != nil {
+			return nil, err
+		}
+		err = s.repo.StoreRefreshTokenHash(ctx, *id, hashed_refresh_token)
+		if err != nil {
+			return nil, err
+		}
 		return &domain.AuthResponse{
 			Success:      true,
 			Token:        &token,
@@ -62,6 +73,33 @@ func (s *authService) Login(ctx context.Context, userLogin *domain.UserLogin) (*
 	}
 	return &domain.AuthResponse{
 		Success: false,
+	}, nil
+}
+
+func (s *authService) Refresh(ctx context.Context, refreshToken string) (*domain.AuthResponse, error) {
+	refreshTokenHash := hashToken(refreshToken)
+	fmt.Println(refreshToken)
+	fmt.Println(refreshTokenHash)
+	userId, err := s.repo.GetUserIdByRefreshTokenHash(ctx, refreshTokenHash)
+	if err != nil {
+		fmt.Printf("%d", 1)
+		return nil, err
+	}
+	token, newRefreshToken := issueTokens(*userId)
+	hashedRefreshToken := hashToken(newRefreshToken)
+	if err != nil {
+		fmt.Printf("%d", 2)
+		return nil, err
+	}
+	err = s.repo.StoreRefreshTokenHash(ctx, *userId, hashedRefreshToken)
+	if err != nil {
+		fmt.Printf("%d", 3)
+		return nil, err
+	}
+	return &domain.AuthResponse{
+		Success:      true,
+		Token:        &token,
+		RefreshToken: &newRefreshToken,
 	}, nil
 }
 
@@ -115,4 +153,11 @@ func generateRefreshToken(length int) (string, error) {
 	}
 
 	return base64.URLEncoding.EncodeToString(b), nil
+}
+
+func hashToken(token string) string {
+	hasher := sha256.New()
+	hasher.Write([]byte(token))
+	hashBytes := hasher.Sum(nil)
+	return base64.URLEncoding.EncodeToString(hashBytes)
 }

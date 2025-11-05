@@ -57,9 +57,22 @@ func (h *authHandler) Login(c *gin.Context) {
 }
 
 func (h *authHandler) Logout(c *gin.Context) {
-	return
 }
 
 func (h *authHandler) Refresh(c *gin.Context) {
-	return
+	var req domain.UserRefresh
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	response, err := h.service.Refresh(c.Request.Context(), req.RefreshToken)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	if response.Success {
+		c.JSON(http.StatusOK, response)
+	} else {
+		c.JSON(http.StatusUnauthorized, response)
+	}
 }

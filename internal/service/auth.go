@@ -78,22 +78,18 @@ func (s *authService) Login(ctx context.Context, userLogin *domain.UserLogin) (*
 
 func (s *authService) Refresh(ctx context.Context, refreshToken string) (*domain.AuthResponse, error) {
 	refreshTokenHash := hashToken(refreshToken)
-	fmt.Println(refreshToken)
-	fmt.Println(refreshTokenHash)
 	userId, err := s.repo.GetUserIdByRefreshTokenHash(ctx, refreshTokenHash)
 	if err != nil {
-		fmt.Printf("%d", 1)
 		return nil, err
 	}
 	token, newRefreshToken := issueTokens(*userId)
 	hashedRefreshToken := hashToken(newRefreshToken)
+	err = s.repo.DeleteRefreshTokenForUser(ctx, *userId)
 	if err != nil {
-		fmt.Printf("%d", 2)
 		return nil, err
 	}
 	err = s.repo.StoreRefreshTokenHash(ctx, *userId, hashedRefreshToken)
 	if err != nil {
-		fmt.Printf("%d", 3)
 		return nil, err
 	}
 	return &domain.AuthResponse{

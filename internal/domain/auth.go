@@ -38,6 +38,7 @@ type AuthRepository interface {
 	GetPasswordHashAndIdByEmail(ctx context.Context, email string) (*string, *uint64, error)
 	StoreRefreshTokenHash(ctx context.Context, userId uint64, token_hash string) error
 	GetUserIdByRefreshTokenHash(ctx context.Context, token_hash string) (*uint64, error)
+	DeleteRefreshTokenForUser(ctx context.Context, userId uint64) error
 }
 
 type AuthService interface {

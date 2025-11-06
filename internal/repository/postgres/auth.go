@@ -60,22 +60,35 @@ func (r *authRepository) GetPasswordHashAndIdByEmail(ctx context.Context, email 
 	return passwordHash, id, nil
 }
 
-func (r *authRepository) GetUserIdByRefreshTokenHash(ctx context.Context, token_hash string) (*uint64, error) {
+func (r *authRepository) GetUserIdByRefreshTokenHash(ctx context.Context, tokenHash string) (*uint64, error) {
 	queryStr := `
-		UPDATE refresh_tokens
-		SET expires_at = NOW()
+		SELECT user_id
+		FROM refresh_tokens
 		WHERE token_hash=@token_hash
 			AND expires_at > NOW()
-		RETURNING user_id
 	`
 	var userId *uint64
 	err := r.db.QueryRow(ctx, queryStr, pgx.NamedArgs{
-		"token_hash": token_hash,
+		"token_hash": tokenHash,
 	}).Scan(&userId)
 	if err != nil {
 		return nil, err
 	}
 	return userId, nil
+}
+
+func (r *authRepository) DeleteRefreshTokenForUser(ctx context.Context, userId uint64) error {
+	queryStr := `
+		DELETE FROM refresh_tokens
+		WHERE user_id=@user_id
+	`
+	_, err := r.db.Query(ctx, queryStr, pgx.NamedArgs{
+		"user_id": userId,
+	})
+	if err != nil {
+		return err
+	}
+	return nil
 }
 
 func (r *authRepository) StoreRefreshTokenHash(ctx context.Context, userId uint64, token_hash string) error {

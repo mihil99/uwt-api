@@ -96,7 +96,7 @@ func RegisterRoutes(router *gin.Engine, exerciseService *domain.ExerciseService,
 		{
 			auth.POST("/register", authHandler.Register)
 			auth.POST("/login", authHandler.Login)
-			auth.POST("/logout", handlerStub)
+			auth.POST("/logout", authHandler.Logout)
 			auth.POST("/refresh", authHandler.Refresh)
 		}
 

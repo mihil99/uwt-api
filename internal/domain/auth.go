@@ -14,6 +14,11 @@ type UserLogin struct {
 	Password string `json:"password" binding:"required"`
 }
 
+type UserLogout struct {
+	Token        *string `json:"token"`
+	RefreshToken *string `json:"refresh_token"`
+}
+
 type UserRefresh struct {
 	RefreshToken string `json:"refresh_token" binding:"required"`
 }
@@ -45,5 +50,5 @@ type AuthService interface {
 	Register(ctx context.Context, userCreate *UserCreate) (*UserCreateResponse, error)
 	Login(ctx context.Context, userLogin *UserLogin) (*AuthResponse, error)
 	Refresh(ctx context.Context, refreshToken string) (*AuthResponse, error)
-	// Logout(ctx context.Context, userId uint64) (*AuthResponse, error)
+	Logout(ctx context.Context, userId uint64) (*AuthResponse, error)
 }

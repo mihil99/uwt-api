@@ -54,14 +54,12 @@ func (s *authService) Login(ctx context.Context, userLogin *domain.UserLogin) (*
 		return nil, err
 	}
 	if match {
-		token, refreshToken := issueTokens(*id)
-		hashed_refresh_token := hashToken(refreshToken)
-		fmt.Println(refreshToken)
-		fmt.Println(hashed_refresh_token)
+		token, refreshToken, err := issueTokens(*id)
 		if err != nil {
 			return nil, err
 		}
-		err = s.repo.StoreRefreshTokenHash(ctx, *id, hashed_refresh_token)
+		hashedRefreshToken := hashToken(refreshToken)
+		err = s.repo.StoreRefreshTokenHash(ctx, *id, hashedRefreshToken)
 		if err != nil {
 			return nil, err
 		}
@@ -82,7 +80,10 @@ func (s *authService) Refresh(ctx context.Context, refreshToken string) (*domain
 	if err != nil {
 		return nil, err
 	}
-	token, newRefreshToken := issueTokens(*userId)
+	token, newRefreshToken, err := issueTokens(*userId)
+	if err != nil {
+		return nil, err
+	}
 	hashedRefreshToken := hashToken(newRefreshToken)
 	err = s.repo.DeleteRefreshTokenForUser(ctx, *userId)
 	if err != nil {
@@ -99,6 +100,16 @@ func (s *authService) Refresh(ctx context.Context, refreshToken string) (*domain
 	}, nil
 }
 
+func (s *authService) Logout(ctx context.Context, userId uint64) (*domain.AuthResponse, error) {
+	err := s.repo.DeleteRefreshTokenForUser(ctx, userId)
+	if err != nil {
+		return nil, err
+	}
+	return &domain.AuthResponse{
+		Success: true,
+	}, nil
+}
+
 func hashPassword(password string) (string, error) {
 	hash, err := argon2id.CreateHash(password, argon2id.DefaultParams)
 	if err != nil {
@@ -107,19 +118,16 @@ func hashPassword(password string) (string, error) {
 	return hash, nil
 }
 
-func issueTokens(userId uint64) (string, string) {
+func issueTokens(userId uint64) (string, string, error) {
 	signedJwt, err := createJwtToken(userId)
-	fmt.Println("Signed JWT:", signedJwt)
 	if err != nil {
-		fmt.Print("%v", err)
-		return "", ""
+		return "", "", err
 	}
 	refreshToken, err := generateRefreshToken(32)
 	if err != nil {
-		fmt.Print("%v", err)
-		return "", ""
+		return "", "", err
 	}
-	return signedJwt, refreshToken
+	return signedJwt, refreshToken, nil
 }
 
 func createJwtToken(userId uint64) (string, error) {

@@ -7,6 +7,7 @@ import (
 	"runtime"
 	"sync"
 
+	"github.com/go-playground/validator/v10"
 	"github.com/joho/godotenv"
 	"github.com/spf13/viper"
 )
@@ -24,17 +25,17 @@ type ServerConfig struct {
 }
 
 type DatabaseConfig struct {
-	ConnectionString string `mapstructure:"connection_string"`
-	PoolSize         int    `mapstructure:"pool_size"`
+	ConnectionString string `mapstructure:"connection_string" validate:"required"`
+	PoolSize         int    `mapstructure:"pool_size" validate:"gte=0"`
 }
 
 type ObfuscationConfig struct {
-	Prime uint64 `mapstructure:"prime"`
-	Xor   uint64 `mapstructure:"xor"`
+	Prime uint64 `mapstructure:"prime" validate:"required"`
+	Xor   uint64 `mapstructure:"xor" validate:"required"`
 }
 
 type SecurityConfig struct {
-	JWTSecret string `mapstructure:"jwt_secret"`
+	JWTSecret string `mapstructure:"jwt_secret" validate:"required,min=32"`
 }
 
 var (
@@ -108,6 +109,11 @@ func loadConfig() *Config {
 	var cfg Config
 	if err := v.Unmarshal(&cfg); err != nil {
 		log.Fatalf("Error unmarshalling config: %v", err)
+	}
+
+	validate := validator.New()
+	if err := validate.Struct(cfg); err != nil {
+		panic("Config validation failed")
 	}
 
 	return &cfg

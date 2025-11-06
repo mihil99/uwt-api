@@ -2,12 +2,8 @@ package handler
 
 import (
 	"net/http"
-	"strconv"
 
-	"github.com/c2h5oh/hide"
 	"github.com/gin-gonic/gin"
-	"github.com/golang-jwt/jwt/v5"
-	"github.com/mihil99/uwt-api/internal/config"
 	"github.com/mihil99/uwt-api/internal/domain"
 )
 
@@ -16,8 +12,8 @@ import (
 type AuthHandler interface {
 	Register(c *gin.Context)
 	Login(c *gin.Context)
-	Logout(c *gin.Context)
 	Refresh(c *gin.Context)
+	Logout(c *gin.Context)
 }
 
 type authHandler struct {
@@ -62,28 +58,13 @@ func (h *authHandler) Login(c *gin.Context) {
 	}
 }
 
-func (h *authHandler) Logout(c *gin.Context) {
-	token := c.Request.Header.Get("Authorization")
-	cfg := config.Get()
-	jwtToken, err := jwt.ParseWithClaims(token, jwt.MapClaims{}, func(token *jwt.Token) (interface{}, error) {
-		return []byte(cfg.Security.JWTSecret), nil
-	})
-	if err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid token"})
+func (h *authHandler) Refresh(c *gin.Context) {
+	var req domain.UserRefresh
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	obfuscatedUserIdStr, err := jwtToken.Claims.GetSubject()
-	if err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid token claims"})
-		return
-	}
-	obfuscatedUserId, err := strconv.ParseUint(obfuscatedUserIdStr, 10, 64)
-	userId := hide.Default.Uint64Deobfuscate(obfuscatedUserId)
-	if err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid token claims"})
-		return
-	}
-	response, err := h.service.Logout(c.Request.Context(), userId)
+	response, err := h.service.Refresh(c.Request.Context(), req.RefreshToken)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -95,13 +76,9 @@ func (h *authHandler) Logout(c *gin.Context) {
 	}
 }
 
-func (h *authHandler) Refresh(c *gin.Context) {
-	var req domain.UserRefresh
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		return
-	}
-	response, err := h.service.Refresh(c.Request.Context(), req.RefreshToken)
+func (h *authHandler) Logout(c *gin.Context) {
+	userId := c.GetUint64("userId")
+	response, err := h.service.Logout(c.Request.Context(), userId)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return

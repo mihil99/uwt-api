@@ -2,6 +2,8 @@ package domain
 
 import (
 	"context"
+
+	"github.com/golang-jwt/jwt/v5"
 )
 
 type UserCreate struct {
@@ -51,4 +53,8 @@ type AuthService interface {
 	Login(ctx context.Context, userLogin *UserLogin) (*AuthResponse, error)
 	Refresh(ctx context.Context, refreshToken string) (*AuthResponse, error)
 	Logout(ctx context.Context, userId uint64) (*AuthResponse, error)
+}
+
+type AuthClaims struct {
+	jwt.RegisteredClaims
 }

@@ -4,6 +4,7 @@ import (
 	gin "github.com/gin-gonic/gin"
 	"github.com/mihil99/uwt-api/internal/domain"
 	"github.com/mihil99/uwt-api/internal/handler"
+	"github.com/mihil99/uwt-api/internal/middleware"
 )
 
 func RegisterRoutes(router *gin.Engine, exerciseService *domain.ExerciseService, authService *domain.AuthService) {
@@ -96,7 +97,7 @@ func RegisterRoutes(router *gin.Engine, exerciseService *domain.ExerciseService,
 		{
 			auth.POST("/register", authHandler.Register)
 			auth.POST("/login", authHandler.Login)
-			auth.POST("/logout", authHandler.Logout)
+			auth.POST("/logout", middleware.AuthMiddleware(), authHandler.Logout)
 			auth.POST("/refresh", authHandler.Refresh)
 		}
 

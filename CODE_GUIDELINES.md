@@ -69,6 +69,31 @@ type ExerciseResponse struct {
 
 **Handler Layer**: Binds HTTP requests to DTOs, returns JSON responses. Uses `domain.Id` (obfuscated) for external API.
 
+### Validation Strategy
+
+Validation occurs at two layers with distinct responsibilities:
+
+**Handler Layer**: Performs structural validation using Gin binding tags. Validates data types, required fields, format constraints (email, min/max length), and basic HTTP-level validation.
+
+**Service Layer**: Performs business logic validation. Includes data normalization (trimming whitespace), semantic checks (emptiness after normalization), and domain-specific rules.
+
+```go
+// Handler: structural validation via binding tags
+type ExerciseCreate struct {
+    Title string `json:"title" binding:"required,min=1,max=100"`
+    Email string `json:"email" binding:"required,email"`
+}
+
+// Service: business logic validation
+func (s *service) Create(ctx context.Context, req *ExerciseCreate) (*ExerciseResponse, error) {
+    req.Title = strings.TrimSpace(req.Title)
+    if req.Title == "" {
+        return nil, &domain.ValidationError{Field: "title", Message: "Title is required"}
+    }
+    // ... continue with business logic
+}
+```
+
 ### Repository Pattern
 
 Repositories implement standard CRUD operations using pgx with named arguments. Methods mutate pointers for Create/Update operations to return database-generated values.

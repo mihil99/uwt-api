@@ -1,0 +1,9 @@
+dir: "internal/mocks"
+template: testify
+pkgname: mocks
+packages:
+  github.com/mihil99/uwt-api/internal/domain:
+    interfaces:
+      ExerciseRepository:
+        config:
+          filename: exercise_mocks.go

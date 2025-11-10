@@ -9,16 +9,22 @@ import (
 	"github.com/mihil99/uwt-api/internal/domain"
 )
 
+// userRepository is the PostgreSQL implementation of domain.UserRepository.
 type userRepository struct {
 	db *pgxpool.Pool
 }
 
+// NewUserRepository creates a new PostgreSQL-backed user repository.
 func NewUserRepository(db *pgxpool.Pool) domain.UserRepository {
 	return &userRepository{
 		db: db,
 	}
 }
 
+// Create inserts a new user into the database.
+// If user.Email is nil, creates a minimal user with default values.
+// If user.Email is provided, inserts with email, password_hash, and auth_type.
+// Mutates the user pointer to populate id and timestamps from the database.
 func (r *userRepository) Create(ctx context.Context, user *domain.User) error {
 	// If email is provided, insert with auth fields; otherwise use defaults
 	var queryStr string
@@ -62,6 +68,9 @@ func (r *userRepository) Create(ctx context.Context, user *domain.User) error {
 	return nil
 }
 
+// GetById retrieves a user by their ID.
+// Only returns users that are not soft-deleted (deleted_at IS NULL).
+// Returns error if user not found.
 func (r *userRepository) GetById(ctx context.Context, id uint64) (*domain.User, error) {
 	queryStr := `
 		SELECT id, email, password_hash, auth_type, created_at, updated_at, deleted_at
@@ -84,6 +93,11 @@ func (r *userRepository) GetById(ctx context.Context, id uint64) (*domain.User, 
 	return &user, nil
 }
 
+// List retrieves a paginated list of users.
+// Limit defaults to 50 if nil, offset defaults to 0 if nil.
+// Only returns users that are not soft-deleted (deleted_at IS NULL).
+// Results are ordered by id ascending.
+// Returns empty slice if no users found.
 func (r *userRepository) List(ctx context.Context, limit *uint, offset *uint) ([]domain.User, error) {
 	var effectiveLimit, effectiveOffset uint
 	if limit == nil {
@@ -125,10 +139,14 @@ func (r *userRepository) List(ctx context.Context, limit *uint, offset *uint) ([
 	return users, nil
 }
 
+// Update modifies an existing user's data.
+// Currently not implemented.
 func (r *userRepository) Update(ctx context.Context, id uint64, ex *domain.User) error {
 	return fmt.Errorf("not implemented")
 }
 
+// Delete performs a soft delete on a user by setting their deleted_at timestamp.
+// Returns error if user not found (no rows affected).
 func (r *userRepository) Delete(ctx context.Context, id uint64) error {
 	queryStr := `
 		UPDATE users

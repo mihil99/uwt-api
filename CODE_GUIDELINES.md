@@ -258,6 +258,41 @@ assert.NotNil(t, ex.Id, "Id should be populated")
 
 ## Error Handling
 
+### Error Types by Layer
+
+**Service Layer**: Return domain errors when handling business logic failures. Domain errors provide semantic meaning for error conditions (e.g., `domain.ErrNotFound`, `domain.ErrUnauthorized`).
+
+**Repository Layer**: Return wrapped errors using repository-specific error constants. Wrap database errors to provide context about which operation failed.
+
+```go
+// Repository error constants
+var (
+    ErrCreate = errors.New("failed to create exercise")
+    ErrGetById = errors.New("failed to get exercise by id")
+)
+
+// Repository implementation
+func (r *repo) GetById(ctx context.Context, id uint64) (*domain.Exercise, error) {
+    // ... query execution
+    if err != nil {
+        return nil, fmt.Errorf("%w: %v", ErrGetById, err)
+    }
+    return exercise, nil
+}
+
+// Service handles and converts to domain errors
+func (s *service) GetById(ctx context.Context, id uint64) (*ExerciseResponse, error) {
+    exercise, err := s.repo.GetById(ctx, id)
+    if err != nil {
+        if errors.Is(err, pgx.ErrNoRows) {
+            return nil, domain.ErrNotFound
+        }
+        return nil, err
+    }
+    return toResponse(exercise), nil
+}
+```
+
 ---
 
 ## Summary

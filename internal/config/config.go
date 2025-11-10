@@ -1,3 +1,5 @@
+// Package config provides application configuration management.
+// Loads configuration from YAML files and environment variables.
 package config
 
 import (
@@ -12,6 +14,7 @@ import (
 	"github.com/spf13/viper"
 )
 
+// Config holds the complete application configuration.
 type Config struct {
 	Environment string `mapstructure:"environment"`
 	Server      ServerConfig
@@ -20,20 +23,24 @@ type Config struct {
 	Security    SecurityConfig
 }
 
+// ServerConfig holds HTTP server configuration.
 type ServerConfig struct {
 	Port uint `mapstructure:"port"`
 }
 
+// DatabaseConfig holds database connection configuration.
 type DatabaseConfig struct {
 	ConnectionString string `mapstructure:"connection_string" validate:"required"`
 	PoolSize         int    `mapstructure:"pool_size" validate:"gte=0"`
 }
 
+// ObfuscationConfig holds ID obfuscation parameters.
 type ObfuscationConfig struct {
 	Prime uint64 `mapstructure:"prime" validate:"required"`
 	Xor   uint64 `mapstructure:"xor" validate:"required"`
 }
 
+// SecurityConfig holds security-related configuration (JWT secrets, etc.).
 type SecurityConfig struct {
 	JWTSecret string `mapstructure:"jwt_secret" validate:"required,min=32"`
 }
@@ -43,6 +50,8 @@ var (
 	once   sync.Once
 )
 
+// Get returns the singleton Config instance.
+// Loads configuration on first call using sync.Once for thread safety.
 func Get() *Config {
 	once.Do(func() {
 		config = loadConfig()
@@ -50,6 +59,8 @@ func Get() *Config {
 	return config
 }
 
+// getEnv returns the current application environment.
+// Defaults to "development" if APPLICATION_MODE not set.
 func getEnv() string {
 	env := os.Getenv("APPLICATION_MODE")
 	if env == "" {
@@ -58,6 +69,9 @@ func getEnv() string {
 	return env
 }
 
+// loadConfig reads configuration from YAML files and environment variables.
+// Merges base config with environment-specific config.
+// Validates configuration using struct tags.
 func loadConfig() *Config {
 	env := getEnv()
 	_, fp, _, ok := runtime.Caller(0)
@@ -117,11 +131,4 @@ func loadConfig() *Config {
 	}
 
 	return &cfg
-}
-
-func (c *Config) Validate() {
-	// TODO: add more validations
-	if c.Database.ConnectionString == "" {
-		log.Fatal("Database connection string cannot be empty")
-	}
 }

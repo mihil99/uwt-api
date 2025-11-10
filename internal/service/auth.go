@@ -116,12 +116,12 @@ func (s *authService) Refresh(ctx context.Context, refreshToken string) (*domain
 // Logout invalidates all refresh tokens for a user.
 // User must re-authenticate to obtain new tokens.
 // Returns error if token deletion fails.
-func (s *authService) Logout(ctx context.Context, userId uint64) (*domain.AuthResponse, error) {
+func (s *authService) Logout(ctx context.Context, userId uint64) (*domain.LogoutResponse, error) {
 	err := s.authRepo.DeleteRefreshTokenForUser(ctx, userId)
 	if err != nil {
 		return nil, err
 	}
-	return &domain.AuthResponse{
+	return &domain.LogoutResponse{
 		Success: true,
 	}, nil
 }

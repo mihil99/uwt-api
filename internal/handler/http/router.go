@@ -1,3 +1,4 @@
+// Package http provides HTTP routing and handler registration for the API.
 package http
 
 import (
@@ -7,6 +8,8 @@ import (
 	"github.com/mihil99/uwt-api/internal/middleware"
 )
 
+// RegisterRoutes sets up all HTTP routes for the application.
+// Configures v1 API routes for workouts, exercises, users, and authentication.
 func RegisterRoutes(router *gin.Engine, exerciseService *domain.ExerciseService, authService *domain.AuthService) {
 	handlerStub := func(c *gin.Context) {
 		c.String(200, "[%s] %s", c.Request.Method, c.Request.URL.Path)

@@ -1,3 +1,4 @@
+// Package postgres provides PostgreSQL repository implementations.
 package postgres
 
 import (
@@ -9,16 +10,20 @@ import (
 	"github.com/mihil99/uwt-api/internal/domain"
 )
 
+// exerciseRepository is the PostgreSQL implementation of domain.ExerciseRepository.
 type exerciseRepository struct {
 	db *pgxpool.Pool
 }
 
+// NewExerciseRepository creates a new PostgreSQL-backed exercise repository.
 func NewExerciseRepository(db *pgxpool.Pool) domain.ExerciseRepository {
 	return &exerciseRepository{
 		db: db,
 	}
 }
 
+// Create inserts a new exercise into the database.
+// Mutates the exercise pointer to populate id and timestamps from the database.
 func (r *exerciseRepository) Create(ctx context.Context, ex *domain.Exercise) error {
 	queryStr := `
 			INSERT INTO exercises (user_id, title, description, is_public)
@@ -44,6 +49,9 @@ func (r *exerciseRepository) Create(ctx context.Context, ex *domain.Exercise) er
 	return nil
 }
 
+// GetById retrieves an exercise by ID.
+// Only returns exercises that are not soft-deleted (deleted_at IS NULL).
+// Returns error if exercise not found.
 func (r *exerciseRepository) GetById(ctx context.Context, id uint64) (*domain.Exercise, error) {
 	queryStr := `
 		SELECT id, user_id, title, description, is_public, created_at, updated_at, deleted_at
@@ -70,6 +78,11 @@ func (r *exerciseRepository) GetById(ctx context.Context, id uint64) (*domain.Ex
 	return &ex, nil
 }
 
+// List retrieves a paginated list of exercises.
+// Limit defaults to 50 if nil, offset defaults to 0 if nil.
+// Only returns exercises that are not soft-deleted (deleted_at IS NULL).
+// Results are ordered by id ascending.
+// Returns empty slice if no exercises found.
 func (r *exerciseRepository) List(ctx context.Context, limit *uint, offset *uint) ([]domain.Exercise, error) {
 	var effectiveLimit, effectiveOffset uint
 	if limit == nil {
@@ -111,6 +124,10 @@ func (r *exerciseRepository) List(ctx context.Context, limit *uint, offset *uint
 	return exercises, nil
 }
 
+// Update modifies an existing exercise using partial update (PATCH semantics).
+// Only non-nil fields in the patch are updated.
+// Only updates exercises that are not soft-deleted (deleted_at IS NULL).
+// Returns the updated exercise with all fields.
 func (r *exerciseRepository) Update(ctx context.Context, id uint64, patch *domain.ExercisePatch) (*domain.Exercise, error) {
 	queryStr := `
 		UPDATE exercises
@@ -140,6 +157,8 @@ func (r *exerciseRepository) Update(ctx context.Context, id uint64, patch *domai
 	return &updatedEx, nil
 }
 
+// Delete performs a soft delete on an exercise by setting deleted_at timestamp.
+// Returns error if exercise not found (no rows affected).
 func (r *exerciseRepository) Delete(ctx context.Context, id uint64) error {
 	queryStr := `
 		UPDATE exercises

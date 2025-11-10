@@ -1,12 +1,15 @@
+// Package domain defines core business entities, interfaces, and DTOs for the application.
 package domain
 
 import "fmt"
 
+// Entity type constants for error messages.
 const (
 	EntityTypeUser     = "User"
 	EntityTypeExercise = "Exercise"
 )
 
+// NotFoundError represents an error when an entity is not found.
 type NotFoundError struct {
 	EntityType string
 	Id         uint64
@@ -16,6 +19,7 @@ func (e *NotFoundError) Error() string {
 	return fmt.Sprintf("%s with Id %d not found", e.EntityType, e.Id)
 }
 
+// ValidationError represents a validation failure on a specific field.
 type ValidationError struct {
 	Field   string
 	Message string
@@ -25,6 +29,7 @@ func (e *ValidationError) Error() string {
 	return fmt.Sprintf("Validation failed on %s: %s", e.Field, e.Message)
 }
 
+// UnauthorizedError represents an authentication or authorization failure.
 type UnauthorizedError struct {
 	Message string
 }

@@ -1,3 +1,4 @@
+// Package domain defines core business entities, interfaces, and DTOs for the application.
 package domain
 
 import (
@@ -7,13 +8,19 @@ import (
 	"github.com/c2h5oh/hide"
 )
 
+// Id is a custom type for entity identifiers.
+// Automatically obfuscates values when marshaling to JSON and deobfuscates when unmarshaling.
 type Id uint64
 
+// MarshalJSON implements json.Marshaler interface.
+// Obfuscates the ID before encoding to JSON.
 func (id *Id) MarshalJSON() ([]byte, error) {
 	obfuscated := hide.Default.Uint64Obfuscate(uint64(*id))
 	return fmt.Appendf(nil, `%d`, obfuscated), nil
 }
 
+// UnmarshalJSON implements json.Unmarshaler interface.
+// Deobfuscates the ID after decoding from JSON.
 func (id *Id) UnmarshalJSON(data []byte) error {
 	str := string(data)
 	decoded, err := strconv.ParseUint(str, 10, 64)
@@ -25,6 +32,8 @@ func (id *Id) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+// UnmarshalParam implements parameter unmarshaling for URI parameters.
+// Deobfuscates the ID from URL path parameters.
 func (id *Id) UnmarshalParam(param string) error {
 	decoded, err := strconv.ParseUint(param, 10, 64)
 	if err != nil {

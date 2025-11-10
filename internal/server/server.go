@@ -1,3 +1,4 @@
+// Package server provides HTTP server initialization and dependency injection.
 package server
 
 import (
@@ -13,11 +14,20 @@ import (
 	"github.com/mihil99/uwt-api/internal/service"
 )
 
+// Create initializes and returns a configured Gin HTTP server.
+// Sets up database connections, repositories, services, and routes.
+// Configures ID obfuscation for security.
 func Create() *gin.Engine {
 	cfg := config.Get()
 	server := gin.Default()
-	hide.Default.SetUint64(big.NewInt(int64(cfg.Obfuscation.Prime)))
-	hide.Default.SetXor(big.NewInt(int64(cfg.Obfuscation.Xor)))
+	err := hide.Default.SetUint64(big.NewInt(int64(cfg.Obfuscation.Prime)))
+	if err != nil {
+		return nil
+	}
+	err = hide.Default.SetXor(big.NewInt(int64(cfg.Obfuscation.Xor)))
+	if err != nil {
+		return nil
+	}
 	dbPool, err := pgxpool.New(context.Background(), cfg.Database.ConnectionString)
 	if err != nil {
 		panic(err)

@@ -1,3 +1,4 @@
+// Package middleware provides HTTP middleware functions for request processing.
 package middleware
 
 import (
@@ -13,6 +14,10 @@ import (
 	"github.com/mihil99/uwt-api/internal/domain"
 )
 
+// AuthMiddleware validates JWT tokens and extracts user ID from request headers.
+// Expects Authorization header with Bearer token format.
+// Validates token signature and expiry, then stores userId in Gin context.
+// Returns 401 Unauthorized if token is missing, invalid, or expired.
 func AuthMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		authHeader := c.Request.Header.Get("Authorization")

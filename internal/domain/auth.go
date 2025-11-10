@@ -40,9 +40,8 @@ type TokenPairResponse struct {
 	RefreshToken string `json:"refresh_token"`
 }
 
-// AuthResponse is the response DTO for simple authentication operations.
-// Used for operations like logout that only need to indicate success.
-type AuthResponse struct {
+// LogoutResponse is the response DTO for logout operations.
+type LogoutResponse struct {
 	// Success indicates whether the operation completed successfully
 	Success bool `json:"success"`
 }
@@ -93,5 +92,5 @@ type AuthService interface {
 
 	// Logout invalidates all refresh tokens for a user.
 	// User must re-authenticate to obtain new tokens.
-	Logout(ctx context.Context, userId uint64) (*AuthResponse, error)
+	Logout(ctx context.Context, userId uint64) (*LogoutResponse, error)
 }

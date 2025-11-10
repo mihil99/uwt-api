@@ -1,3 +1,4 @@
+// Package handler provides HTTP request handlers for the API.
 package handler
 
 import (
@@ -8,6 +9,7 @@ import (
 	"github.com/mihil99/uwt-api/internal/domain"
 )
 
+// ExerciseHandler defines the HTTP handler interface for exercise endpoints.
 type ExerciseHandler interface {
 	Create(c *gin.Context)
 	GetById(c *gin.Context)
@@ -16,16 +18,23 @@ type ExerciseHandler interface {
 	Delete(c *gin.Context)
 }
 
+// exerciseHandler is the Gin-based implementation of ExerciseHandler.
 type exerciseHandler struct {
 	service domain.ExerciseService
 }
 
+// NewExerciseHandler creates a new exercise HTTP handler.
 func NewExerciseHandler(service domain.ExerciseService) ExerciseHandler {
 	return &exerciseHandler{
 		service: service,
 	}
 }
 
+// Create handles exercise creation requests.
+// Expects ExerciseCreate JSON in request body.
+// Returns 201 Created with ExerciseCreateResponse on success.
+// Returns 400 Bad Request if validation fails.
+// Returns 500 Internal Server Error if creation fails.
 func (h *exerciseHandler) Create(c *gin.Context) {
 	var req domain.ExerciseCreate
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -40,6 +49,11 @@ func (h *exerciseHandler) Create(c *gin.Context) {
 	c.JSON(http.StatusCreated, response)
 }
 
+// GetById handles requests to retrieve a single exercise by ID.
+// Expects exerciseId URI parameter.
+// Returns 200 OK with ExerciseResponse on success.
+// Returns 400 Bad Request if URI parameter invalid.
+// Returns 500 Internal Server Error if exercise not found.
 func (h *exerciseHandler) GetById(c *gin.Context) {
 	var uri domain.ExerciseUri
 	if err := c.ShouldBindUri(&uri); err != nil {
@@ -55,6 +69,11 @@ func (h *exerciseHandler) GetById(c *gin.Context) {
 	c.JSON(http.StatusOK, response)
 }
 
+// List handles requests to retrieve a paginated list of exercises.
+// Accepts optional limit and offset query parameters.
+// Returns 200 OK with array of ExerciseResponse on success.
+// Returns 400 Bad Request if query parameters invalid.
+// Returns 500 Internal Server Error if retrieval fails.
 func (h *exerciseHandler) List(c *gin.Context) {
 	limitParam := c.Query("limit")
 	offsetParam := c.Query("offset")
@@ -89,6 +108,11 @@ func (h *exerciseHandler) List(c *gin.Context) {
 	c.JSON(http.StatusOK, exercises)
 }
 
+// Update handles exercise update requests.
+// Expects exerciseId URI parameter and ExerciseUpdate JSON in request body.
+// Returns 200 OK with ExerciseUpdateResponse on success.
+// Returns 400 Bad Request if validation fails.
+// Returns 500 Internal Server Error if update fails.
 func (h *exerciseHandler) Update(c *gin.Context) {
 	var uri domain.ExerciseUri
 	if err := c.ShouldBindUri(&uri); err != nil {
@@ -110,6 +134,11 @@ func (h *exerciseHandler) Update(c *gin.Context) {
 	c.JSON(http.StatusOK, response)
 }
 
+// Delete handles exercise deletion requests (soft delete).
+// Expects exerciseId URI parameter.
+// Returns 204 No Content on success.
+// Returns 400 Bad Request if URI parameter invalid.
+// Returns 500 Internal Server Error if deletion fails.
 func (h *exerciseHandler) Delete(c *gin.Context) {
 	var uri domain.ExerciseUri
 	if err := c.ShouldBindUri(&uri); err != nil {

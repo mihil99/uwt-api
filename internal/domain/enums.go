@@ -1,3 +1,4 @@
+// Package domain defines core business entities, interfaces, and DTOs for the application.
 package domain
 
 import (
@@ -5,8 +6,10 @@ import (
 	"fmt"
 )
 
+// SetType represents the type of exercise set.
 type SetType int
 
+// SetType enum values.
 const (
 	SetTypeUnknown SetType = iota
 	SetTypeStraight
@@ -24,8 +27,10 @@ var setTypeToString = map[SetType]string{
 }
 var stringToSetType = map[string]SetType{}
 
+// TrackingStatus represents the status of a tracked workout or workout item.
 type TrackingStatus int
 
+// TrackingStatus enum values.
 const (
 	TrackingStatusUnknown TrackingStatus = iota
 	TrackingStatusPlanned
@@ -43,8 +48,10 @@ var trackingStatusToString = map[TrackingStatus]string{
 }
 var stringToTrackingStatus = map[string]TrackingStatus{}
 
+// AuthType represents the authentication method used by a user.
 type AuthType int
 
+// AuthType enum values.
 const (
 	AuthTypeGoogle AuthType = iota
 	AuthTypeFacebook
@@ -72,6 +79,8 @@ func init() {
 	}
 }
 
+// Value implements driver.Valuer interface for SetType.
+// Converts SetType to string for database storage.
 func (s SetType) Value() (driver.Value, error) {
 	str, ok := setTypeToString[s]
 	if !ok {
@@ -80,6 +89,8 @@ func (s SetType) Value() (driver.Value, error) {
 	return str, nil
 }
 
+// Value implements driver.Valuer interface for TrackingStatus.
+// Converts TrackingStatus to string for database storage.
 func (t TrackingStatus) Value() (driver.Value, error) {
 	str, ok := trackingStatusToString[t]
 	if !ok {
@@ -88,6 +99,8 @@ func (t TrackingStatus) Value() (driver.Value, error) {
 	return str, nil
 }
 
+// Value implements driver.Valuer interface for AuthType.
+// Converts AuthType to string for database storage.
 func (a AuthType) Value() (driver.Value, error) {
 	str, ok := authTypeToString[a]
 	if !ok {
@@ -96,6 +109,8 @@ func (a AuthType) Value() (driver.Value, error) {
 	return str, nil
 }
 
+// Scan implements sql.Scanner interface for SetType.
+// Converts database string value to SetType enum.
 func (s *SetType) Scan(value any) error {
 	if value == nil {
 		return fmt.Errorf("cannot scan NULL into SetType")
@@ -121,6 +136,8 @@ func (s *SetType) Scan(value any) error {
 	return nil
 }
 
+// Scan implements sql.Scanner interface for TrackingStatus.
+// Converts database string value to TrackingStatus enum.
 func (t *TrackingStatus) Scan(value any) error {
 	if value == nil {
 		return fmt.Errorf("cannot scan NULL into TrackingStatus")
@@ -146,6 +163,8 @@ func (t *TrackingStatus) Scan(value any) error {
 	return nil
 }
 
+// Scan implements sql.Scanner interface for AuthType.
+// Converts database string value to AuthType enum.
 func (a *AuthType) Scan(value any) error {
 	if value == nil {
 		return fmt.Errorf("cannot scan NULL into AuthType")

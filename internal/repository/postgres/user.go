@@ -2,11 +2,15 @@ package postgres
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
+	"github.com/jackc/pgerrcode"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mihil99/uwt-api/internal/domain"
+	"github.com/mihil99/uwt-api/internal/repository"
 )
 
 // userRepository is the PostgreSQL implementation of domain.UserRepository.
@@ -56,13 +60,17 @@ func (r *userRepository) Create(ctx context.Context, user *domain.User) error {
 	} else {
 		rows, err = r.db.Query(ctx, queryStr)
 	}
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == pgerrcode.UniqueViolation {
+		return fmt.Errorf("%w: %v", repository.ErrConflict, err)
+	}
 	if err != nil {
-		return err
+		return fmt.Errorf("%w: %v", repository.ErrDatabase, err)
 	}
 
 	createdUser, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[domain.User])
 	if err != nil {
-		return err
+		return fmt.Errorf("%w: %v", repository.ErrDatabase, err)
 	}
 	*user = createdUser
 	return nil
@@ -83,12 +91,15 @@ func (r *userRepository) GetById(ctx context.Context, id uint64) (*domain.User, 
 		"id": id,
 	})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %v", repository.ErrDatabase, err)
 	}
 
 	user, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[domain.User])
 	if err != nil {
-		return nil, err
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, repository.ErrNotFound
+		}
+		return nil, fmt.Errorf("%w: %v", repository.ErrDatabase, err)
 	}
 	return &user, nil
 }
@@ -125,12 +136,12 @@ func (r *userRepository) List(ctx context.Context, limit *uint, offset *uint) ([
 		"offset": effectiveOffset,
 	})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %v", repository.ErrDatabase, err)
 	}
 
 	users, err := pgx.CollectRows(rows, pgx.RowToStructByName[domain.User])
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %v", repository.ErrDatabase, err)
 	}
 
 	if users == nil {
@@ -157,10 +168,10 @@ func (r *userRepository) Delete(ctx context.Context, id uint64) error {
 		"id": id,
 	})
 	if err != nil {
-		return err
+		return fmt.Errorf("%w: %v", repository.ErrDatabase, err)
 	}
-	if cmdTag.RowsAffected() != 1 {
-		return fmt.Errorf("no rows affected")
+	if cmdTag.RowsAffected() == 0 {
+		return repository.ErrNotFound
 	}
 	return nil
 }

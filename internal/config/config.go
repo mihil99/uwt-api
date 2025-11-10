@@ -3,6 +3,7 @@
 package config
 
 import (
+	"fmt"
 	"log"
 	"os"
 	"path/filepath"
@@ -42,7 +43,8 @@ type ObfuscationConfig struct {
 
 // SecurityConfig holds security-related configuration (JWT secrets, etc.).
 type SecurityConfig struct {
-	JWTSecret string `mapstructure:"jwt_secret" validate:"required,min=32"`
+	JWTSecret              string `mapstructure:"jwt_secret" validate:"required,min=32"`
+	JWTExpirationInMinutes int    `mapstructure:"jwt_expiration_minutes" validate:"gte=1"`
 }
 
 var (
@@ -127,7 +129,7 @@ func loadConfig() *Config {
 
 	validate := validator.New()
 	if err := validate.Struct(cfg); err != nil {
-		panic("Config validation failed")
+		panic(fmt.Sprintf("Config validation failed: %v", err))
 	}
 
 	return &cfg

@@ -9,10 +9,10 @@ import (
 	"time"
 
 	"github.com/alexedwards/argon2id"
-	"github.com/c2h5oh/hide"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/mihil99/uwt-api/internal/config"
 	"github.com/mihil99/uwt-api/internal/domain"
+	"github.com/mihil99/uwt-api/internal/platform/obfuscation"
 )
 
 // hashPassword hashes a plaintext password using Argon2id with default parameters.
@@ -43,14 +43,14 @@ func issueTokens(userId uint64) (string, string, error) {
 // Signed using HS512 algorithm with secret from config.
 func createJwtToken(userId uint64) (string, error) {
 	cfg := config.Get()
-	obfuscatedUserId := hide.Default.Uint64Obfuscate(userId)
+	obfuscatedUserId := obfuscation.GetObfuscator().Obfuscate(userId)
 	jwtToken := jwt.NewWithClaims(
 		jwt.SigningMethodHS512,
 		domain.AuthClaims{
 			RegisteredClaims: jwt.RegisteredClaims{
 				IssuedAt:  jwt.NewNumericDate(time.Now()),
 				NotBefore: jwt.NewNumericDate(time.Now()),
-				ExpiresAt: jwt.NewNumericDate(time.Now().Add(15 * time.Minute)),
+				ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Minute * time.Duration(cfg.Security.JWTExpirationInMinutes))),
 			},
 			UserId: fmt.Sprintf("%d", obfuscatedUserId),
 		},

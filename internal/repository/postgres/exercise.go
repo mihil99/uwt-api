@@ -3,11 +3,13 @@ package postgres
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mihil99/uwt-api/internal/domain"
+	"github.com/mihil99/uwt-api/internal/repository"
 )
 
 // exerciseRepository is the PostgreSQL implementation of domain.ExerciseRepository.
@@ -38,12 +40,12 @@ func (r *exerciseRepository) Create(ctx context.Context, ex *domain.Exercise) er
 		"is_public":   ex.IsPublic,
 	})
 	if err != nil {
-		return err
+		return fmt.Errorf("%w: %v", repository.ErrDatabase, err)
 	}
 
 	createdEx, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[domain.Exercise])
 	if err != nil {
-		return err
+		return fmt.Errorf("%w: %v", repository.ErrDatabase, err)
 	}
 	*ex = createdEx
 	return nil
@@ -64,15 +66,15 @@ func (r *exerciseRepository) GetById(ctx context.Context, id uint64) (*domain.Ex
 		"id": id,
 	})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %v", repository.ErrDatabase, err)
 	}
 
 	ex, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[domain.Exercise])
 	if err != nil {
-		if err == pgx.ErrNoRows {
-			return nil, &domain.NotFoundError{EntityType: "Exercise", Id: id}
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, repository.ErrNotFound
 		}
-		return nil, fmt.Errorf("failed to get user %d: %w", id, err)
+		return nil, fmt.Errorf("%w: %v", repository.ErrDatabase, err)
 	}
 
 	return &ex, nil
@@ -110,12 +112,12 @@ func (r *exerciseRepository) List(ctx context.Context, limit *uint, offset *uint
 		"offset": effectiveOffset,
 	})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %v", repository.ErrDatabase, err)
 	}
 
 	exercises, err := pgx.CollectRows(rows, pgx.RowToStructByName[domain.Exercise])
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %v", repository.ErrDatabase, err)
 	}
 
 	if exercises == nil {
@@ -147,12 +149,15 @@ func (r *exerciseRepository) Update(ctx context.Context, id uint64, patch *domai
 		"id":          id,
 	})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %v", repository.ErrDatabase, err)
 	}
 
 	updatedEx, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[domain.Exercise])
 	if err != nil {
-		return nil, err
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, repository.ErrNotFound
+		}
+		return nil, fmt.Errorf("%w: %v", repository.ErrDatabase, err)
 	}
 	return &updatedEx, nil
 }
@@ -169,10 +174,10 @@ func (r *exerciseRepository) Delete(ctx context.Context, id uint64) error {
 		"id": id,
 	})
 	if err != nil {
-		return err
+		return fmt.Errorf("%w: %v", repository.ErrDatabase, err)
 	}
-	if cmdTag.RowsAffected() != 1 {
-		return fmt.Errorf("no rows affected")
+	if cmdTag.RowsAffected() == 0 {
+		return repository.ErrNotFound
 	}
-	return err
+	return nil
 }

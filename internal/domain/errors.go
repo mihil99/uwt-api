@@ -37,3 +37,11 @@ type UnauthorizedError struct {
 func (e *UnauthorizedError) Error() string {
 	return fmt.Sprintf("Unauthorized: %s", e.Message)
 }
+
+type InternalServerError struct {
+	Message string
+}
+
+func (e *InternalServerError) Error() string {
+	return fmt.Sprintf("Internal Server Error: %s", e.Message)
+}

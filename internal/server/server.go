@@ -3,13 +3,12 @@ package server
 
 import (
 	"context"
-	"math/big"
 
-	"github.com/c2h5oh/hide"
 	gin "github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mihil99/uwt-api/internal/config"
 	"github.com/mihil99/uwt-api/internal/handler/http"
+	"github.com/mihil99/uwt-api/internal/platform/obfuscation"
 	"github.com/mihil99/uwt-api/internal/repository/postgres"
 	"github.com/mihil99/uwt-api/internal/service"
 )
@@ -20,18 +19,14 @@ import (
 func Create() *gin.Engine {
 	cfg := config.Get()
 	server := gin.Default()
-	err := hide.Default.SetUint64(big.NewInt(int64(cfg.Obfuscation.Prime)))
-	if err != nil {
-		return nil
-	}
-	err = hide.Default.SetXor(big.NewInt(int64(cfg.Obfuscation.Xor)))
-	if err != nil {
-		return nil
+	if err := obfuscation.InitObfuscator(cfg.Obfuscation.Prime, cfg.Obfuscation.Xor); err != nil {
+		panic("failed to initialize obfuscator: " + err.Error())
 	}
 	dbPool, err := pgxpool.New(context.Background(), cfg.Database.ConnectionString)
 	if err != nil {
-		panic(err)
+		panic("failed to connect to database: " + err.Error())
 	}
+	defer dbPool.Close()
 	exerciseRepository := postgres.NewExerciseRepository(dbPool)
 	exerciseService := service.NewExerciseService(exerciseRepository)
 	authRepository := postgres.NewAuthRepository(dbPool)

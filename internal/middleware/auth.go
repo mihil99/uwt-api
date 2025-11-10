@@ -7,11 +7,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/c2h5oh/hide"
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/mihil99/uwt-api/internal/config"
 	"github.com/mihil99/uwt-api/internal/domain"
+	"github.com/mihil99/uwt-api/internal/platform/obfuscation"
 )
 
 // AuthMiddleware validates JWT tokens and extracts user ID from request headers.
@@ -32,8 +32,8 @@ func AuthMiddleware() gin.HandlerFunc {
 			return
 		}
 		claims := &domain.AuthClaims{}
-		token, err := jwt.ParseWithClaims(tokenString, claims, func(token *jwt.Token) (interface{}, error) {
-			if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
+		token, err := jwt.ParseWithClaims(tokenString, claims, func(token *jwt.Token) (any, error) {
+			if token.Method != jwt.SigningMethodHS512 {
 				return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
 			}
 			return []byte(config.Get().Security.JWTSecret), nil
@@ -48,7 +48,7 @@ func AuthMiddleware() gin.HandlerFunc {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Invalid token claims"})
 			return
 		}
-		userId := hide.Default.Uint64Deobfuscate(obfuscatedUserId)
+		userId := obfuscation.GetObfuscator().Deobfuscate(obfuscatedUserId)
 		c.Set("userId", userId)
 		c.Next()
 	}

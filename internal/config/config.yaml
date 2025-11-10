@@ -17,3 +17,4 @@ hashing:
   
 security:
   jwt_secret: # Set via environment variable JWT_SECRET
+  jwt_expiration_minutes: 15

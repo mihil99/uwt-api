@@ -3,9 +3,11 @@ package service
 
 import (
 	"context"
+	"errors"
 	"strings"
 
 	"github.com/mihil99/uwt-api/internal/domain"
+	"github.com/mihil99/uwt-api/internal/repository"
 )
 
 // exerciseService is the implementation of domain.ExerciseService.
@@ -38,7 +40,10 @@ func (s *exerciseService) Create(ctx context.Context, exerciseCreate *domain.Exe
 		IsPublic:    exerciseCreate.IsPublic,
 	}
 	if err := s.repo.Create(ctx, &exercise); err != nil {
-		return nil, err
+		if errors.Is(err, repository.ErrDatabase) {
+			return nil, &domain.InternalServerError{Message: "Failed to create exercise"}
+		}
+		return nil, &domain.InternalServerError{Message: "Failed to create exercise"}
 	}
 	response := &domain.ExerciseCreateResponse{
 		Id:          domain.Id(exercise.Id),
@@ -58,7 +63,13 @@ func (s *exerciseService) Create(ctx context.Context, exerciseCreate *domain.Exe
 func (s *exerciseService) GetById(ctx context.Context, id uint64) (*domain.ExerciseResponse, error) {
 	exercise, err := s.repo.GetById(ctx, id)
 	if err != nil {
-		return nil, err
+		if errors.Is(err, repository.ErrNotFound) {
+			return nil, &domain.NotFoundError{EntityType: domain.EntityTypeExercise, Id: id}
+		}
+		if errors.Is(err, repository.ErrDatabase) {
+			return nil, &domain.InternalServerError{Message: "Failed to retrieve exercise"}
+		}
+		return nil, &domain.InternalServerError{Message: "Failed to retrieve exercise"}
 	}
 	response := &domain.ExerciseResponse{
 		Id:          domain.Id(exercise.Id),
@@ -79,7 +90,10 @@ func (s *exerciseService) GetById(ctx context.Context, id uint64) (*domain.Exerc
 func (s *exerciseService) List(ctx context.Context, limit *uint, offset *uint) ([]domain.ExerciseResponse, error) {
 	exercises, err := s.repo.List(ctx, limit, offset)
 	if err != nil {
-		return nil, err
+		if errors.Is(err, repository.ErrDatabase) {
+			return nil, &domain.InternalServerError{Message: "Failed to retrieve exercises"}
+		}
+		return nil, &domain.InternalServerError{Message: "Failed to retrieve exercises"}
 	}
 	var responses []domain.ExerciseResponse
 	for _, exercise := range exercises {
@@ -117,7 +131,13 @@ func (s *exerciseService) Update(ctx context.Context, id uint64, exerciseUpdate 
 
 	exercise, err := s.repo.Update(ctx, id, patch)
 	if err != nil {
-		return nil, err
+		if errors.Is(err, repository.ErrNotFound) {
+			return nil, &domain.NotFoundError{EntityType: domain.EntityTypeExercise, Id: id}
+		}
+		if errors.Is(err, repository.ErrDatabase) {
+			return nil, &domain.InternalServerError{Message: "Failed to update exercise"}
+		}
+		return nil, &domain.InternalServerError{Message: "Failed to update exercise"}
 	}
 	response := &domain.ExerciseUpdateResponse{
 		Id:          domain.Id(exercise.Id),
@@ -135,5 +155,15 @@ func (s *exerciseService) Update(ctx context.Context, id uint64, exerciseUpdate 
 // Delete performs a soft delete on an exercise.
 // Returns error if exercise not found or deletion fails.
 func (s *exerciseService) Delete(ctx context.Context, id uint64) error {
-	return s.repo.Delete(ctx, id)
+	err := s.repo.Delete(ctx, id)
+	if err != nil {
+		if errors.Is(err, repository.ErrNotFound) {
+			return &domain.NotFoundError{EntityType: domain.EntityTypeExercise, Id: id}
+		}
+		if errors.Is(err, repository.ErrDatabase) {
+			return &domain.InternalServerError{Message: "Failed to delete exercise"}
+		}
+		return &domain.InternalServerError{Message: "Failed to delete exercise"}
+	}
+	return nil
 }

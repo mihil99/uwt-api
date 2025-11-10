@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -42,7 +43,18 @@ func (h *authHandler) Register(c *gin.Context) {
 	}
 	response, err := h.service.Register(c.Request.Context(), &req)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		var validationErr *domain.ValidationError
+		var internalErr *domain.InternalServerError
+
+		if errors.As(err, &validationErr) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		if errors.As(err, &internalErr) {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Registration failed"})
 		return
 	}
 	c.JSON(http.StatusCreated, response)
@@ -61,7 +73,18 @@ func (h *authHandler) Login(c *gin.Context) {
 	}
 	response, err := h.service.Login(c.Request.Context(), &req)
 	if err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
+		var unauthorizedErr *domain.UnauthorizedError
+		var internalErr *domain.InternalServerError
+
+		if errors.As(err, &unauthorizedErr) {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
+			return
+		}
+		if errors.As(err, &internalErr) {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Login failed"})
 		return
 	}
 	c.JSON(http.StatusOK, response)
@@ -80,7 +103,18 @@ func (h *authHandler) Refresh(c *gin.Context) {
 	}
 	response, err := h.service.Refresh(c.Request.Context(), req.RefreshToken)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		var unauthorizedErr *domain.UnauthorizedError
+		var internalErr *domain.InternalServerError
+
+		if errors.As(err, &unauthorizedErr) {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
+			return
+		}
+		if errors.As(err, &internalErr) {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Token refresh failed"})
 		return
 	}
 	c.JSON(http.StatusOK, response)
@@ -95,12 +129,14 @@ func (h *authHandler) Logout(c *gin.Context) {
 	userId := c.GetUint64("userId")
 	response, err := h.service.Logout(c.Request.Context(), userId)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		var internalErr *domain.InternalServerError
+
+		if errors.As(err, &internalErr) {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Logout failed"})
 		return
 	}
-	if response.Success {
-		c.JSON(http.StatusOK, response)
-	} else {
-		c.JSON(http.StatusUnauthorized, response)
-	}
+	c.JSON(http.StatusOK, response)
 }

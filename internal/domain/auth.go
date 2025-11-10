@@ -64,15 +64,18 @@ type AuthRepository interface {
 
 	// StoreRefreshTokenHash stores a hashed refresh token for a user.
 	// Token hash is SHA-256 encoded. Sets 7-day expiration.
-	StoreRefreshTokenHash(ctx context.Context, userId uint64, token_hash string) error
+	StoreRefreshTokenHash(ctx context.Context, userId uint64, tokenHash string) error
 
 	// GetUserIdByRefreshTokenHash retrieves the user ID associated with a refresh token hash.
 	// Only returns valid (non-expired) tokens. Returns error if token not found or expired.
-	GetUserIdByRefreshTokenHash(ctx context.Context, token_hash string) (*uint64, error)
+	GetUserIdAndRefreshTokenIdByRefreshTokenHash(ctx context.Context, tokenHash string) (*uint64, *uint64, error)
 
 	// DeleteRefreshTokenForUser removes all refresh tokens for a user.
 	// Used during logout to invalidate all sessions.
-	DeleteRefreshTokenForUser(ctx context.Context, userId uint64) error
+	DeleteRefreshTokenById(ctx context.Context, refreshTokeId uint64) error
+
+	// DeleteRefreshTokenByUserId removes all refresh tokens for a given user ID.
+	DeleteRefreshTokenByUserId(ctx context.Context, userId uint64) error
 }
 
 // AuthService defines the interface for authentication business logic.

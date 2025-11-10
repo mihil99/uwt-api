@@ -89,7 +89,7 @@ func TestExerciseRepository_Create(t *testing.T) {
 		require.NoError(t, err, "Failed while creating User for create tests")
 
 		ex := domain.Exercise{
-			UserId:      (*uint64)(helpers.IdPtr(domain.Id(user.Id))),
+			UserId:      &user.Id,
 			Title:       "User created exercise",
 			Description: nil,
 			IsPublic:    true,
@@ -198,7 +198,8 @@ func TestExerciseRepository_List(t *testing.T) {
 	r := postgres.NewExerciseRepository(testDbPool)
 	t.Run("Returns all exercises from in default case: 1 - 50", func(t *testing.T) {
 		CleanTables(t)
-		seedTestDbExercise(t)
+		_, err := seedTestDbExercise(t)
+		require.NoError(t, err, "Error seeding test exercises")
 		exercises, err := r.List(ctx, nil, nil)
 		require.NoError(t, err, "Error fetching list of exercises")
 		assert.Len(t, exercises, 50)
@@ -208,7 +209,8 @@ func TestExerciseRepository_List(t *testing.T) {
 	})
 	t.Run("Returns exercises with right offset and limit", func(t *testing.T) {
 		CleanTables(t)
-		seedTestDbExercise(t)
+		_, err := seedTestDbExercise(t)
+		require.NoError(t, err, "Error seeding test exercises")
 		exercises, err := r.List(ctx, helpers.UintPtr(20), helpers.UintPtr(10))
 		require.NoError(t, err, "Error fetching list of exercises")
 		require.NotNil(t, exercises, "Exercises should be returned after fetching list")
@@ -226,7 +228,8 @@ func TestExerciseRepository_List(t *testing.T) {
 	})
 	t.Run("Orders results consistently by id", func(t *testing.T) {
 		CleanTables(t)
-		seedTestDbExercise(t)
+		_, err := seedTestDbExercise(t)
+		require.NoError(t, err, "Error seeding test exercises")
 		exercises, err := r.List(ctx, nil, nil)
 		require.NoError(t, err, "Should return exercises")
 		require.NotNil(t, exercises, "Should return exercises")

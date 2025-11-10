@@ -2,6 +2,7 @@
 package handler
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
 
@@ -43,7 +44,18 @@ func (h *exerciseHandler) Create(c *gin.Context) {
 	}
 	response, err := h.service.Create(c.Request.Context(), &req)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		var validationErr *domain.ValidationError
+		var internalErr *domain.InternalServerError
+
+		if errors.As(err, &validationErr) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		if errors.As(err, &internalErr) {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create exercise"})
 		return
 	}
 	c.JSON(http.StatusCreated, response)
@@ -63,7 +75,18 @@ func (h *exerciseHandler) GetById(c *gin.Context) {
 
 	response, err := h.service.GetById(c.Request.Context(), uint64(uri.Id))
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "exercise not found"})
+		var notFoundErr *domain.NotFoundError
+		var internalErr *domain.InternalServerError
+
+		if errors.As(err, &notFoundErr) {
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			return
+		}
+		if errors.As(err, &internalErr) {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to retrieve exercise"})
 		return
 	}
 	c.JSON(http.StatusOK, response)
@@ -102,7 +125,13 @@ func (h *exerciseHandler) List(c *gin.Context) {
 
 	exercises, err := h.service.List(c.Request.Context(), limit, offset)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		var internalErr *domain.InternalServerError
+
+		if errors.As(err, &internalErr) {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to retrieve exercises"})
 		return
 	}
 	c.JSON(http.StatusOK, exercises)
@@ -128,7 +157,23 @@ func (h *exerciseHandler) Update(c *gin.Context) {
 
 	response, err := h.service.Update(c.Request.Context(), uint64(uri.Id), &req)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		var notFoundErr *domain.NotFoundError
+		var validationErr *domain.ValidationError
+		var internalErr *domain.InternalServerError
+
+		if errors.As(err, &notFoundErr) {
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			return
+		}
+		if errors.As(err, &validationErr) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		if errors.As(err, &internalErr) {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update exercise"})
 		return
 	}
 	c.JSON(http.StatusOK, response)
@@ -147,7 +192,18 @@ func (h *exerciseHandler) Delete(c *gin.Context) {
 	}
 
 	if err := h.service.Delete(c.Request.Context(), uint64(uri.Id)); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		var notFoundErr *domain.NotFoundError
+		var internalErr *domain.InternalServerError
+
+		if errors.As(err, &notFoundErr) {
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			return
+		}
+		if errors.As(err, &internalErr) {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to delete exercise"})
 		return
 	}
 	c.Status(http.StatusNoContent)

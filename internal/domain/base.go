@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/c2h5oh/hide"
+	"github.com/mihil99/uwt-api/internal/platform/obfuscation"
 )
 
 // Id is a custom type for entity identifiers.
@@ -15,7 +15,7 @@ type Id uint64
 // MarshalJSON implements json.Marshaler interface.
 // Obfuscates the ID before encoding to JSON.
 func (id *Id) MarshalJSON() ([]byte, error) {
-	obfuscated := hide.Default.Uint64Obfuscate(uint64(*id))
+	obfuscated := obfuscation.GetObfuscator().Obfuscate(uint64(*id))
 	return fmt.Appendf(nil, `%d`, obfuscated), nil
 }
 
@@ -27,7 +27,7 @@ func (id *Id) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	deobfuscated := hide.Default.Uint64Deobfuscate(decoded)
+	deobfuscated := obfuscation.GetObfuscator().Deobfuscate(decoded)
 	*id = Id(deobfuscated)
 	return nil
 }
@@ -39,7 +39,7 @@ func (id *Id) UnmarshalParam(param string) error {
 	if err != nil {
 		return err
 	}
-	deobfuscated := hide.Default.Uint64Deobfuscate(decoded)
+	deobfuscated := obfuscation.GetObfuscator().Deobfuscate(decoded)
 	*id = Id(deobfuscated)
 	return nil
 }

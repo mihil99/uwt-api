@@ -2,10 +2,13 @@ package postgres
 
 import (
 	"context"
+	"errors"
+	"fmt"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mihil99/uwt-api/internal/domain"
+	"github.com/mihil99/uwt-api/internal/repository"
 )
 
 // authRepository is the PostgreSQL implementation of domain.AuthRepository.
@@ -35,8 +38,11 @@ func (r *authRepository) GetPasswordHashAndIdByEmail(ctx context.Context, email 
 	err := r.db.QueryRow(ctx, queryStr, pgx.NamedArgs{
 		"email": email,
 	}).Scan(&id, &passwordHash)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil, repository.ErrNotFound
+	}
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, fmt.Errorf("%w: %v", repository.ErrDatabase, err)
 	}
 	return passwordHash, id, nil
 }
@@ -44,49 +50,79 @@ func (r *authRepository) GetPasswordHashAndIdByEmail(ctx context.Context, email 
 // GetUserIdByRefreshTokenHash retrieves the user ID associated with a refresh token hash.
 // Only returns valid (non-expired) tokens by checking expires_at > NOW().
 // Returns error if token not found or expired.
-func (r *authRepository) GetUserIdByRefreshTokenHash(ctx context.Context, tokenHash string) (*uint64, error) {
+func (r *authRepository) GetUserIdAndRefreshTokenIdByRefreshTokenHash(ctx context.Context, tokenHash string) (*uint64, *uint64, error) {
 	queryStr := `
-		SELECT user_id
+		SELECT user_id, id
 		FROM refresh_tokens
 		WHERE token_hash=@token_hash
 			AND expires_at > NOW()
 	`
 	var userId *uint64
+	var refreshTokenId *uint64
 	err := r.db.QueryRow(ctx, queryStr, pgx.NamedArgs{
 		"token_hash": tokenHash,
-	}).Scan(&userId)
-	if err != nil {
-		return nil, err
+	}).Scan(&userId, &refreshTokenId)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil, repository.ErrNotFound
 	}
-	return userId, nil
+	if err != nil {
+		return nil, nil, fmt.Errorf("%w: %v", repository.ErrDatabase, err)
+	}
+	return userId, refreshTokenId, nil
 }
 
-// DeleteRefreshTokenForUser removes all refresh tokens for a given user.
+// DeleteRefreshTokenById removes all refresh tokens for a given user.
 // Used during logout to invalidate all sessions for a user.
-func (r *authRepository) DeleteRefreshTokenForUser(ctx context.Context, userId uint64) error {
+func (r *authRepository) DeleteRefreshTokenById(ctx context.Context, refreshTokenId uint64) error {
+	queryStr := `
+		DELETE FROM refresh_tokens
+		WHERE id=@refresh_token_id
+	`
+	cmdTag, err := r.db.Exec(ctx, queryStr, pgx.NamedArgs{
+		"refresh_token_id": refreshTokenId,
+	})
+	if err != nil {
+		return fmt.Errorf("%w: %v", repository.ErrDatabase, err)
+	}
+	if cmdTag.RowsAffected() == 0 {
+		return repository.ErrNotFound
+	}
+	return nil
+}
+
+func (r *authRepository) DeleteRefreshTokenByUserId(ctx context.Context, userId uint64) error {
 	queryStr := `
 		DELETE FROM refresh_tokens
 		WHERE user_id=@user_id
 	`
-	_, err := r.db.Query(ctx, queryStr, pgx.NamedArgs{
+	cmdTag, err := r.db.Exec(ctx, queryStr, pgx.NamedArgs{
 		"user_id": userId,
 	})
 	if err != nil {
-		return err
+		return fmt.Errorf("%w: %v", repository.ErrDatabase, err)
+	}
+	if cmdTag.RowsAffected() == 0 {
+		return repository.ErrNotFound
 	}
 	return nil
 }
 
 // StoreRefreshTokenHash stores a hashed refresh token for a user.
 // Token hash is SHA-256 encoded and expires after 7 days.
-func (r *authRepository) StoreRefreshTokenHash(ctx context.Context, userId uint64, token_hash string) error {
+func (r *authRepository) StoreRefreshTokenHash(ctx context.Context, userId uint64, tokenHash string) error {
 	queryStr := `
 		INSERT INTO refresh_tokens (user_id, token_hash, expires_at)
 		VALUES (@id, @token_hash, NOW() + INTERVAL '7 days')
 	`
-	_, err := r.db.Exec(ctx, queryStr, pgx.NamedArgs{
+	cmdTag, err := r.db.Exec(ctx, queryStr, pgx.NamedArgs{
 		"id":         userId,
-		"token_hash": token_hash,
+		"token_hash": tokenHash,
 	})
-	return err
+	if err != nil {
+		return fmt.Errorf("%w: %v", repository.ErrDatabase, err)
+	}
+	if cmdTag.RowsAffected() == 0 {
+		return fmt.Errorf("%w: failed to store refresh token", repository.ErrDatabase)
+	}
+	return nil
 }

@@ -53,17 +53,17 @@ type AuthType int
 
 // AuthType enum values.
 const (
-	AuthTypeGoogle AuthType = iota
+	AuthTypeUnknown AuthType = iota
+	AuthTypeGoogle
 	AuthTypeFacebook
 	AuthTypeBasic
-	AuthTypeUnknown
 )
 
 var authTypeToString = map[AuthType]string{
+	AuthTypeUnknown:  "UNKNOWN",
 	AuthTypeGoogle:   "GOOGLE",
 	AuthTypeFacebook: "FACEBOOK",
 	AuthTypeBasic:    "BASIC",
-	AuthTypeUnknown:  "UNKNOWN",
 }
 var stringToAuthType = map[string]AuthType{}
 
@@ -77,6 +77,33 @@ func init() {
 	for k, v := range authTypeToString {
 		stringToAuthType[v] = k
 	}
+}
+
+// String returns the string representation of SetType.
+func (s SetType) String() string {
+	str, ok := setTypeToString[s]
+	if !ok {
+		return setTypeToString[SetTypeUnknown]
+	}
+	return str
+}
+
+// String returns the string representation of TrackingStatus.
+func (t TrackingStatus) String() string {
+	str, ok := trackingStatusToString[t]
+	if !ok {
+		return trackingStatusToString[TrackingStatusUnknown]
+	}
+	return str
+}
+
+// String returns the string representation of AuthType.
+func (a AuthType) String() string {
+	str, ok := authTypeToString[a]
+	if !ok {
+		return authTypeToString[AuthTypeUnknown]
+	}
+	return str
 }
 
 // Value implements driver.Valuer interface for SetType.
@@ -94,7 +121,7 @@ func (s SetType) Value() (driver.Value, error) {
 func (t TrackingStatus) Value() (driver.Value, error) {
 	str, ok := trackingStatusToString[t]
 	if !ok {
-		return nil, fmt.Errorf("invalid SetType: %d", t)
+		return nil, fmt.Errorf("invalid TrackingStatus: %d", t)
 	}
 	return str, nil
 }

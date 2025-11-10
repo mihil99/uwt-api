@@ -38,7 +38,7 @@ func AuthMiddleware() gin.HandlerFunc {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Invalid token"})
 			return
 		}
-		obfuscatedUserId, err := strconv.ParseUint(claims.Subject, 10, 64)
+		obfuscatedUserId, err := strconv.ParseUint(claims.UserId, 10, 64)
 		if err != nil {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Invalid token claims"})
 			return

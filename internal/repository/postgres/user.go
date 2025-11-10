@@ -20,12 +20,36 @@ func NewUserRepository(db *pgxpool.Pool) domain.UserRepository {
 }
 
 func (r *userRepository) Create(ctx context.Context, user *domain.User) error {
-	queryStr := `
-		INSERT INTO users DEFAULT VALUES
-		RETURNING id, created_at, updated_at, deleted_at
-	`
+	// If email is provided, insert with auth fields; otherwise use defaults
+	var queryStr string
+	var args pgx.NamedArgs
 
-	rows, err := r.db.Query(ctx, queryStr)
+	if user.Email != nil {
+		queryStr = `
+			INSERT INTO users (email, password_hash, auth_type)
+			VALUES (@email, @password_hash, @auth_type)
+			RETURNING id, email, password_hash, auth_type, created_at, updated_at, deleted_at
+		`
+		args = pgx.NamedArgs{
+			"email":         user.Email,
+			"password_hash": user.PasswordHash,
+			"auth_type":     user.AuthType,
+		}
+	} else {
+		queryStr = `
+			INSERT INTO users DEFAULT VALUES
+			RETURNING id, email, password_hash, auth_type, created_at, updated_at, deleted_at
+		`
+		args = nil
+	}
+
+	var rows pgx.Rows
+	var err error
+	if args != nil {
+		rows, err = r.db.Query(ctx, queryStr, args)
+	} else {
+		rows, err = r.db.Query(ctx, queryStr)
+	}
 	if err != nil {
 		return err
 	}
@@ -40,7 +64,7 @@ func (r *userRepository) Create(ctx context.Context, user *domain.User) error {
 
 func (r *userRepository) GetById(ctx context.Context, id uint64) (*domain.User, error) {
 	queryStr := `
-		SELECT id, created_at, updated_at, deleted_at
+		SELECT id, email, password_hash, auth_type, created_at, updated_at, deleted_at
 		FROM users
 		WHERE id=@id
 			AND deleted_at IS NULL
@@ -74,7 +98,7 @@ func (r *userRepository) List(ctx context.Context, limit *uint, offset *uint) ([
 	}
 
 	queryStr := `
-		SELECT id, created_at, updated_at, deleted_at
+		SELECT id, email, password_hash, auth_type, created_at, updated_at, deleted_at
 		FROM users
 		WHERE deleted_at IS NULL
 		ORDER BY id ASC

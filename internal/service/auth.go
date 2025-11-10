@@ -16,12 +16,14 @@ import (
 )
 
 type authService struct {
-	repo domain.AuthRepository
+	authRepo domain.AuthRepository
+	userRepo domain.UserRepository
 }
 
-func NewAuthService(repo domain.AuthRepository) domain.AuthService {
+func NewAuthService(authRepo domain.AuthRepository, userRepo domain.UserRepository) domain.AuthService {
 	return &authService{
-		repo: repo,
+		authRepo: authRepo,
+		userRepo: userRepo,
 	}
 }
 
@@ -35,7 +37,7 @@ func (s *authService) Register(ctx context.Context, userCreate *domain.UserCreat
 		return nil, err
 	}
 	user.PasswordHash = &hashedPassword
-	if err := s.repo.CreateUser(ctx, &user); err != nil {
+	if err := s.userRepo.Create(ctx, &user); err != nil {
 		return nil, err
 	}
 	return &domain.UserCreateResponse{
@@ -45,7 +47,7 @@ func (s *authService) Register(ctx context.Context, userCreate *domain.UserCreat
 }
 
 func (s *authService) Login(ctx context.Context, userLogin *domain.UserLogin) (*domain.TokenPairResponse, error) {
-	passwordHash, id, err := s.repo.GetPasswordHashAndIdByEmail(ctx, userLogin.Email)
+	passwordHash, id, err := s.authRepo.GetPasswordHashAndIdByEmail(ctx, userLogin.Email)
 	if err != nil {
 		return nil, err
 	}
@@ -59,7 +61,7 @@ func (s *authService) Login(ctx context.Context, userLogin *domain.UserLogin) (*
 			return nil, err
 		}
 		hashedRefreshToken := hashToken(refreshToken)
-		err = s.repo.StoreRefreshTokenHash(ctx, *id, hashedRefreshToken)
+		err = s.authRepo.StoreRefreshTokenHash(ctx, *id, hashedRefreshToken)
 		if err != nil {
 			return nil, err
 		}
@@ -73,7 +75,7 @@ func (s *authService) Login(ctx context.Context, userLogin *domain.UserLogin) (*
 
 func (s *authService) Refresh(ctx context.Context, refreshToken string) (*domain.TokenPairResponse, error) {
 	refreshTokenHash := hashToken(refreshToken)
-	userId, err := s.repo.GetUserIdByRefreshTokenHash(ctx, refreshTokenHash)
+	userId, err := s.authRepo.GetUserIdByRefreshTokenHash(ctx, refreshTokenHash)
 	if err != nil {
 		return nil, err
 	}
@@ -82,11 +84,11 @@ func (s *authService) Refresh(ctx context.Context, refreshToken string) (*domain
 		return nil, err
 	}
 	hashedRefreshToken := hashToken(newRefreshToken)
-	err = s.repo.DeleteRefreshTokenForUser(ctx, *userId)
+	err = s.authRepo.DeleteRefreshTokenForUser(ctx, *userId)
 	if err != nil {
 		return nil, err
 	}
-	err = s.repo.StoreRefreshTokenHash(ctx, *userId, hashedRefreshToken)
+	err = s.authRepo.StoreRefreshTokenHash(ctx, *userId, hashedRefreshToken)
 	if err != nil {
 		return nil, err
 	}
@@ -97,7 +99,7 @@ func (s *authService) Refresh(ctx context.Context, refreshToken string) (*domain
 }
 
 func (s *authService) Logout(ctx context.Context, userId uint64) (*domain.AuthResponse, error) {
-	err := s.repo.DeleteRefreshTokenForUser(ctx, userId)
+	err := s.authRepo.DeleteRefreshTokenForUser(ctx, userId)
 	if err != nil {
 		return nil, err
 	}

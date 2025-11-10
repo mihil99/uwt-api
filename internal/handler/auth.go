@@ -51,11 +51,7 @@ func (h *authHandler) Login(c *gin.Context) {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
 		return
 	}
-	if response.Success {
-		c.JSON(http.StatusOK, response)
-	} else {
-		c.JSON(http.StatusUnauthorized, response)
-	}
+	c.JSON(http.StatusOK, response)
 }
 
 func (h *authHandler) Refresh(c *gin.Context) {
@@ -69,11 +65,7 @@ func (h *authHandler) Refresh(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	if response.Success {
-		c.JSON(http.StatusOK, response)
-	} else {
-		c.JSON(http.StatusUnauthorized, response)
-	}
+	c.JSON(http.StatusOK, response)
 }
 
 func (h *authHandler) Logout(c *gin.Context) {

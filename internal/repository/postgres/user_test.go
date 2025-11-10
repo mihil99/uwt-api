@@ -20,7 +20,7 @@ func seedTestDbUser(t *testing.T) ([]domain.User, error) {
 
 	queryStr := `
 		INSERT INTO users DEFAULT VALUES
-		RETURNING *
+		RETURNING id, email, password_hash, auth_type, created_at, updated_at, deleted_at
 	`
 
 	batch := &pgx.Batch{}

@@ -6,48 +6,41 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-type UserCreate struct {
-	Email    string `json:"email" binding:"required,email"`
-	Password string `json:"password" binding:"required,min=8,max=64"`
-}
-
+// UserLogin DTO for user login request
 type UserLogin struct {
 	Email    string `json:"email" binding:"required,email"`
 	Password string `json:"password" binding:"required,min=8,max=64"`
 }
 
+// UserLogout DTO for user logout request (currently unused)
 type UserLogout struct {
 	Token        *string `json:"token"`
 	RefreshToken *string `json:"refresh_token"`
 }
 
+// UserRefresh DTO for refresh token request
 type UserRefresh struct {
 	RefreshToken string `json:"refresh_token" binding:"required"`
 }
 
-type AuthResponse struct {
-	Success      bool    `json:"success"`
-	Token        *string `json:"token,omitempty"`
-	RefreshToken *string `json:"refresh_token,omitempty"`
-}
-
+// TokenPairResponse DTO for authentication responses containing access and refresh tokens
 type TokenPairResponse struct {
 	Token        string `json:"token"`
 	RefreshToken string `json:"refresh_token"`
 }
 
-type UserCreateResponse struct {
-	Success bool   `json:"success"`
-	Message string `json:"message,omitempty"`
+// AuthResponse DTO for simple success responses (e.g., logout)
+type AuthResponse struct {
+	Success bool `json:"success"`
 }
 
+// AuthClaims represents JWT claims for authenticated users
 type AuthClaims struct {
 	jwt.RegisteredClaims
 	UserId string `json:"userId"`
 }
 
 type AuthRepository interface {
-	CreateUser(ctx context.Context, user *User) error
 	GetPasswordHashAndIdByEmail(ctx context.Context, email string) (*string, *uint64, error)
 	StoreRefreshTokenHash(ctx context.Context, userId uint64, token_hash string) error
 	GetUserIdByRefreshTokenHash(ctx context.Context, token_hash string) (*uint64, error)

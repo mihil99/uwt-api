@@ -9,8 +9,8 @@ import (
 
 type Id uint64
 
-func (id Id) MarshalJSON() ([]byte, error) {
-	obfuscated := hide.Default.Uint64Obfuscate(uint64(id))
+func (id *Id) MarshalJSON() ([]byte, error) {
+	obfuscated := hide.Default.Uint64Obfuscate(uint64(*id))
 	return fmt.Appendf(nil, `%d`, obfuscated), nil
 }
 

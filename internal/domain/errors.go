@@ -24,3 +24,11 @@ type ValidationError struct {
 func (e *ValidationError) Error() string {
 	return fmt.Sprintf("Validation failed on %s: %s", e.Field, e.Message)
 }
+
+type UnauthorizedError struct {
+	Message string
+}
+
+func (e *UnauthorizedError) Error() string {
+	return fmt.Sprintf("Unauthorized: %s", e.Message)
+}

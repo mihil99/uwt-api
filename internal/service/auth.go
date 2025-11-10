@@ -44,7 +44,7 @@ func (s *authService) Register(ctx context.Context, userCreate *domain.UserCreat
 	}, nil
 }
 
-func (s *authService) Login(ctx context.Context, userLogin *domain.UserLogin) (*domain.AuthResponse, error) {
+func (s *authService) Login(ctx context.Context, userLogin *domain.UserLogin) (*domain.TokenPairResponse, error) {
 	passwordHash, id, err := s.repo.GetPasswordHashAndIdByEmail(ctx, userLogin.Email)
 	if err != nil {
 		return nil, err
@@ -63,18 +63,15 @@ func (s *authService) Login(ctx context.Context, userLogin *domain.UserLogin) (*
 		if err != nil {
 			return nil, err
 		}
-		return &domain.AuthResponse{
-			Success:      true,
-			Token:        &token,
-			RefreshToken: &refreshToken,
+		return &domain.TokenPairResponse{
+			Token:        token,
+			RefreshToken: refreshToken,
 		}, nil
 	}
-	return &domain.AuthResponse{
-		Success: false,
-	}, nil
+	return nil, &domain.UnauthorizedError{Message: "Invalid password"}
 }
 
-func (s *authService) Refresh(ctx context.Context, refreshToken string) (*domain.AuthResponse, error) {
+func (s *authService) Refresh(ctx context.Context, refreshToken string) (*domain.TokenPairResponse, error) {
 	refreshTokenHash := hashToken(refreshToken)
 	userId, err := s.repo.GetUserIdByRefreshTokenHash(ctx, refreshTokenHash)
 	if err != nil {
@@ -93,10 +90,9 @@ func (s *authService) Refresh(ctx context.Context, refreshToken string) (*domain
 	if err != nil {
 		return nil, err
 	}
-	return &domain.AuthResponse{
-		Success:      true,
-		Token:        &token,
-		RefreshToken: &newRefreshToken,
+	return &domain.TokenPairResponse{
+		Token:        token,
+		RefreshToken: newRefreshToken,
 	}, nil
 }
 
@@ -133,16 +129,18 @@ func issueTokens(userId uint64) (string, string, error) {
 func createJwtToken(userId uint64) (string, error) {
 	cfg := config.Get()
 	obfuscatedUserId := hide.Default.Uint64Obfuscate(userId)
-	jwt := jwt.NewWithClaims(
+	jwtToken := jwt.NewWithClaims(
 		jwt.SigningMethodHS512,
-		jwt.RegisteredClaims{
-			ExpiresAt: jwt.NewNumericDate(time.Now().Add(15 * time.Minute)),
-			IssuedAt:  jwt.NewNumericDate(time.Now()),
-			NotBefore: jwt.NewNumericDate(time.Now()),
-			Subject:   fmt.Sprintf("%d", obfuscatedUserId),
+		domain.AuthClaims{
+			RegisteredClaims: jwt.RegisteredClaims{
+				IssuedAt:  jwt.NewNumericDate(time.Now()),
+				NotBefore: jwt.NewNumericDate(time.Now()),
+				ExpiresAt: jwt.NewNumericDate(time.Now().Add(15 * time.Minute)),
+			},
+			UserId: fmt.Sprintf("%d", obfuscatedUserId),
 		},
 	)
-	signedJwt, err := jwt.SignedString([]byte(cfg.Security.JWTSecret))
+	signedJwt, err := jwtToken.SignedString([]byte(cfg.Security.JWTSecret))
 	if err != nil {
 		return "", err
 	}

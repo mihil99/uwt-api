@@ -95,7 +95,7 @@ func (s *exerciseService) List(ctx context.Context, limit *uint, offset *uint) (
 		}
 		return nil, &domain.InternalServerError{Message: "Failed to retrieve exercises"}
 	}
-	var responses []domain.ExerciseResponse
+	responses := make([]domain.ExerciseResponse, 0)
 	for _, exercise := range exercises {
 		response := domain.ExerciseResponse{
 			Id:          domain.Id(exercise.Id),

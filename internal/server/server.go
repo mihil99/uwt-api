@@ -16,7 +16,7 @@ import (
 // Create initializes and returns a configured Gin HTTP server.
 // Sets up database connections, repositories, services, and routes.
 // Configures ID obfuscation for security.
-func Create() *gin.Engine {
+func Create() (*gin.Engine, *pgxpool.Pool) {
 	cfg := config.Get()
 	server := gin.Default()
 	if err := obfuscation.InitObfuscator(cfg.Obfuscation.Prime, cfg.Obfuscation.Xor); err != nil {
@@ -26,12 +26,12 @@ func Create() *gin.Engine {
 	if err != nil {
 		panic("failed to connect to database: " + err.Error())
 	}
-	defer dbPool.Close()
+	//defer dbPool.Close()
 	exerciseRepository := postgres.NewExerciseRepository(dbPool)
 	exerciseService := service.NewExerciseService(exerciseRepository)
 	authRepository := postgres.NewAuthRepository(dbPool)
 	userRepository := postgres.NewUserRepository(dbPool)
 	authService := service.NewAuthService(authRepository, userRepository)
 	http.RegisterRoutes(server, &exerciseService, &authService)
-	return server
+	return server, dbPool
 }

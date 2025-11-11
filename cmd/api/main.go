@@ -7,6 +7,7 @@ import (
 
 // main initializes and starts the HTTP server.
 func main() {
-	server := server.Create()
-	server.Run()
+	apiServer, dbPool := server.Create()
+	defer dbPool.Close()
+	apiServer.Run()
 }

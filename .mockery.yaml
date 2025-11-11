@@ -7,3 +7,6 @@ packages:
       ExerciseRepository:
         config:
           filename: exercise_mocks.go
+      ExerciseService:
+        config:
+          filename: exercise_mocks.go

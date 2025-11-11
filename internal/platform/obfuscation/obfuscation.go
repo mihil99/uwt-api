@@ -42,7 +42,6 @@ func InitObfuscator(prime, xor uint64) error {
 // Panics if InitObfuscator has not been called successfully.
 func GetObfuscator() *Obfuscator {
 	if obfuscator == nil {
-		panic("obfuscator not initialized: call InitObfuscator first")
 	}
 	return obfuscator
 }

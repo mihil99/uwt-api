@@ -15,6 +15,38 @@ This document describes the established patterns, conventions, and guidelines fo
 
 ## Naming Conventions
 
+### File Naming
+- Use `snake_case` for file names: `exercise.go`, `exercise_test.go`, `init_test.go`
+- Test files: `<entity>_test.go` for entity tests, `<functionality>_test.go` for feature tests
+- Package test files: Use `<package>_test` package name (e.g., `package postgres_test`)
+
+### Go Naming Conventions
+
+**Exported (Public) Names:**
+- Types, functions, constants: `PascalCase`
+  - `Exercise`, `ExerciseRepository`, `NewExerciseService`
+  - `ErrNotFound`, `ErrDatabase`
+  - `SetTypeStraight`, `TrackingStatusDone`
+
+**Unexported (Private) Names:**
+- Types, functions, variables: `camelCase`
+  - `exerciseService`, `exerciseRepository`
+  - `convertToResponse`, `validateTitle`
+  - `userId`, `workoutItem`
+
+**Acronyms:**
+- In exported names: All caps if at start, otherwise treat as word
+  - `ID` not `Id` (e.g., `UserID`, `ExerciseID`)
+  - `HTTP`, `URL`, `JSON` when at start
+  - `userID`, `parseURL` when in middle (treated as single word)
+
+**Interface Naming:**
+- No "I" prefix (Go convention)
+  - `ExerciseRepository` not `IExerciseRepository`
+  - `ExerciseService` not `IExerciseService`
+
+**Current codebase follows these conventions correctly.**
+
 ---
 
 ## Architecture Patterns
@@ -317,6 +349,287 @@ func (s *service) GetById(ctx context.Context, id uint64) (*ExerciseResponse, er
     return toResponse(exercise), nil
 }
 ```
+
+---
+
+## Transaction Handling
+
+### The Repository Cloning Pattern
+
+Use the `WithTx()` pattern to keep repository method signatures unchanged while supporting transactions.
+
+**Design goals:**
+- Existing repository methods stay the same (no extra parameters)
+- Service controls transaction lifecycle explicitly
+- Clear distinction between transactional and non-transactional operations
+
+### Repository Implementation
+
+**Add transaction support to repository:**
+
+```go
+// internal/repository/postgres/exercise.go
+type exerciseRepository struct {
+    db *pgxpool.Pool  // Always present
+    tx pgx.Tx         // nil for normal ops, set for transactions
+}
+
+func NewExerciseRepository(db *pgxpool.Pool) domain.ExerciseRepository {
+    return &exerciseRepository{db: db, tx: nil}
+}
+
+// Returns transaction-aware clone of repository
+func (r *exerciseRepository) WithTx(tx pgx.Tx) domain.ExerciseRepository {
+    return &exerciseRepository{db: r.db, tx: tx}
+}
+
+// Helper: returns tx if in transaction, otherwise pool
+func (r *exerciseRepository) querier() interface {
+    Query(context.Context, string, ...any) (pgx.Rows, error)
+    QueryRow(context.Context, string, ...any) pgx.Row
+    Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
+} {
+    if r.tx != nil {
+        return r.tx
+    }
+    return r.db
+}
+
+// Repository methods use querier() helper
+func (r *exerciseRepository) Create(ctx context.Context, ex *domain.Exercise) error {
+    query := `INSERT INTO exercises (title, description) VALUES (@title, @description) RETURNING *`
+
+    // Automatically uses tx or pool
+    rows, err := r.querier().Query(ctx, query, pgx.NamedArgs{
+        "title":       ex.Title,
+        "description": ex.Description,
+    })
+
+    if err != nil {
+        return fmt.Errorf("%w: %v", ErrCreate, err)
+    }
+
+    created, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[domain.Exercise])
+    if err != nil {
+        return fmt.Errorf("%w: %v", ErrCreate, err)
+    }
+
+    *ex = created
+    return nil
+}
+```
+
+**Update domain interface:**
+
+```go
+// internal/domain/exercise.go
+type ExerciseRepository interface {
+    Create(ctx context.Context, exercise *Exercise) error
+    GetById(ctx context.Context, id uint64) (*Exercise, error)
+    List(ctx context.Context, limit *uint, offset *uint) ([]Exercise, error)
+    Update(ctx context.Context, id uint64, patch *ExercisePatch) (*Exercise, error)
+    Delete(ctx context.Context, id uint64) error
+
+    // Add transaction support
+    WithTx(tx pgx.Tx) ExerciseRepository
+}
+```
+
+### Service Usage
+
+**Simple operations (no transaction):**
+
+```go
+// Existing code works unchanged
+func (s *exerciseService) Create(ctx context.Context, req *ExerciseCreate) (*ExerciseResponse, error) {
+    exercise := &domain.Exercise{
+        Title:       req.Title,
+        Description: req.Description,
+    }
+
+    // No changes needed - uses pool automatically
+    if err := s.repo.Create(ctx, exercise); err != nil {
+        return nil, err
+    }
+
+    return toResponse(exercise), nil
+}
+```
+
+**Complex operations (with transaction):**
+
+```go
+type workoutService struct {
+    db          *pgxpool.Pool
+    workoutRepo domain.WorkoutRepository
+    itemRepo    domain.WorkoutItemRepository
+    setRepo     domain.SetRepository
+}
+
+func (s *workoutService) Create(ctx context.Context, req *WorkoutCreate) (*WorkoutResponse, error) {
+    // Begin transaction
+    tx, err := s.db.Begin(ctx)
+    if err != nil {
+        return nil, err
+    }
+    defer tx.Rollback(ctx)  // Safe no-op if committed
+
+    // Get transaction-aware repository clones
+    txWorkoutRepo := s.workoutRepo.WithTx(tx)
+    txItemRepo := s.itemRepo.WithTx(tx)
+    txSetRepo := s.setRepo.WithTx(tx)
+
+    // Create workout
+    workout := &domain.Workout{
+        UserId: req.UserId,
+        Title:  req.Title,
+    }
+    if err := txWorkoutRepo.Create(ctx, workout); err != nil {
+        return nil, err
+    }
+
+    // Create workout items
+    for _, itemReq := range req.Items {
+        // Find or create set configuration
+        set, err := s.findOrCreateSet(ctx, txSetRepo, itemReq.Sets)
+        if err != nil {
+            return nil, err
+        }
+
+        // Create workout item
+        item := &domain.WorkoutItem{
+            WorkoutId:   workout.Id,
+            Exercise1Id: itemReq.Exercise1Id,
+            Exercise2Id: itemReq.Exercise2Id,
+            Exercise3Id: itemReq.Exercise3Id,
+            OrderIndex:  itemReq.OrderIndex,
+            SetsId:      set.Id,
+        }
+        if err := txItemRepo.Create(ctx, item); err != nil {
+            return nil, err
+        }
+    }
+
+    // Commit transaction
+    if err := tx.Commit(ctx); err != nil {
+        return nil, err
+    }
+
+    return toResponse(workout), nil
+}
+```
+
+### Benefits
+
+- **No signature changes**: Existing repository methods unchanged
+- **Explicit transactions**: Service clearly shows Begin/Commit/Rollback
+- **Type-safe**: `WithTx()` returns same interface
+- **Backward compatible**: Non-transactional code works as-is
+- **Minimal service DB interaction**: Service only handles Begin/Commit, rest is repository methods
+
+---
+
+## Dependency Injection
+
+### Wiring Pattern
+
+Dependencies are created and injected in `cmd/api/main.go`. Each layer receives its dependencies through constructor functions.
+
+**Pattern:**
+```go
+// main.go
+func main() {
+    // Database connection
+    dbPool := initDatabase()
+
+    // Repositories (depend on database)
+    exerciseRepo := postgres.NewExerciseRepository(dbPool)
+    workoutRepo := postgres.NewWorkoutRepository(dbPool)
+
+    // Services (depend on repositories)
+    exerciseService := service.NewExerciseService(exerciseRepo)
+    workoutService := service.NewWorkoutService(dbPool, workoutRepo, itemRepo, setRepo)
+
+    // Handlers (depend on services)
+    exerciseHandler := handler.NewExerciseHandler(exerciseService)
+    workoutHandler := handler.NewWorkoutHandler(workoutService)
+
+    // Router (receives handlers)
+    router := gin.Default()
+    http.RegisterRoutes(router, exerciseHandler, workoutHandler)
+
+    // Start server
+    router.Run(":8080")
+}
+```
+
+**Constructor pattern:**
+```go
+// Each layer has New* constructor that accepts dependencies
+func NewExerciseRepository(db *pgxpool.Pool) domain.ExerciseRepository {
+    return &exerciseRepository{db: db}
+}
+
+func NewExerciseService(repo domain.ExerciseRepository) domain.ExerciseService {
+    return &exerciseService{repo: repo}
+}
+
+func NewExerciseHandler(service domain.ExerciseService) ExerciseHandler {
+    return &exerciseHandler{service: service}
+}
+```
+
+**Note:** Services that need transactions also receive the database pool:
+```go
+func NewWorkoutService(
+    db *pgxpool.Pool,
+    workoutRepo domain.WorkoutRepository,
+    itemRepo domain.WorkoutItemRepository,
+    setRepo domain.SetRepository,
+) domain.WorkoutService {
+    return &workoutService{
+        db:          db,
+        workoutRepo: workoutRepo,
+        itemRepo:    itemRepo,
+        setRepo:     setRepo,
+    }
+}
+```
+
+---
+
+## Code Formatting and Tools
+
+### Import Organization
+
+Import organization is handled automatically by Go tooling (goimports, gopls LSP). Ensure your editor/IDE has Go language server installed and configured.
+
+**Standard order (enforced by tooling):**
+1. Standard library packages
+2. Third-party packages
+3. Local project packages
+
+**Example:**
+```go
+import (
+    "context"
+    "fmt"
+    "time"
+
+    "github.com/gin-gonic/gin"
+    "github.com/jackc/pgx/v5"
+
+    "github.com/mihil99/uwt-api/internal/domain"
+    "github.com/mihil99/uwt-api/internal/repository"
+)
+```
+
+### Required Tooling
+
+- **gopls**: Go language server (handles formatting, imports, code navigation)
+- **golangci-lint**: Linter (enforces code quality rules)
+
+These should be configured in your editor to run on save.
 
 ---
 

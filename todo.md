@@ -16,6 +16,140 @@ This file tracks all implementation tasks in order of completion. Check off item
 
 ---
 
+## Phase 0: Critical Fixes & Improvements
+
+> **Note:** These issues were identified in the existing codebase and should be addressed before expanding functionality.
+
+### Critical Fixes (Must Fix Before Continuing)
+
+- [ ] **C1. Add `db` tags to all domain entities**
+  - **Files:** `internal/domain/workout.go`, `workout_item.go`, `sets.go`, `tracked_workout.go`, `tracked_workout_item.go`
+  - **Issue:** Entities missing `db` tags will fail at runtime with pgx.RowToStructByName
+  - **Example:** `Id uint64 `db:"id"``; `UserId uint64 `db:"user_id"``
+
+- [ ] **C2. Implement transaction support in Exercise repository**
+  - **File:** `internal/repository/postgres/exercise.go`
+  - Add `tx pgx.Tx` field to struct
+  - Add `querier()` helper method
+  - Add `WithTx(tx pgx.Tx) domain.ExerciseRepository` method
+  - Update domain interface with `WithTx()` method
+  - Refer to CODE_GUIDELINES.md lines 356-420 for pattern
+
+- [ ] **C3. Add Repository and Service interfaces to future entities**
+  - **Files:** `internal/domain/workout.go`, `workout_item.go`, `sets.go`, `tracked_workout.go`, `tracked_workout_item.go`
+  - Define `<Entity>Repository` interface with standard CRUD + WithTx()
+  - Define `<Entity>Service` interface
+  - Follow Exercise domain structure as reference
+
+- [ ] **C4. Fix Exercise Update method deleted_at handling**
+  - **File:** `internal/repository/postgres/exercise.go:134-143`
+  - Check `RowsAffected()` to distinguish not-found vs. soft-deleted
+  - Make consistent with Delete method pattern
+
+### Important Improvements (Should Fix Soon)
+
+- [ ] **I1. Implement structured logging system**
+  - **Files:** `internal/service/exercise.go:45`, `auth.go:142`
+  - Replace `fmt.Printf("%v", err)` with structured logger (zerolog or zap)
+  - Inject logger into services via constructor
+  - Add request correlation IDs for debugging
+
+- [ ] **I2. Refactor error handling pattern in service layer**
+  - **Files:** `internal/service/exercise.go`, `auth.go`
+  - Fix redundant error checks (ErrDatabase check followed by same generic message)
+  - Either: remove catch-all, use different messages, or wrap original errors
+  - Make error handling strategy consistent across services
+
+- [ ] **I3. Add authentication middleware and authorization checks**
+  - Add auth middleware to exercise routes
+  - Validate `exercise.UserId == contextUserId` in Update/Delete handlers
+  - **Security:** Prevents users from modifying other users' data
+  - **File:** `internal/handler/exercise.go` (all methods)
+
+- [ ] **I4. Add Description validation and normalization**
+  - **File:** `internal/service/exercise.go:31-36`
+  - Trim whitespace from Description field (when provided)
+  - Apply same normalization pattern as Title
+  - Prevent storing whitespace-only descriptions
+
+- [ ] **I5. Fix unsafe pointer conversion for UserId**
+  - **File:** `internal/service/exercise.go:52,78,104,146`
+  - Replace `(*domain.Id)(exercise.UserId)` with safe conversion:
+    ```go
+    var userId *domain.Id
+    if exercise.UserId != nil {
+        id := domain.Id(*exercise.UserId)
+        userId = &id
+    }
+    ```
+
+- [ ] **I6. Configure database connection pooling**
+  - **File:** `internal/server/server.go:25-27`
+  - Use `cfg.Database.PoolSize` when creating pgxpool
+  - Configure MaxConns, MinConns, MaxConnLifetime
+  - Add pooling configuration to server initialization
+
+- [ ] **I7. Fix Exercise Update COALESCE for nullable description**
+  - **File:** `internal/repository/postgres/exercise.go:137-139`
+  - Current: Cannot set description to NULL once set
+  - Solution: Use conditional SQL or dynamic query building for nullable fields
+
+- [ ] **I8. Implement rate limiting on auth endpoints**
+  - **File:** `internal/handler/auth.go:11` (TODO comment)
+  - Add rate limiting middleware for /login and /register
+  - **Security:** Prevent brute force attacks
+  - **Priority:** High - needed before production
+
+### Technical Debt (Address As Encountered)
+
+- [ ] **T1. Remove duplicate title trimming in Exercise Create**
+  - **File:** `internal/service/exercise.go:32,39`
+  - Title trimmed twice - once for validation, once for entity creation
+
+- [ ] **T2. Remove TODO comment or implement validation**
+  - **File:** `internal/service/exercise.go:30`
+  - Comment says "needs validation" but validation exists
+  - Either implement additional validation or remove comment
+
+- [ ] **T3. Fix router passing pointers to interfaces**
+  - **Files:** `internal/server/server.go:35`, `internal/handler/http/router.go:13`
+  - Change `&exerciseService` to `exerciseService` (interfaces are references)
+
+- [ ] **T4. Implement User repository Update method**
+  - **File:** `internal/repository/postgres/user.go:154`
+  - Currently returns "not implemented"
+  - Either implement or mark as deprecated in interface
+
+- [ ] **T5. Make test helper functions unexported**
+  - **File:** `internal/repository/postgres/init_test.go`
+  - Change `CleanTables()` to `cleanTables()` (only used internally)
+
+- [ ] **T6. Remove unnecessary ExerciseResponse type aliases**
+  - **File:** `internal/domain/exercise.go:81-84`
+  - `ExerciseCreateResponse` and `ExerciseUpdateResponse` are aliases without added fields
+  - Use `ExerciseResponse` directly
+
+- [ ] **T7. Extract DTO conversion helper functions**
+  - **File:** `internal/service/exercise.go` (all methods)
+  - Manual field-by-field copying is error-prone
+  - Create `toEntity()` and `toResponse()` helper functions
+
+- [ ] **T8. Create .env.example file**
+  - Document all required environment variables
+  - Add comments explaining each variable
+  - **Location:** Root directory
+
+- [ ] **T9. Make obfuscation init failure more graceful**
+  - **File:** `internal/server/server.go:22-24`
+  - Replace `panic` with error return from `Create()`
+  - Let `main()` handle error display
+
+- [ ] **T10. Add godoc comments consistently**
+  - Some files have detailed comments (auth.go), others minimal (exercise.go service)
+  - Follow detailed style from auth domain throughout codebase
+
+---
+
 ## Phase 1: Foundation & Core Building
 
 ### Exercise Enhancement (Foundation)
@@ -406,31 +540,42 @@ This file tracks all implementation tasks in order of completion. Check off item
 
 ## Future / Backlog
 
-- [ ] Implement logging system
-- [ ] Add more comprehensive error handling
 - [ ] Performance optimization and caching
-- [ ] API rate limiting
 - [ ] WebSocket support for real-time tracking updates
+- [ ] Add monitoring and observability (metrics, tracing)
+- [ ] Implement backup and disaster recovery procedures
 
 ---
 
 ## Progress Summary
 
-**Total Tasks:** 68
-**Completed:** 8 (historical)
-**Remaining:** 68 (new implementation)
+**Total Tasks:** 90
+- Phase 0: 22 tasks (4 critical, 8 important, 10 technical debt)
+- Phase 1: 32 tasks (foundation & core building)
+- Phase 2: 15 tasks (workout tracking)
+- Phase 3: 21 tasks (enhanced features)
 
-**Current Phase:** Phase 1 - Foundation & Core Building
-**Next Task:** #1 - Add body_part, exercise_type, and equipment fields to Exercise entity
+**Completed:** 8 (historical)
+**Remaining:** 90 (implementation + fixes)
+
+**Current Phase:** Phase 0 - Critical Fixes & Improvements
+**Next Task:** C1 - Add `db` tags to all domain entities
 
 ---
 
 ## Notes
 
-- Work sequentially from top to bottom
-- Each task builds on previous ones
+### Work Order
+1. **Phase 0 first** - Fix critical issues before building new features
+2. **Critical fixes (C1-C4)** - Must complete before Phase 1
+3. **Important improvements (I1-I8)** - High priority, especially security items
+4. **Technical debt (T1-T10)** - Address as encountered or during related work
+5. **Phase 1+** - Continue with roadmap after Phase 0 complete
+
+### General Guidelines
 - Update checkboxes as you complete tasks (change `[ ]` to `[x]`)
-- Simple CRUD entities take ~90 minutes total (broken into 6-8 tasks)
 - Refer to CODE_GUIDELINES.md for implementation patterns
 - Refer to PRODUCT.md for API design patterns
-- Use Exercise entity as reference for all new entities
+- Use Exercise entity as reference implementation for new entities
+- Write tests before or alongside implementation
+- Run `make test` after each change to ensure nothing breaks

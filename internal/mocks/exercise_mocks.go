@@ -7,6 +7,7 @@ package mocks
 import (
 	"context"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/mihil99/uwt-api/internal/domain"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -364,6 +365,59 @@ func (_c *MockExerciseRepository_Update_Call) Return(exercise *domain.Exercise, 
 }
 
 func (_c *MockExerciseRepository_Update_Call) RunAndReturn(run func(ctx context.Context, id uint64, patch *domain.ExercisePatch) (*domain.Exercise, error)) *MockExerciseRepository_Update_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// WithTx provides a mock function for the type MockExerciseRepository
+func (_mock *MockExerciseRepository) WithTx(tx pgx.Tx) domain.ExerciseRepository {
+	ret := _mock.Called(tx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for WithTx")
+	}
+
+	var r0 domain.ExerciseRepository
+	if returnFunc, ok := ret.Get(0).(func(pgx.Tx) domain.ExerciseRepository); ok {
+		r0 = returnFunc(tx)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(domain.ExerciseRepository)
+		}
+	}
+	return r0
+}
+
+// MockExerciseRepository_WithTx_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'WithTx'
+type MockExerciseRepository_WithTx_Call struct {
+	*mock.Call
+}
+
+// WithTx is a helper method to define mock.On call
+//   - tx pgx.Tx
+func (_e *MockExerciseRepository_Expecter) WithTx(tx interface{}) *MockExerciseRepository_WithTx_Call {
+	return &MockExerciseRepository_WithTx_Call{Call: _e.mock.On("WithTx", tx)}
+}
+
+func (_c *MockExerciseRepository_WithTx_Call) Run(run func(tx pgx.Tx)) *MockExerciseRepository_WithTx_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 pgx.Tx
+		if args[0] != nil {
+			arg0 = args[0].(pgx.Tx)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockExerciseRepository_WithTx_Call) Return(exerciseRepository domain.ExerciseRepository) *MockExerciseRepository_WithTx_Call {
+	_c.Call.Return(exerciseRepository)
+	return _c
+}
+
+func (_c *MockExerciseRepository_WithTx_Call) RunAndReturn(run func(tx pgx.Tx) domain.ExerciseRepository) *MockExerciseRepository_WithTx_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mihil99/uwt-api/internal/domain"
 	"github.com/mihil99/uwt-api/internal/repository"
@@ -15,13 +16,26 @@ import (
 // exerciseRepository is the PostgreSQL implementation of domain.ExerciseRepository.
 type exerciseRepository struct {
 	db *pgxpool.Pool
+	tx pgx.Tx
 }
 
 // NewExerciseRepository creates a new PostgreSQL-backed exercise repository.
 func NewExerciseRepository(db *pgxpool.Pool) domain.ExerciseRepository {
 	return &exerciseRepository{
 		db: db,
+		tx: nil,
 	}
+}
+
+func (r *exerciseRepository) querier() interface {
+	Query(context.Context, string, ...any) (pgx.Rows, error)
+	QueryRow(context.Context, string, ...any) pgx.Row
+	Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
+} {
+	if r.tx != nil {
+		return r.tx
+	}
+	return r.db
 }
 
 // Create inserts a new exercise into the database.
@@ -33,7 +47,7 @@ func (r *exerciseRepository) Create(ctx context.Context, ex *domain.Exercise) er
 			RETURNING id, user_id, title, description, is_public, created_at, updated_at, deleted_at
 	`
 
-	rows, err := r.db.Query(ctx, queryStr, pgx.NamedArgs{
+	rows, err := r.querier().Query(ctx, queryStr, pgx.NamedArgs{
 		"userId":      ex.UserId,
 		"title":       ex.Title,
 		"description": ex.Description,
@@ -62,7 +76,7 @@ func (r *exerciseRepository) GetById(ctx context.Context, id uint64) (*domain.Ex
 			AND deleted_at IS NULL
 	`
 
-	rows, err := r.db.Query(ctx, queryStr, pgx.NamedArgs{
+	rows, err := r.querier().Query(ctx, queryStr, pgx.NamedArgs{
 		"id": id,
 	})
 	if err != nil {
@@ -107,7 +121,7 @@ func (r *exerciseRepository) List(ctx context.Context, limit *uint, offset *uint
 		OFFSET @offset
 	`
 
-	rows, err := r.db.Query(ctx, queryStr, pgx.NamedArgs{
+	rows, err := r.querier().Query(ctx, queryStr, pgx.NamedArgs{
 		"limit":  effectiveLimit,
 		"offset": effectiveOffset,
 	})
@@ -142,7 +156,7 @@ func (r *exerciseRepository) Update(ctx context.Context, id uint64, patch *domai
 		RETURNING id, user_id, title, description, is_public, created_at, updated_at, deleted_at
 	`
 
-	rows, err := r.db.Query(ctx, queryStr, pgx.NamedArgs{
+	rows, err := r.querier().Query(ctx, queryStr, pgx.NamedArgs{
 		"title":       patch.Title,
 		"description": patch.Description,
 		"is_public":   patch.IsPublic,
@@ -170,7 +184,7 @@ func (r *exerciseRepository) Delete(ctx context.Context, id uint64) error {
 		SET deleted_at = NOW()
 		WHERE id=@id
 	`
-	cmdTag, err := r.db.Exec(ctx, queryStr, pgx.NamedArgs{
+	cmdTag, err := r.querier().Exec(ctx, queryStr, pgx.NamedArgs{
 		"id": id,
 	})
 	if err != nil {
@@ -180,4 +194,9 @@ func (r *exerciseRepository) Delete(ctx context.Context, id uint64) error {
 		return repository.ErrNotFound
 	}
 	return nil
+}
+
+// Returns exerciseRepository with transaction support
+func (r *exerciseRepository) WithTx(tx pgx.Tx) domain.ExerciseRepository {
+	return &exerciseRepository{db: r.db, tx: tx}
 }

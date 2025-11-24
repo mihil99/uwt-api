@@ -27,7 +27,7 @@ This file tracks all implementation tasks in order of completion. Check off item
   - **Issue:** Entities missing `db` tags will fail at runtime with pgx.RowToStructByName
   - **Example:** `Id uint64 `db:"id"``; `UserId uint64 `db:"user_id"``
 
-- [ ] **C2. Implement transaction support in Exercise repository**
+- [x] **C2. Implement transaction support in Exercise repository**
   - **File:** `internal/repository/postgres/exercise.go`
   - Add `tx pgx.Tx` field to struct
   - Add `querier()` helper method

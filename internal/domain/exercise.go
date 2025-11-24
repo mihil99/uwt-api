@@ -4,6 +4,8 @@ package domain
 import (
 	"context"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // Exercise represents a workout exercise entity.
@@ -34,6 +36,7 @@ type ExerciseRepository interface {
 	List(ctx context.Context, limit *uint, offset *uint) ([]Exercise, error)
 	Update(ctx context.Context, id uint64, patch *ExercisePatch) (*Exercise, error)
 	Delete(ctx context.Context, id uint64) error
+	WithTx(tx pgx.Tx) ExerciseRepository
 }
 
 // ExerciseService defines the interface for exercise business logic operations.

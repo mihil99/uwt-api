@@ -166,14 +166,16 @@ func (r *exerciseRepository) Update(ctx context.Context, id uint64, patch *domai
 		return nil, fmt.Errorf("%w: %v", repository.ErrDatabase, err)
 	}
 
-	updatedEx, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[domain.Exercise])
+	exercises, err := pgx.CollectRows(rows, pgx.RowToStructByName[domain.Exercise])
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, repository.ErrNotFound
-		}
 		return nil, fmt.Errorf("%w: %v", repository.ErrDatabase, err)
 	}
-	return &updatedEx, nil
+
+	cmdTag := rows.CommandTag()
+	if cmdTag.RowsAffected() == 0 {
+		return nil, err
+	}
+	return &exercises[0], nil
 }
 
 // Delete performs a soft delete on an exercise by setting deleted_at timestamp.

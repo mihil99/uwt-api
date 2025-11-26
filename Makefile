@@ -18,5 +18,5 @@ test:
 
 build:
 	@echo "Building ${BINARY_NAME}"
-	go build -o ${BINARY_PATH}/${BINARY_NAME}
+	APPLICATION_MODE=prod go build -o ${BINARY_PATH}/${BINARY_NAME} ${CMD_PATH}
 	@echo "Build complete."

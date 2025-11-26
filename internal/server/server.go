@@ -19,6 +19,7 @@ import (
 // Configures ID obfuscation for security.
 func Create() (*gin.Engine, *pgxpool.Pool) {
 	cfg := config.Get()
+	gin.SetMode(cfg.Environment)
 	server := gin.Default()
 	if err := obfuscation.InitObfuscator(cfg.Obfuscation.Prime, cfg.Obfuscation.Xor); err != nil {
 		panic("failed to initialize obfuscator: " + err.Error())

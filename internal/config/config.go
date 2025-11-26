@@ -48,8 +48,9 @@ type SecurityConfig struct {
 }
 
 var (
-	config *Config
-	once   sync.Once
+	config      *Config
+	once        sync.Once
+	DEVELOPMENT string
 )
 
 // Get returns the singleton Config instance.
@@ -66,7 +67,7 @@ func Get() *Config {
 func getEnv() string {
 	env := os.Getenv("APPLICATION_MODE")
 	if env == "" {
-		env = "development"
+		env = DEVELOPMENT
 	}
 	return env
 }
@@ -83,7 +84,7 @@ func loadConfig() *Config {
 	dir := filepath.Dir(fp)
 	if env != "production" {
 		var filename string
-		if env == "development" {
+		if env == DEVELOPMENT {
 			filename = ".env"
 		} else {
 			filename = ".env." + env
@@ -104,9 +105,11 @@ func loadConfig() *Config {
 		log.Println("Error reading base config.yaml file:", err)
 	}
 
-	v.SetConfigName("config." + env)
-	if err := v.MergeInConfig(); err != nil {
-		log.Println("Error reading environment config file:", err)
+	if env != DEVELOPMENT {
+		v.SetConfigName("config." + env)
+		if err := v.MergeInConfig(); err != nil {
+			log.Println("Error reading environment config file:", err)
+		}
 	}
 
 	bindings := map[string]string{

@@ -1,5 +1,5 @@
 # Anything not filled in here will be set via environment variables
-environment: development
+environment: debug
 
 server:
   port: 8080

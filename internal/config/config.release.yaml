@@ -1,4 +1,4 @@
-environment: production
+environment: release
 
 database:
   connection_string: # Set via environment variable DATABASE_CONNECTION_STRING

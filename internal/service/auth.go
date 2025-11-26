@@ -7,6 +7,7 @@ import (
 	"github.com/alexedwards/argon2id"
 	"github.com/mihil99/uwt-api/internal/domain"
 	"github.com/mihil99/uwt-api/internal/repository"
+	"github.com/rs/zerolog"
 )
 
 // authService is the implementation of domain.AuthService.
@@ -14,18 +15,21 @@ import (
 type authService struct {
 	authRepo  domain.AuthRepository
 	userRepo  domain.UserRepository
-	dummyHash string
+	logger    *zerolog.Logger
+	dummyHash string // Used to prevent timing attacks
 }
 
 // NewAuthService creates a new authentication service with the given repositories.
-func NewAuthService(authRepo domain.AuthRepository, userRepo domain.UserRepository) domain.AuthService {
+func NewAuthService(authRepo domain.AuthRepository, userRepo domain.UserRepository, logger *zerolog.Logger) domain.AuthService {
 	dummyHash, err := hashPassword("password")
 	if err != nil {
 		panic("failed to create dummy hash for auth service")
 	}
+	childLogger := logger.With().Str("service", "auth").Logger()
 	return &authService{
 		authRepo:  authRepo,
 		userRepo:  userRepo,
+		logger:    &childLogger,
 		dummyHash: dummyHash,
 	}
 }

@@ -9,6 +9,7 @@ import (
 	"github.com/mihil99/uwt-api/internal/domain"
 	"github.com/mihil99/uwt-api/internal/helpers"
 	"github.com/mihil99/uwt-api/internal/mocks"
+	"github.com/mihil99/uwt-api/internal/platform/logging"
 	"github.com/mihil99/uwt-api/internal/repository"
 	"github.com/mihil99/uwt-api/internal/service"
 	"github.com/stretchr/testify/assert"
@@ -17,10 +18,11 @@ import (
 
 func TestExerciseService_Create(t *testing.T) {
 	ctx := context.Background()
+	logger := logging.New()
 
 	t.Run("Creates exercise successfully", func(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
-		svc := service.NewExerciseService(mockRepo)
+		svc := service.NewExerciseService(mockRepo, logger)
 
 		mockRepo.EXPECT().
 			Create(mock.Anything, mock.MatchedBy(func(ex *domain.Exercise) bool {
@@ -50,7 +52,7 @@ func TestExerciseService_Create(t *testing.T) {
 
 	t.Run("Trims whitespace from title", func(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
-		svc := service.NewExerciseService(mockRepo)
+		svc := service.NewExerciseService(mockRepo, logger)
 
 		mockRepo.EXPECT().
 			Create(mock.Anything, mock.MatchedBy(func(ex *domain.Exercise) bool {
@@ -72,7 +74,7 @@ func TestExerciseService_Create(t *testing.T) {
 
 	t.Run("Returns ValidationError when title is empty", func(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
-		svc := service.NewExerciseService(mockRepo)
+		svc := service.NewExerciseService(mockRepo, logger)
 
 		req := &domain.ExerciseCreate{Title: ""}
 		response, err := svc.Create(ctx, req)
@@ -87,7 +89,7 @@ func TestExerciseService_Create(t *testing.T) {
 
 	t.Run("Returns ValidationError when title is only whitespace", func(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
-		svc := service.NewExerciseService(mockRepo)
+		svc := service.NewExerciseService(mockRepo, logger)
 
 		req := &domain.ExerciseCreate{Title: "   "}
 		response, err := svc.Create(ctx, req)
@@ -101,7 +103,7 @@ func TestExerciseService_Create(t *testing.T) {
 
 	t.Run("Handles description field correctly", func(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
-		svc := service.NewExerciseService(mockRepo)
+		svc := service.NewExerciseService(mockRepo, logger)
 
 		mockRepo.EXPECT().
 			Create(mock.Anything, mock.MatchedBy(func(ex *domain.Exercise) bool {
@@ -127,7 +129,7 @@ func TestExerciseService_Create(t *testing.T) {
 
 	t.Run("Returns InternalServerError on repository database error", func(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
-		svc := service.NewExerciseService(mockRepo)
+		svc := service.NewExerciseService(mockRepo, logger)
 
 		mockRepo.EXPECT().
 			Create(mock.Anything, mock.Anything).
@@ -146,7 +148,7 @@ func TestExerciseService_Create(t *testing.T) {
 
 	t.Run("Returns InternalServerError on any repository error", func(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
-		svc := service.NewExerciseService(mockRepo)
+		svc := service.NewExerciseService(mockRepo, logger)
 
 		mockRepo.EXPECT().
 			Create(mock.Anything, mock.Anything).
@@ -164,7 +166,7 @@ func TestExerciseService_Create(t *testing.T) {
 
 	t.Run("Converts ID to obfuscated domain.Id", func(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
-		svc := service.NewExerciseService(mockRepo)
+		svc := service.NewExerciseService(mockRepo, logger)
 
 		mockRepo.EXPECT().
 			Create(mock.Anything, mock.Anything).
@@ -185,10 +187,11 @@ func TestExerciseService_Create(t *testing.T) {
 
 func TestExerciseService_GetById(t *testing.T) {
 	ctx := context.Background()
+	logger := logging.New()
 
 	t.Run("Returns exercise successfully", func(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
-		svc := service.NewExerciseService(mockRepo)
+		svc := service.NewExerciseService(mockRepo, logger)
 
 		exercise := &domain.Exercise{
 			Id:          123,
@@ -215,7 +218,7 @@ func TestExerciseService_GetById(t *testing.T) {
 
 	t.Run("Returns NotFoundError when exercise doesn't exist", func(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
-		svc := service.NewExerciseService(mockRepo)
+		svc := service.NewExerciseService(mockRepo, logger)
 
 		mockRepo.EXPECT().
 			GetById(mock.Anything, uint64(999)).
@@ -234,7 +237,7 @@ func TestExerciseService_GetById(t *testing.T) {
 
 	t.Run("Returns InternalServerError on database error", func(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
-		svc := service.NewExerciseService(mockRepo)
+		svc := service.NewExerciseService(mockRepo, logger)
 
 		mockRepo.EXPECT().
 			GetById(mock.Anything, uint64(123)).
@@ -252,7 +255,7 @@ func TestExerciseService_GetById(t *testing.T) {
 
 	t.Run("Returns InternalServerError on unknown error", func(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
-		svc := service.NewExerciseService(mockRepo)
+		svc := service.NewExerciseService(mockRepo, logger)
 
 		mockRepo.EXPECT().
 			GetById(mock.Anything, uint64(123)).
@@ -269,7 +272,7 @@ func TestExerciseService_GetById(t *testing.T) {
 
 	t.Run("Converts entity with UserId to response DTO", func(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
-		svc := service.NewExerciseService(mockRepo)
+		svc := service.NewExerciseService(mockRepo, logger)
 
 		userId := uint64(456)
 		exercise := &domain.Exercise{
@@ -295,10 +298,11 @@ func TestExerciseService_GetById(t *testing.T) {
 
 func TestExerciseService_List(t *testing.T) {
 	ctx := context.Background()
+	logger := logging.New()
 
 	t.Run("Returns list of exercises successfully", func(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
-		svc := service.NewExerciseService(mockRepo)
+		svc := service.NewExerciseService(mockRepo, logger)
 
 		exercises := []domain.Exercise{
 			{Id: 1, Title: "Exercise 1", IsPublic: true, CreatedAt: time.Now(), UpdatedAt: time.Now()},
@@ -322,7 +326,7 @@ func TestExerciseService_List(t *testing.T) {
 
 	t.Run("Returns empty list when no exercises found", func(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
-		svc := service.NewExerciseService(mockRepo)
+		svc := service.NewExerciseService(mockRepo, logger)
 
 		mockRepo.EXPECT().
 			List(mock.Anything, mock.Anything, mock.Anything).
@@ -337,7 +341,7 @@ func TestExerciseService_List(t *testing.T) {
 
 	t.Run("Passes limit and offset to repository", func(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
-		svc := service.NewExerciseService(mockRepo)
+		svc := service.NewExerciseService(mockRepo, logger)
 
 		limit := uint(10)
 		offset := uint(20)
@@ -353,7 +357,7 @@ func TestExerciseService_List(t *testing.T) {
 
 	t.Run("Returns InternalServerError on database error", func(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
-		svc := service.NewExerciseService(mockRepo)
+		svc := service.NewExerciseService(mockRepo, logger)
 
 		mockRepo.EXPECT().
 			List(mock.Anything, mock.Anything, mock.Anything).
@@ -371,7 +375,7 @@ func TestExerciseService_List(t *testing.T) {
 
 	t.Run("Returns InternalServerError on unknown error", func(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
-		svc := service.NewExerciseService(mockRepo)
+		svc := service.NewExerciseService(mockRepo, logger)
 
 		mockRepo.EXPECT().
 			List(mock.Anything, mock.Anything, mock.Anything).
@@ -388,7 +392,7 @@ func TestExerciseService_List(t *testing.T) {
 
 	t.Run("Converts all exercise IDs to obfuscated domain.Id", func(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
-		svc := service.NewExerciseService(mockRepo)
+		svc := service.NewExerciseService(mockRepo, logger)
 
 		exercises := []domain.Exercise{
 			{Id: 100, Title: "Ex1", CreatedAt: time.Now(), UpdatedAt: time.Now()},
@@ -409,10 +413,11 @@ func TestExerciseService_List(t *testing.T) {
 
 func TestExerciseService_Update(t *testing.T) {
 	ctx := context.Background()
+	logger := logging.New()
 
 	t.Run("Updates exercise successfully", func(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
-		svc := service.NewExerciseService(mockRepo)
+		svc := service.NewExerciseService(mockRepo, logger)
 
 		updatedExercise := &domain.Exercise{
 			Id:          1,
@@ -440,7 +445,7 @@ func TestExerciseService_Update(t *testing.T) {
 
 	t.Run("Trims whitespace from title before update", func(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
-		svc := service.NewExerciseService(mockRepo)
+		svc := service.NewExerciseService(mockRepo, logger)
 
 		updatedExercise := &domain.Exercise{
 			Id:        1,
@@ -464,7 +469,7 @@ func TestExerciseService_Update(t *testing.T) {
 
 	t.Run("Returns ValidationError when title is empty after trimming", func(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
-		svc := service.NewExerciseService(mockRepo)
+		svc := service.NewExerciseService(mockRepo, logger)
 
 		req := &domain.ExerciseUpdate{Title: helpers.StrPtr("   ")}
 		response, err := svc.Update(ctx, 1, req)
@@ -480,7 +485,7 @@ func TestExerciseService_Update(t *testing.T) {
 
 	t.Run("Updates only provided fields", func(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
-		svc := service.NewExerciseService(mockRepo)
+		svc := service.NewExerciseService(mockRepo, logger)
 
 		updatedExercise := &domain.Exercise{
 			Id:          1,
@@ -511,7 +516,7 @@ func TestExerciseService_Update(t *testing.T) {
 
 	t.Run("Returns NotFoundError when exercise doesn't exist", func(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
-		svc := service.NewExerciseService(mockRepo)
+		svc := service.NewExerciseService(mockRepo, logger)
 
 		mockRepo.EXPECT().
 			Update(mock.Anything, uint64(999), mock.Anything).
@@ -531,7 +536,7 @@ func TestExerciseService_Update(t *testing.T) {
 
 	t.Run("Returns InternalServerError on database error", func(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
-		svc := service.NewExerciseService(mockRepo)
+		svc := service.NewExerciseService(mockRepo, logger)
 
 		mockRepo.EXPECT().
 			Update(mock.Anything, uint64(1), mock.Anything).
@@ -550,7 +555,7 @@ func TestExerciseService_Update(t *testing.T) {
 
 	t.Run("Returns InternalServerError on unknown error", func(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
-		svc := service.NewExerciseService(mockRepo)
+		svc := service.NewExerciseService(mockRepo, logger)
 
 		mockRepo.EXPECT().
 			Update(mock.Anything, uint64(1), mock.Anything).
@@ -569,10 +574,11 @@ func TestExerciseService_Update(t *testing.T) {
 
 func TestExerciseService_Delete(t *testing.T) {
 	ctx := context.Background()
+	logger := logging.New()
 
 	t.Run("Deletes exercise successfully", func(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
-		svc := service.NewExerciseService(mockRepo)
+		svc := service.NewExerciseService(mockRepo, logger)
 
 		mockRepo.EXPECT().
 			Delete(mock.Anything, uint64(1)).
@@ -585,7 +591,7 @@ func TestExerciseService_Delete(t *testing.T) {
 
 	t.Run("Returns NotFoundError when exercise doesn't exist", func(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
-		svc := service.NewExerciseService(mockRepo)
+		svc := service.NewExerciseService(mockRepo, logger)
 
 		mockRepo.EXPECT().
 			Delete(mock.Anything, uint64(999)).
@@ -603,7 +609,7 @@ func TestExerciseService_Delete(t *testing.T) {
 
 	t.Run("Returns InternalServerError on database error", func(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
-		svc := service.NewExerciseService(mockRepo)
+		svc := service.NewExerciseService(mockRepo, logger)
 
 		mockRepo.EXPECT().
 			Delete(mock.Anything, uint64(1)).
@@ -620,7 +626,7 @@ func TestExerciseService_Delete(t *testing.T) {
 
 	t.Run("Returns InternalServerError on unknown error", func(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
-		svc := service.NewExerciseService(mockRepo)
+		svc := service.NewExerciseService(mockRepo, logger)
 
 		mockRepo.EXPECT().
 			Delete(mock.Anything, uint64(1)).

@@ -9,18 +9,22 @@ import (
 
 	"github.com/mihil99/uwt-api/internal/domain"
 	"github.com/mihil99/uwt-api/internal/repository"
+	"github.com/rs/zerolog"
 )
 
 // exerciseService is the implementation of domain.ExerciseService.
 // Handles exercise business logic including validation and data transformation.
 type exerciseService struct {
-	repo domain.ExerciseRepository
+	repo   domain.ExerciseRepository
+	logger *zerolog.Logger
 }
 
 // NewExerciseService creates a new exercise service with the given repository.
-func NewExerciseService(repo domain.ExerciseRepository) domain.ExerciseService {
+func NewExerciseService(repo domain.ExerciseRepository, logger *zerolog.Logger) domain.ExerciseService {
+	childLogger := logger.With().Str("service", "exercise").Logger()
 	return &exerciseService{
-		repo: repo,
+		repo:   repo,
+		logger: &childLogger,
 	}
 }
 

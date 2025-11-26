@@ -2,7 +2,6 @@ name: UWT Binary Build
 run-name: Build UWT API binary
 on:
   push:
-    tags: [ 'v*' ]
 
 jobs:
   build:
@@ -10,6 +9,10 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
+      - name: Get short SHA
+        id: vars
+        run: echo "short_sha=$(echo ${{ github.sha }} | cut -c1-7)" >> $GITHUB_OUTPUT
 
       - name: Set up Go
         uses: actions/setup-go@v5
@@ -24,24 +27,6 @@ jobs:
       - name: Upload binary as artifact
         uses: actions/upload-artifact@v4
         with:
-          name: uwt-api-binary
+          name: uwt-api-${{ steps.vars.outputs.short_sha }}
           path: bin/uwt-api
           retention-days: 30
-
-  release:
-    runs-on: ubuntu-latest
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/')
-    steps:
-      - name: Download binary
-        uses: actions/download-artifact@v4
-        with:
-          name: uwt-api-binary
-          path: bin/
-
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          files: bin/uwt-api
-          draft: false
-          prerelease: false

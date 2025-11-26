@@ -1,0 +1,18 @@
+name: UWT Binary build
+run-name: Simple binary build for UWT api
+on: [push]
+jobs:
+  Build:
+    runs-on: golang:alpine
+    steps:
+      - run: echo "Starting build"
+      - run: go mod tidy
+      - run: go build -o bin/uwt-api cmd/api
+      - run: echo "Build finished"
+  Release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: bin/uwt-api

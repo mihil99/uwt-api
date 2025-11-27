@@ -13,6 +13,7 @@ This file tracks all implementation tasks in order of completion. Check off item
 - [x] Go through project so far and write guidelines
 - [x] Go through project and switch from uint to uint32 wherever possible
 - [x] Setup error handling
+- [x] Setup github actions
 
 ---
 
@@ -22,7 +23,7 @@ This file tracks all implementation tasks in order of completion. Check off item
 
 ### Critical Fixes (Must Fix Before Continuing)
 
-- [ ] **C1. Add `db` tags to all domain entities**
+- [x] **C1. Add `db` tags to all domain entities**
   - **Files:** `internal/domain/workout.go`, `workout_item.go`, `sets.go`, `tracked_workout.go`, `tracked_workout_item.go`
   - **Issue:** Entities missing `db` tags will fail at runtime with pgx.RowToStructByName
   - **Example:** `Id uint64 `db:"id"``; `UserId uint64 `db:"user_id"``

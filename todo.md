@@ -42,6 +42,10 @@ This file tracks all implementation tasks in order of completion. Check off item
   - Define `<Entity>Service` interface
   - Follow Exercise domain structure as reference
 
+- [ ] C3.5. Rework image tables
+  - Update migrations to use one table
+  - Refactor image domain
+
 - [x] **C4. Fix Exercise Update method deleted_at handling**
   - **File:** `internal/repository/postgres/exercise.go:134-143`
   - Check `RowsAffected()` to distinguish not-found vs. soft-deleted

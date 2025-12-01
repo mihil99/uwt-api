@@ -109,7 +109,7 @@ func (r *userRepository) GetById(ctx context.Context, id uint64) (*domain.User, 
 // Only returns users that are not soft-deleted (deleted_at IS NULL).
 // Results are ordered by id ascending.
 // Returns empty slice if no users found.
-func (r *userRepository) List(ctx context.Context, limit *uint, offset *uint) ([]domain.User, error) {
+func (r *userRepository) List(ctx context.Context, limit *uint, offset *uint) ([]*domain.User, error) {
 	var effectiveLimit, effectiveOffset uint
 	if limit == nil {
 		effectiveLimit = 50
@@ -139,21 +139,21 @@ func (r *userRepository) List(ctx context.Context, limit *uint, offset *uint) ([
 		return nil, fmt.Errorf("%w: %v", repository.ErrDatabase, err)
 	}
 
-	users, err := pgx.CollectRows(rows, pgx.RowToStructByName[domain.User])
+	users, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[domain.User])
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", repository.ErrDatabase, err)
 	}
 
 	if users == nil {
-		return []domain.User{}, nil
+		return []*domain.User{}, nil
 	}
 	return users, nil
 }
 
 // Update modifies an existing user's data.
 // Currently not implemented.
-func (r *userRepository) Update(ctx context.Context, id uint64, ex *domain.User) error {
-	return fmt.Errorf("not implemented")
+func (r *userRepository) Update(ctx context.Context, id uint64, patch *domain.UserPatch) (*domain.User, error) {
+	return nil, fmt.Errorf("not implemented")
 }
 
 // Delete performs a soft delete on a user by setting their deleted_at timestamp.

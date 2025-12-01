@@ -99,7 +99,7 @@ func (r *exerciseRepository) GetById(ctx context.Context, id uint64) (*domain.Ex
 // Only returns exercises that are not soft-deleted (deleted_at IS NULL).
 // Results are ordered by id ascending.
 // Returns empty slice if no exercises found.
-func (r *exerciseRepository) List(ctx context.Context, limit *uint, offset *uint) ([]domain.Exercise, error) {
+func (r *exerciseRepository) List(ctx context.Context, limit *uint, offset *uint) ([]*domain.Exercise, error) {
 	var effectiveLimit, effectiveOffset uint
 	if limit == nil {
 		effectiveLimit = 50
@@ -129,13 +129,13 @@ func (r *exerciseRepository) List(ctx context.Context, limit *uint, offset *uint
 		return nil, fmt.Errorf("%w: %v", repository.ErrDatabase, err)
 	}
 
-	exercises, err := pgx.CollectRows(rows, pgx.RowToStructByName[domain.Exercise])
+	exercises, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[domain.Exercise])
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", repository.ErrDatabase, err)
 	}
 
 	if exercises == nil {
-		return []domain.Exercise{}, nil
+		return []*domain.Exercise{}, nil
 	}
 	return exercises, nil
 }
@@ -171,9 +171,8 @@ func (r *exerciseRepository) Update(ctx context.Context, id uint64, patch *domai
 		return nil, fmt.Errorf("%w: %v", repository.ErrDatabase, err)
 	}
 
-	cmdTag := rows.CommandTag()
-	if cmdTag.RowsAffected() == 0 {
-		return nil, err
+	if len(exercises) == 0 {
+		return nil, repository.ErrNotFound
 	}
 	return &exercises[0], nil
 }

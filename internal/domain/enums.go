@@ -48,6 +48,25 @@ var trackingStatusToString = map[TrackingStatus]string{
 }
 var stringToTrackingStatus = map[string]TrackingStatus{}
 
+// ImageType represents the type of image.
+type ImageType int
+
+// ImageType enum values.
+const (
+	ImageTypeUnknown ImageType = iota
+	ImageTypeUser
+	ImageTypeExercise
+	ImageTypeWorkout
+)
+
+var imageTypeToString = map[ImageType]string{
+	ImageTypeUnknown:  "UNKNOWN",
+	ImageTypeUser:     "USER",
+	ImageTypeExercise: "EXERCISE",
+	ImageTypeWorkout:  "WORKOUT",
+}
+var stringToImageType = map[string]ImageType{}
+
 // AuthType represents the authentication method used by a user.
 type AuthType int
 
@@ -74,6 +93,9 @@ func init() {
 	for k, v := range trackingStatusToString {
 		stringToTrackingStatus[v] = k
 	}
+	for k, v := range imageTypeToString {
+		stringToImageType[v] = k
+	}
 	for k, v := range authTypeToString {
 		stringToAuthType[v] = k
 	}
@@ -93,6 +115,15 @@ func (t TrackingStatus) String() string {
 	str, ok := trackingStatusToString[t]
 	if !ok {
 		return trackingStatusToString[TrackingStatusUnknown]
+	}
+	return str
+}
+
+// String returns the string representation of ImageType.
+func (i ImageType) String() string {
+	str, ok := imageTypeToString[i]
+	if !ok {
+		return imageTypeToString[ImageTypeUnknown]
 	}
 	return str
 }
@@ -122,6 +153,16 @@ func (t TrackingStatus) Value() (driver.Value, error) {
 	str, ok := trackingStatusToString[t]
 	if !ok {
 		return nil, fmt.Errorf("invalid TrackingStatus: %d", t)
+	}
+	return str, nil
+}
+
+// Value implements driver.Valuer interface for ImageType.
+// Converts ImageType to string for database storage.
+func (i ImageType) Value() (driver.Value, error) {
+	str, ok := imageTypeToString[i]
+	if !ok {
+		return nil, fmt.Errorf("invalid ImageType: %d", i)
 	}
 	return str, nil
 }
@@ -187,6 +228,33 @@ func (t *TrackingStatus) Scan(value any) error {
 	}
 
 	*t = trackingStatus
+	return nil
+}
+
+// Scan implements sql.Scanner interface for ImageType.
+// Converts database string value to ImageType enum.
+func (i *ImageType) Scan(value any) error {
+	if value == nil {
+		return fmt.Errorf("cannot scan NULL into ImageType")
+	}
+
+	var strVal string
+	switch v := value.(type) {
+	case []byte:
+		strVal = string(v)
+	case string:
+		strVal = v
+	default:
+		return fmt.Errorf("cannot scan type %T into ImageType", value)
+	}
+
+	imageType, ok := stringToImageType[strVal]
+	if !ok {
+		*i = ImageTypeUnknown
+		return fmt.Errorf("unknown ImageType value %s", strVal)
+	}
+
+	*i = imageType
 	return nil
 }
 

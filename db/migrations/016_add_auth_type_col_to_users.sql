@@ -5,5 +5,5 @@ CREATE INDEX IF NOT EXISTS idx_users_auth_type ON users (auth_type);
 ---- create above / drop below ----
 DROP INDEX IF EXISTS idx_users_auth_type;
 
-ALTER TABLE users;
-DROP auth_type
+ALTER TABLE users
+DROP auth_type;

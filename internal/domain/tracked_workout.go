@@ -1,7 +1,12 @@
 // Package domain defines core business entities, interfaces, and DTOs for the application.
 package domain
 
-import "time"
+import (
+	"context"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+)
 
 // TrackedWorkout represents an active workout session for a user.
 // Tracks the current status and links to the source workout template.
@@ -13,4 +18,57 @@ type TrackedWorkout struct {
 	CreatedAt time.Time      `db:"created_at"`
 	UpdatedAt time.Time      `db:"updated_at"`
 	DeletedAt *time.Time     `db:"deleted_at"`
+}
+
+type TrackedWorkoutCreate struct {
+	WorkoutId uint64 `json:"workoutId"`
+	UserId    uint64 `json:"userId"`
+}
+
+type TrackedWorkoutCreateResponse struct {
+	Id        Id             `json:"id"`
+	WorkoutId Id             `json:"workoutId"`
+	UserId    Id             `json:"userId"`
+	Status    TrackingStatus `json:"status"`
+	CreatedAt time.Time      `json:"createdAt"`
+	UpdatedAt time.Time      `json:"updatedAt"`
+}
+
+type TrackedWorkoutResponse struct {
+	Id        Id             `json:"id"`
+	WorkoutId Id             `json:"workoutId"`
+	UserId    Id             `json:"userId"`
+	Status    TrackingStatus `json:"status"`
+	CreatedAt time.Time      `json:"createdAt"`
+	UpdatedAt time.Time      `json:"updatedAt"`
+}
+
+type TrackedWorkoutUpdate struct {
+	Status TrackingStatus `json:"status"`
+}
+
+type TrackedWorkoutUpdateResponse struct {
+	Id        Id             `json:"id"`
+	WorkoutId Id             `json:"workoutId"`
+	UserId    Id             `json:"userId"`
+	Status    TrackingStatus `json:"status"`
+	CreatedAt time.Time      `json:"createdAt"`
+	UpdatedAt time.Time      `json:"updatedAt"`
+}
+
+type TrackedWorkoutRepository interface {
+	Create(ctx context.Context, trackedWorkout *TrackedWorkout) error
+	GetById(ctx context.Context, id uint64) (*TrackedWorkout, error)
+	List(ctx context.Context, userId uint64) ([]*TrackedWorkout, error)
+	Update(ctx context.Context, id uint64, status TrackingStatus) error
+	Delete(ctx context.Context, id uint64) error
+	WithTx(tx pgx.Tx) TrackedWorkoutRepository
+}
+
+type TrackedWorkoutService interface {
+	Create(ctx context.Context, workout *TrackedWorkoutCreate) (*TrackedWorkoutCreateResponse, error)
+	GetById(ctx context.Context, id uint64) (*TrackedWorkoutResponse, error)
+	List(ctx context.Context, limit *uint, offset *uint) ([]TrackedWorkoutResponse, error)
+	Update(ctx context.Context, id uint64, workout *TrackedWorkoutUpdate) (*TrackedWorkoutUpdateResponse, error)
+	Delete(ctx context.Context, id uint64) error
 }

@@ -36,13 +36,13 @@ This file tracks all implementation tasks in order of completion. Check off item
   - Update domain interface with `WithTx()` method
   - Refer to CODE_GUIDELINES.md lines 356-420 for pattern
 
-- [ ] **C3. Add Repository and Service interfaces to future entities**
+- [x] **C3. Add Repository and Service interfaces to future entities**
   - **Files:** `internal/domain/workout.go`, `workout_item.go`, `sets.go`, `tracked_workout.go`, `tracked_workout_item.go`
   - Define `<Entity>Repository` interface with standard CRUD + WithTx()
   - Define `<Entity>Service` interface
   - Follow Exercise domain structure as reference
 
-- [ ] C3.5. Rework image tables
+- [x] C3.5. Rework image tables
   - Update migrations to use one table
   - Refactor image domain
 

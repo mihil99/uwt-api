@@ -2,8 +2,11 @@
 package domain
 
 import (
+	"context"
 	"encoding/json"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // Set represents a collection of exercise sets with associated metadata.
@@ -16,4 +19,55 @@ type Set struct {
 	CreatedAt      time.Time       `db:"created_at"`
 	UpdatedAt      time.Time       `db:"updated_at"`
 	DeletedAt      *time.Time      `db:"deleted_at"`
+}
+
+type SetCreate struct {
+	Type           SetType         `json:"setType"`
+	SetInformation json.RawMessage `json:"setInformation"`
+}
+
+type SetUpdate struct {
+	Type           *SetType         `json:"setType,omitempty"`
+	SetInformation *json.RawMessage `json:"setInformation,omitempty"`
+}
+
+type SetResponse struct {
+	Id             Id              `json:"id"`
+	Type           SetType         `json:"setType"`
+	SetInformation json.RawMessage `json:"setInformation"`
+	CreatedAt      time.Time       `json:"createdAt"`
+	UpdatedAt      time.Time       `json:"updatedAt"`
+}
+
+type SetUpdateResponse struct {
+	Id             Id              `json:"id"`
+	Type           SetType         `json:"setType"`
+	SetInformation json.RawMessage `json:"setInformation"`
+	CreatedAt      time.Time       `json:"createdAt"`
+	UpdatedAt      time.Time       `json:"updatedAt"`
+}
+
+type SetCreateResponse struct {
+	Id             uint64          `json:"id"`
+	Type           SetType         `json:"setType"`
+	SetInformation json.RawMessage `json:"setInformation"`
+	CreatedAt      time.Time       `json:"createdAt"`
+	UpdatedAt      time.Time       `json:"updatedAt"`
+}
+
+type SetRepository interface {
+	Create(ctx context.Context, workout *Set) error
+	GetById(ctx context.Context, id uint64) (*Set, error)
+	List(ctx context.Context, limit *uint, offset *uint) ([]*Set, error)
+	Update(ctx context.Context, workout *Set) error
+	Delete(ctx context.Context, id uint64) error
+	WithTx(tx pgx.Tx) SetRepository
+}
+
+type SetService interface {
+	Create(ctx context.Context, workout *SetCreate) (*SetCreateResponse, error)
+	GetById(ctx context.Context, id uint64) (*SetResponse, error)
+	List(ctx context.Context, limit *uint, offset *uint) ([]SetResponse, error)
+	Update(ctx context.Context, id uint64, workout *SetUpdate) (*SetUpdateResponse, error)
+	Delete(ctx context.Context, id uint64) error
 }

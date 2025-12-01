@@ -20,6 +20,12 @@ type TrackedWorkout struct {
 	DeletedAt *time.Time     `db:"deleted_at"`
 }
 
+// TrackedWorkoutPatch represents partial update fields for a tracked workout.
+// Used for PATCH operations where only non-nil fields are updated.
+type TrackedWorkoutPatch struct {
+	Status *TrackingStatus `db:"status"`
+}
+
 type TrackedWorkoutCreate struct {
 	WorkoutId uint64 `json:"workoutId"`
 	UserId    uint64 `json:"userId"`
@@ -59,16 +65,16 @@ type TrackedWorkoutUpdateResponse struct {
 type TrackedWorkoutRepository interface {
 	Create(ctx context.Context, trackedWorkout *TrackedWorkout) error
 	GetById(ctx context.Context, id uint64) (*TrackedWorkout, error)
-	List(ctx context.Context, userId uint64) ([]*TrackedWorkout, error)
-	Update(ctx context.Context, id uint64, status TrackingStatus) error
+	List(ctx context.Context, limit *uint, offset *uint) ([]*TrackedWorkout, error)
+	Update(ctx context.Context, id uint64, patch *TrackedWorkoutPatch) (*TrackedWorkout, error)
 	Delete(ctx context.Context, id uint64) error
 	WithTx(tx pgx.Tx) TrackedWorkoutRepository
 }
 
 type TrackedWorkoutService interface {
-	Create(ctx context.Context, workout *TrackedWorkoutCreate) (*TrackedWorkoutCreateResponse, error)
+	Create(ctx context.Context, trackedWorkout *TrackedWorkoutCreate) (*TrackedWorkoutCreateResponse, error)
 	GetById(ctx context.Context, id uint64) (*TrackedWorkoutResponse, error)
 	List(ctx context.Context, limit *uint, offset *uint) ([]TrackedWorkoutResponse, error)
-	Update(ctx context.Context, id uint64, workout *TrackedWorkoutUpdate) (*TrackedWorkoutUpdateResponse, error)
+	Update(ctx context.Context, id uint64, trackedWorkout *TrackedWorkoutUpdate) (*TrackedWorkoutUpdateResponse, error)
 	Delete(ctx context.Context, id uint64) error
 }

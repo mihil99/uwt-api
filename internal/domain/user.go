@@ -25,6 +25,14 @@ type User struct {
 	AuthType AuthType `db:"auth_type"`
 }
 
+// UserPatch represents partial update fields for a user.
+// Used for PATCH operations where only non-nil fields are updated.
+type UserPatch struct {
+	Email        *string   `db:"email"`
+	PasswordHash *string   `db:"password_hash"`
+	AuthType     *AuthType `db:"auth_type"`
+}
+
 // UserCreate is the request DTO for user registration.
 // Contains the user's email and plaintext password which will be hashed before storage.
 type UserCreate struct {
@@ -58,11 +66,11 @@ type UserRepository interface {
 	// List retrieves a paginated list of users.
 	// Limit defaults to 50, offset defaults to 0 if not provided.
 	// Excludes soft-deleted users.
-	List(ctx context.Context, limit *uint, offset *uint) ([]User, error)
+	List(ctx context.Context, limit *uint, offset *uint) ([]*User, error)
 
 	// Update modifies an existing user's data.
 	// Currently not implemented.
-	Update(ctx context.Context, id uint64, user *User) error
+	Update(ctx context.Context, id uint64, patch *UserPatch) (*User, error)
 
 	// Delete soft-deletes a user by setting their DeletedAt timestamp.
 	// Returns error if user not found.

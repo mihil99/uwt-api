@@ -21,6 +21,13 @@ type Set struct {
 	DeletedAt      *time.Time      `db:"deleted_at"`
 }
 
+// SetPatch represents partial update fields for a set.
+// Used for PATCH operations where only non-nil fields are updated.
+type SetPatch struct {
+	Type           *SetType         `db:"set_type"`
+	SetInformation *json.RawMessage `db:"set_information"`
+}
+
 type SetCreate struct {
 	Type           SetType         `json:"setType"`
 	SetInformation json.RawMessage `json:"setInformation"`
@@ -56,18 +63,18 @@ type SetCreateResponse struct {
 }
 
 type SetRepository interface {
-	Create(ctx context.Context, workout *Set) error
+	Create(ctx context.Context, set *Set) error
 	GetById(ctx context.Context, id uint64) (*Set, error)
 	List(ctx context.Context, limit *uint, offset *uint) ([]*Set, error)
-	Update(ctx context.Context, workout *Set) error
+	Update(ctx context.Context, id uint64, patch *SetPatch) (*Set, error)
 	Delete(ctx context.Context, id uint64) error
 	WithTx(tx pgx.Tx) SetRepository
 }
 
 type SetService interface {
-	Create(ctx context.Context, workout *SetCreate) (*SetCreateResponse, error)
+	Create(ctx context.Context, set *SetCreate) (*SetCreateResponse, error)
 	GetById(ctx context.Context, id uint64) (*SetResponse, error)
 	List(ctx context.Context, limit *uint, offset *uint) ([]SetResponse, error)
-	Update(ctx context.Context, id uint64, workout *SetUpdate) (*SetUpdateResponse, error)
+	Update(ctx context.Context, id uint64, set *SetUpdate) (*SetUpdateResponse, error)
 	Delete(ctx context.Context, id uint64) error
 }

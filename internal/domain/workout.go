@@ -62,7 +62,7 @@ type WorkoutUpdateResponse struct {
 type WorkoutRepository interface {
 	Create(ctx context.Context, workout *Workout) error
 	GetById(ctx context.Context, id uint64) (*Workout, error)
-	List(ctx context.Context, limit *uint, offset *uint) ([]Workout, error)
+	List(ctx context.Context, limit *uint, offset *uint) ([]*Workout, error)
 	Update(ctx context.Context, id uint64, patch *WorkoutPatch) (*Workout, error)
 	Delete(ctx context.Context, id uint64) error
 	WithTx(tx pgx.Tx) WorkoutRepository

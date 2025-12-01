@@ -33,7 +33,7 @@ type ExercisePatch struct {
 type ExerciseRepository interface {
 	Create(ctx context.Context, exercise *Exercise) error
 	GetById(ctx context.Context, id uint64) (*Exercise, error)
-	List(ctx context.Context, limit *uint, offset *uint) ([]Exercise, error)
+	List(ctx context.Context, limit *uint, offset *uint) ([]*Exercise, error)
 	Update(ctx context.Context, id uint64, patch *ExercisePatch) (*Exercise, error)
 	Delete(ctx context.Context, id uint64) error
 	WithTx(tx pgx.Tx) ExerciseRepository

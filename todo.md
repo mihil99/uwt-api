@@ -549,6 +549,7 @@ This file tracks all implementation tasks in order of completion. Check off item
 - [ ] WebSocket support for real-time tracking updates
 - [ ] Add monitoring and observability (metrics, tracing)
 - [ ] Implement backup and disaster recovery procedures
+- [ ] Add sharing to strava
 
 ---
 

@@ -23,6 +23,7 @@ type authService struct {
 func NewAuthService(authRepo domain.AuthRepository, userRepo domain.UserRepository, logger *zerolog.Logger) domain.AuthService {
 	dummyHash, err := hashPassword("password")
 	if err != nil {
+		logger.Panic().Err(err).Msg("failed to create dummy hash for auth service")
 		panic("failed to create dummy hash for auth service")
 	}
 	childLogger := logger.With().Str("service", "auth").Logger()
@@ -44,16 +45,20 @@ func (s *authService) Register(ctx context.Context, userCreate *domain.UserCreat
 	}
 	hashedPassword, err := hashPassword(userCreate.Password)
 	if err != nil {
+		s.logger.Error().Err(err).Msg("failed to hash password")
 		return nil, &domain.InternalServerError{Message: "Failed to process registration"}
 	}
 	user.PasswordHash = &hashedPassword
 	if err := s.userRepo.Create(ctx, &user); err != nil {
 		if errors.Is(err, repository.ErrConflict) {
+			s.logger.Error().Err(err).Msg("failed to create user: email already registered")
 			return nil, &domain.ValidationError{Field: "email", Message: "Email already registered"}
 		}
 		if errors.Is(err, repository.ErrDatabase) {
+			s.logger.Error().Err(err).Msg("failed to create user: database error")
 			return nil, &domain.InternalServerError{Message: "Registration failed"}
 		}
+		s.logger.Error().Err(err).Msg("failed to create user")
 		return nil, &domain.InternalServerError{Message: "Registration failed"}
 	}
 	return &domain.UserCreateResponse{
@@ -75,11 +80,14 @@ func (s *authService) Login(ctx context.Context, userLogin *domain.UserLogin) (*
 	if err != nil {
 		if errors.Is(err, repository.ErrNotFound) {
 			// User not found - use dummy hash to maintain constant timing
+			s.logger.Info().Str("email", userLogin.Email).Msg("email not found")
 			hashToCompare = s.dummyHash
 		} else if errors.Is(err, repository.ErrDatabase) {
 			// Database error - return internal error
+			s.logger.Info().Str("email", userLogin.Email).Msg("database error during login")
 			return nil, &domain.InternalServerError{Message: "Login failed"}
 		} else {
+			s.logger.Info().Str("email", userLogin.Email).Msg("login failed")
 			return nil, &domain.InternalServerError{Message: "Login failed"}
 		}
 	} else {
@@ -93,13 +101,16 @@ func (s *authService) Login(ctx context.Context, userLogin *domain.UserLogin) (*
 	if err == nil && match {
 		token, refreshToken, err := issueTokens(*id)
 		if err != nil {
+			s.logger.Error().Err(err).Msg("failed to issue tokens")
 			return nil, &domain.InternalServerError{Message: "Login failed"}
 		}
 		hashedRefreshToken := hashToken(refreshToken)
 		err = s.authRepo.StoreRefreshTokenHash(ctx, *id, hashedRefreshToken)
 		if err != nil {
+			s.logger.Error().Err(err).Msg("failed to store refresh token")
 			return nil, &domain.InternalServerError{Message: "Login failed"}
 		}
+		s.logger.Info().Msg("refresh token stored, user logged in")
 		return &domain.TokenPairResponse{
 			Token:        token,
 			RefreshToken: refreshToken,
@@ -107,6 +118,7 @@ func (s *authService) Login(ctx context.Context, userLogin *domain.UserLogin) (*
 	}
 
 	// Generic error for both "user not found" and "invalid password"
+	s.logger.Error().Err(err).Str("email", userLogin.Email).Msg("failed to log in")
 	return nil, &domain.UnauthorizedError{Message: "Invalid credentials"}
 }
 
@@ -119,16 +131,20 @@ func (s *authService) Refresh(ctx context.Context, refreshToken string) (*domain
 	userId, refreshTokenId, err := s.authRepo.GetUserIdAndRefreshTokenIdByRefreshTokenHash(ctx, currentRefreshTokenHash)
 	if err != nil {
 		if errors.Is(err, repository.ErrNotFound) {
+			s.logger.Info().Err(err).Msg("failed to find user_id and refresh_token_id by refresh token hash")
 			return nil, &domain.UnauthorizedError{Message: "Invalid or expired refresh token"}
 		}
 		if errors.Is(err, repository.ErrDatabase) {
+			s.logger.Error().Err(err).Msg("database error during refresh token lookup")
 			return nil, &domain.InternalServerError{Message: "Token refresh failed"}
 		}
+		s.logger.Error().Err(err).Msg("failed to get user_id and refresh_token_id by refresh token hash")
 		return nil, &domain.InternalServerError{Message: "Token refresh failed"}
 	}
 
 	jwtToken, newRefreshToken, err := issueTokens(*userId)
 	if err != nil {
+		s.logger.Error().Err(err).Msg("failed to issue new tokens during refresh")
 		return nil, &domain.InternalServerError{Message: "Token refresh failed"}
 	}
 	newRefreshTokenHash := hashToken(newRefreshToken)
@@ -136,14 +152,16 @@ func (s *authService) Refresh(ctx context.Context, refreshToken string) (*domain
 	// Store new token first to avoid leaving user without valid tokens if delete fails
 	err = s.authRepo.StoreRefreshTokenHash(ctx, *userId, newRefreshTokenHash)
 	if err != nil {
+		s.logger.Error().Err(err).Msg("failed to store new refresh token during refresh")
 		return nil, &domain.InternalServerError{Message: "Token refresh failed"}
 	}
 
 	// Clean up old token (non-critical if this fails)
 	err = s.authRepo.DeleteRefreshTokenById(ctx, *refreshTokenId)
 	if err != nil && !errors.Is(err, repository.ErrNotFound) {
-		// Log this but don't fail the request - user has valid new token
-		// TODO: Add logging here
+		s.logger.Warn().Err(err).
+			Uint64("refresh_token_id", *refreshTokenId).
+			Msg("Failed to delete old refresh token during refresh")
 	}
 
 	return &domain.TokenPairResponse{
@@ -160,15 +178,19 @@ func (s *authService) Logout(ctx context.Context, userId uint64) (*domain.Logout
 	if err != nil {
 		if errors.Is(err, repository.ErrNotFound) {
 			// No tokens to delete - still consider it a successful logout
+			s.logger.Info().Err(err).Msg("failed to find user, still \"logging out\"")
 			return &domain.LogoutResponse{
 				Success: true,
 			}, nil
 		}
 		if errors.Is(err, repository.ErrDatabase) {
+			s.logger.Error().Err(err).Msg("database error during logout")
 			return nil, &domain.InternalServerError{Message: "Logout failed"}
 		}
+		s.logger.Error().Err(err).Msg("failed to delete refresh tokens during logout")
 		return nil, &domain.InternalServerError{Message: "Logout failed"}
 	}
+	s.logger.Info().Uint64("user_id", userId).Msg("logout success")
 	return &domain.LogoutResponse{
 		Success: true,
 	}, nil

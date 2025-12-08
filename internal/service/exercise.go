@@ -4,7 +4,6 @@ package service
 import (
 	"context"
 	"errors"
-	"fmt"
 	"strings"
 
 	"github.com/mihil99/uwt-api/internal/domain"
@@ -46,7 +45,7 @@ func (s *exerciseService) Create(ctx context.Context, exerciseCreate *domain.Exe
 	}
 	if err := s.repo.Create(ctx, &exercise); err != nil {
 		if errors.Is(err, repository.ErrDatabase) {
-			fmt.Printf("%v", err)
+			s.logger.Error().Err(err).Msg("Failed to create exercise in database")
 			return nil, &domain.InternalServerError{Message: "Failed to create exercise"}
 		}
 		return nil, &domain.InternalServerError{Message: "Failed to create exercise"}

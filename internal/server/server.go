@@ -18,17 +18,21 @@ import (
 // Sets up database connections, repositories, services, and routes.
 // Configures ID obfuscation for security.
 func Create() (*gin.Engine, *pgxpool.Pool) {
+	logger := logging.New()
+	logger.Info().Msg("Initializing server...")
+	logger.Info().Msg("\tLoading config")
 	cfg := config.Get()
 	gin.SetMode(cfg.Environment)
 	server := gin.Default()
+	logger.Info().Msg("\tInitializing obfuscator")
 	if err := obfuscation.InitObfuscator(cfg.Obfuscation.Prime, cfg.Obfuscation.Xor); err != nil {
-		panic("failed to initialize obfuscator: " + err.Error())
+		logger.Panic().Err(err).Msg("Failed to initialize obfuscator")
 	}
+	logger.Info().Msg("\tConnecting to database")
 	dbPool, err := pgxpool.New(context.Background(), cfg.Database.ConnectionString)
 	if err != nil {
-		panic("failed to connect to database: " + err.Error())
+		logger.Panic().Err(err).Msg("Failed to connect to database")
 	}
-	logger := logging.New()
 	//defer dbPool.Close()
 	exerciseRepository := postgres.NewExerciseRepository(dbPool)
 	exerciseService := service.NewExerciseService(exerciseRepository, logger)

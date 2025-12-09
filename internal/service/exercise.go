@@ -33,8 +33,8 @@ func NewExerciseService(repo domain.ExerciseRepository, logger *zerolog.Logger) 
 // TODO: needs validation
 func (s *exerciseService) Create(ctx context.Context, exerciseCreate *domain.ExerciseCreate) (*domain.ExerciseCreateResponse, error) {
 	exerciseCreate.Title = strings.TrimSpace(exerciseCreate.Title)
-
 	if exerciseCreate.Title == "" {
+		s.logger.Info().Msg("exerciseCreate.Title is empty")
 		return nil, &domain.ValidationError{Field: "title", Message: "Title is required"}
 	}
 
@@ -48,6 +48,7 @@ func (s *exerciseService) Create(ctx context.Context, exerciseCreate *domain.Exe
 			s.logger.Error().Err(err).Msg("Failed to create exercise in database")
 			return nil, &domain.InternalServerError{Message: "Failed to create exercise"}
 		}
+		s.logger.Error().Err(err).Msg("Failed to create exercise")
 		return nil, &domain.InternalServerError{Message: "Failed to create exercise"}
 	}
 	response := &domain.ExerciseCreateResponse{
@@ -69,11 +70,14 @@ func (s *exerciseService) GetById(ctx context.Context, id uint64) (*domain.Exerc
 	exercise, err := s.repo.GetById(ctx, id)
 	if err != nil {
 		if errors.Is(err, repository.ErrNotFound) {
+			s.logger.Info().Err(err).Msg("failed to find exercise")
 			return nil, &domain.NotFoundError{EntityType: domain.EntityTypeExercise, Id: id}
 		}
 		if errors.Is(err, repository.ErrDatabase) {
+			s.logger.Error().Err(err).Msg("Failed to retrieve exercise from database")
 			return nil, &domain.InternalServerError{Message: "Failed to retrieve exercise"}
 		}
+		s.logger.Error().Err(err).Msg("Failed to retrieve exercise")
 		return nil, &domain.InternalServerError{Message: "Failed to retrieve exercise"}
 	}
 	response := &domain.ExerciseResponse{
@@ -96,8 +100,10 @@ func (s *exerciseService) List(ctx context.Context, limit *uint, offset *uint) (
 	exercises, err := s.repo.List(ctx, limit, offset)
 	if err != nil {
 		if errors.Is(err, repository.ErrDatabase) {
+			s.logger.Error().Err(err).Msg("Failed to retrieve exercises from database")
 			return nil, &domain.InternalServerError{Message: "Failed to retrieve exercises"}
 		}
+		s.logger.Error().Err(err).Msg("Failed to retrieve exercises")
 		return nil, &domain.InternalServerError{Message: "Failed to retrieve exercises"}
 	}
 	responses := make([]domain.ExerciseResponse, 0)
@@ -124,6 +130,7 @@ func (s *exerciseService) Update(ctx context.Context, id uint64, exerciseUpdate 
 	if exerciseUpdate.Title != nil {
 		*exerciseUpdate.Title = strings.TrimSpace(*exerciseUpdate.Title)
 		if *exerciseUpdate.Title == "" {
+			s.logger.Info().Msg("exerciseUpdate.Title is empty")
 			return nil, &domain.ValidationError{Field: "title", Message: "Title cannot be empty"}
 		}
 	}
@@ -137,11 +144,14 @@ func (s *exerciseService) Update(ctx context.Context, id uint64, exerciseUpdate 
 	exercise, err := s.repo.Update(ctx, id, patch)
 	if err != nil {
 		if errors.Is(err, repository.ErrNotFound) {
+			s.logger.Info().Err(err).Msg("failed to find exercise")
 			return nil, &domain.NotFoundError{EntityType: domain.EntityTypeExercise, Id: id}
 		}
 		if errors.Is(err, repository.ErrDatabase) {
+			s.logger.Error().Err(err).Msg("Failed to update exercise")
 			return nil, &domain.InternalServerError{Message: "Failed to update exercise"}
 		}
+		s.logger.Error().Err(err).Msg("Failed to update exercise")
 		return nil, &domain.InternalServerError{Message: "Failed to update exercise"}
 	}
 	response := &domain.ExerciseUpdateResponse{
@@ -163,11 +173,14 @@ func (s *exerciseService) Delete(ctx context.Context, id uint64) error {
 	err := s.repo.Delete(ctx, id)
 	if err != nil {
 		if errors.Is(err, repository.ErrNotFound) {
+			s.logger.Info().Err(err).Msg("failed to find exercise")
 			return &domain.NotFoundError{EntityType: domain.EntityTypeExercise, Id: id}
 		}
 		if errors.Is(err, repository.ErrDatabase) {
+			s.logger.Error().Err(err).Msg("Failed to delete exercise from database")
 			return &domain.InternalServerError{Message: "Failed to delete exercise"}
 		}
+		s.logger.Error().Err(err).Msg("Failed to delete exercise")
 		return &domain.InternalServerError{Message: "Failed to delete exercise"}
 	}
 	return nil

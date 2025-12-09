@@ -53,13 +53,13 @@ This file tracks all implementation tasks in order of completion. Check off item
 
 ### Important Improvements (Should Fix Soon)
 
-- [ ] **I1. Implement structured logging system**
+- [x] **I1. Implement structured logging system**
   - **Files:** `internal/service/exercise.go:45`, `auth.go:142`
   - Replace `fmt.Printf("%v", err)` with structured logger (zerolog or zap)
   - Inject logger into services via constructor
   - Add request correlation IDs for debugging
 
-- [ ] **I2. Refactor error handling pattern in service layer**
+- [x] **I2. Refactor error handling pattern in service layer**
   - **Files:** `internal/service/exercise.go`, `auth.go`
   - Fix redundant error checks (ErrDatabase check followed by same generic message)
   - Either: remove catch-all, use different messages, or wrap original errors

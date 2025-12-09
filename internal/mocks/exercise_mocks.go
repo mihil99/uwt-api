@@ -222,23 +222,23 @@ func (_c *MockExerciseRepository_GetById_Call) RunAndReturn(run func(ctx context
 }
 
 // List provides a mock function for the type MockExerciseRepository
-func (_mock *MockExerciseRepository) List(ctx context.Context, limit *uint, offset *uint) ([]domain.Exercise, error) {
+func (_mock *MockExerciseRepository) List(ctx context.Context, limit *uint, offset *uint) ([]*domain.Exercise, error) {
 	ret := _mock.Called(ctx, limit, offset)
 
 	if len(ret) == 0 {
 		panic("no return value specified for List")
 	}
 
-	var r0 []domain.Exercise
+	var r0 []*domain.Exercise
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *uint, *uint) ([]domain.Exercise, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *uint, *uint) ([]*domain.Exercise, error)); ok {
 		return returnFunc(ctx, limit, offset)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *uint, *uint) []domain.Exercise); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *uint, *uint) []*domain.Exercise); ok {
 		r0 = returnFunc(ctx, limit, offset)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]domain.Exercise)
+			r0 = ret.Get(0).([]*domain.Exercise)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, *uint, *uint) error); ok {
@@ -285,12 +285,12 @@ func (_c *MockExerciseRepository_List_Call) Run(run func(ctx context.Context, li
 	return _c
 }
 
-func (_c *MockExerciseRepository_List_Call) Return(exercises []domain.Exercise, err error) *MockExerciseRepository_List_Call {
+func (_c *MockExerciseRepository_List_Call) Return(exercises []*domain.Exercise, err error) *MockExerciseRepository_List_Call {
 	_c.Call.Return(exercises, err)
 	return _c
 }
 
-func (_c *MockExerciseRepository_List_Call) RunAndReturn(run func(ctx context.Context, limit *uint, offset *uint) ([]domain.Exercise, error)) *MockExerciseRepository_List_Call {
+func (_c *MockExerciseRepository_List_Call) RunAndReturn(run func(ctx context.Context, limit *uint, offset *uint) ([]*domain.Exercise, error)) *MockExerciseRepository_List_Call {
 	_c.Call.Return(run)
 	return _c
 }

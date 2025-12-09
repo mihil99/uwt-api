@@ -304,10 +304,10 @@ func TestExerciseService_List(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
 		svc := service.NewExerciseService(mockRepo, logger)
 
-		exercises := []domain.Exercise{
-			{Id: 1, Title: "Exercise 1", IsPublic: true, CreatedAt: time.Now(), UpdatedAt: time.Now()},
-			{Id: 2, Title: "Exercise 2", IsPublic: false, CreatedAt: time.Now(), UpdatedAt: time.Now()},
-			{Id: 3, Title: "Exercise 3", IsPublic: true, CreatedAt: time.Now(), UpdatedAt: time.Now()},
+		exercises := []*domain.Exercise{
+			&domain.Exercise{Id: 1, Title: "Exercise 1", IsPublic: true, CreatedAt: time.Now(), UpdatedAt: time.Now()},
+			&domain.Exercise{Id: 2, Title: "Exercise 2", IsPublic: false, CreatedAt: time.Now(), UpdatedAt: time.Now()},
+			&domain.Exercise{Id: 3, Title: "Exercise 3", IsPublic: true, CreatedAt: time.Now(), UpdatedAt: time.Now()},
 		}
 
 		mockRepo.EXPECT().
@@ -330,7 +330,7 @@ func TestExerciseService_List(t *testing.T) {
 
 		mockRepo.EXPECT().
 			List(mock.Anything, mock.Anything, mock.Anything).
-			Return([]domain.Exercise{}, nil)
+			Return([]*domain.Exercise{}, nil)
 
 		responses, err := svc.List(ctx, nil, nil)
 
@@ -348,7 +348,7 @@ func TestExerciseService_List(t *testing.T) {
 
 		mockRepo.EXPECT().
 			List(mock.Anything, &limit, &offset).
-			Return([]domain.Exercise{}, nil)
+			Return([]*domain.Exercise{}, nil)
 
 		_, err := svc.List(ctx, &limit, &offset)
 
@@ -394,9 +394,9 @@ func TestExerciseService_List(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
 		svc := service.NewExerciseService(mockRepo, logger)
 
-		exercises := []domain.Exercise{
-			{Id: 100, Title: "Ex1", CreatedAt: time.Now(), UpdatedAt: time.Now()},
-			{Id: 200, Title: "Ex2", CreatedAt: time.Now(), UpdatedAt: time.Now()},
+		exercises := []*domain.Exercise{
+			&domain.Exercise{Id: 100, Title: "Ex1", CreatedAt: time.Now(), UpdatedAt: time.Now()},
+			&domain.Exercise{Id: 200, Title: "Ex2", CreatedAt: time.Now(), UpdatedAt: time.Now()},
 		}
 
 		mockRepo.EXPECT().

@@ -24,7 +24,6 @@ func NewAuthService(authRepo domain.AuthRepository, userRepo domain.UserReposito
 	dummyHash, err := hashPassword("password")
 	if err != nil {
 		logger.Panic().Err(err).Msg("failed to create dummy hash for auth service")
-		panic("failed to create dummy hash for auth service")
 	}
 	childLogger := logger.With().Str("service", "auth").Logger()
 	return &authService{
@@ -51,14 +50,16 @@ func (s *authService) Register(ctx context.Context, userCreate *domain.UserCreat
 	user.PasswordHash = &hashedPassword
 	if err := s.userRepo.Create(ctx, &user); err != nil {
 		if errors.Is(err, repository.ErrConflict) {
-			s.logger.Error().Err(err).Msg("failed to create user: email already registered")
+			s.logger.Warn().
+				Str("email", *user.Email).
+				Msg("registration failed: email already exists")
 			return nil, &domain.ValidationError{Field: "email", Message: "Email already registered"}
 		}
-		if errors.Is(err, repository.ErrDatabase) {
-			s.logger.Error().Err(err).Msg("failed to create user: database error")
-			return nil, &domain.InternalServerError{Message: "Registration failed"}
-		}
-		s.logger.Error().Err(err).Msg("failed to create user")
+		s.logger.Error().
+			Err(err).
+			Str("operation", "register").
+			Str("email", *user.Email).
+			Msg("failed to create user")
 		return nil, &domain.InternalServerError{Message: "Registration failed"}
 	}
 	return &domain.UserCreateResponse{
@@ -80,25 +81,27 @@ func (s *authService) Login(ctx context.Context, userLogin *domain.UserLogin) (*
 	if err != nil {
 		if errors.Is(err, repository.ErrNotFound) {
 			// User not found - use dummy hash to maintain constant timing
-			s.logger.Info().Str("email", userLogin.Email).Msg("email not found")
+			s.logger.Info().
+				Str("email", userLogin.Email).
+				Msg("login attempt for non-existent email")
 			hashToCompare = s.dummyHash
-		} else if errors.Is(err, repository.ErrDatabase) {
-			// Database error - return internal error
-			s.logger.Info().Str("email", userLogin.Email).Msg("database error during login")
-			return nil, &domain.InternalServerError{Message: "Login failed"}
 		} else {
-			s.logger.Info().Str("email", userLogin.Email).Msg("login failed")
-			return nil, &domain.InternalServerError{Message: "Login failed"}
+			// Database or other error - log with context
+			s.logger.Error().
+				Err(err).
+				Str("operation", "login").
+				Str("email", userLogin.Email).
+				Msg("failed to retrieve password hash")
 		}
-	} else {
-		hashToCompare = *passwordHash
+		return nil, &domain.InternalServerError{Message: "Login failed"}
 	}
 
+	hashToCompare = *passwordHash
 	// Always perform password comparison (constant time)
 	match, _ := argon2id.ComparePasswordAndHash(userLogin.Password, hashToCompare)
 
 	// Only proceed if user exists AND password matches
-	if err == nil && match {
+	if match {
 		token, refreshToken, err := issueTokens(*id)
 		if err != nil {
 			s.logger.Error().Err(err).Msg("failed to issue tokens")
@@ -133,10 +136,6 @@ func (s *authService) Refresh(ctx context.Context, refreshToken string) (*domain
 		if errors.Is(err, repository.ErrNotFound) {
 			s.logger.Info().Err(err).Msg("failed to find user_id and refresh_token_id by refresh token hash")
 			return nil, &domain.UnauthorizedError{Message: "Invalid or expired refresh token"}
-		}
-		if errors.Is(err, repository.ErrDatabase) {
-			s.logger.Error().Err(err).Msg("database error during refresh token lookup")
-			return nil, &domain.InternalServerError{Message: "Token refresh failed"}
 		}
 		s.logger.Error().Err(err).Msg("failed to get user_id and refresh_token_id by refresh token hash")
 		return nil, &domain.InternalServerError{Message: "Token refresh failed"}
@@ -182,10 +181,6 @@ func (s *authService) Logout(ctx context.Context, userId uint64) (*domain.Logout
 			return &domain.LogoutResponse{
 				Success: true,
 			}, nil
-		}
-		if errors.Is(err, repository.ErrDatabase) {
-			s.logger.Error().Err(err).Msg("database error during logout")
-			return nil, &domain.InternalServerError{Message: "Logout failed"}
 		}
 		s.logger.Error().Err(err).Msg("failed to delete refresh tokens during logout")
 		return nil, &domain.InternalServerError{Message: "Logout failed"}

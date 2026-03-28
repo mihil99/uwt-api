@@ -49,7 +49,7 @@ func TestExerciseHandler_Create(t *testing.T) {
 
 		h.Create(c)
 
-		assert.Equal(t, http.StatusCreated, w.Code)
+		assert.Equal(t, http.StatusCreated, c.Writer.Status())
 
 		var response domain.ExerciseCreateResponse
 		err := json.Unmarshal(w.Body.Bytes(), &response)
@@ -73,7 +73,7 @@ func TestExerciseHandler_Create(t *testing.T) {
 
 		h.Create(c)
 
-		assert.Equal(t, http.StatusBadRequest, w.Code)
+		assert.Equal(t, http.StatusBadRequest, c.Writer.Status())
 
 		var response map[string]any
 		err := json.Unmarshal(w.Body.Bytes(), &response)
@@ -95,7 +95,7 @@ func TestExerciseHandler_Create(t *testing.T) {
 
 		h.Create(c)
 
-		assert.Equal(t, http.StatusBadRequest, w.Code)
+		assert.Equal(t, http.StatusBadRequest, c.Writer.Status())
 
 		var response map[string]any
 		err := json.Unmarshal(w.Body.Bytes(), &response)
@@ -121,7 +121,7 @@ func TestExerciseHandler_Create(t *testing.T) {
 
 		h.Create(c)
 
-		assert.Equal(t, http.StatusBadRequest, w.Code)
+		assert.Equal(t, http.StatusBadRequest, c.Writer.Status())
 
 		var response map[string]any
 		err := json.Unmarshal(w.Body.Bytes(), &response)
@@ -147,7 +147,7 @@ func TestExerciseHandler_Create(t *testing.T) {
 
 		h.Create(c)
 
-		assert.Equal(t, http.StatusInternalServerError, w.Code)
+		assert.Equal(t, http.StatusInternalServerError, c.Writer.Status())
 
 		var response map[string]any
 		err := json.Unmarshal(w.Body.Bytes(), &response)
@@ -182,7 +182,7 @@ func TestExerciseHandler_GetById(t *testing.T) {
 
 		h.GetById(c)
 
-		assert.Equal(t, http.StatusOK, w.Code)
+		assert.Equal(t, http.StatusOK, c.Writer.Status())
 
 		var response domain.ExerciseResponse
 		err := json.Unmarshal(w.Body.Bytes(), &response)
@@ -204,7 +204,7 @@ func TestExerciseHandler_GetById(t *testing.T) {
 
 		h.GetById(c)
 
-		assert.Equal(t, http.StatusBadRequest, w.Code)
+		assert.Equal(t, http.StatusBadRequest, c.Writer.Status())
 
 		var response map[string]any
 		err := json.Unmarshal(w.Body.Bytes(), &response)
@@ -232,7 +232,7 @@ func TestExerciseHandler_GetById(t *testing.T) {
 
 		h.GetById(c)
 
-		assert.Equal(t, http.StatusNotFound, w.Code)
+		assert.Equal(t, http.StatusNotFound, c.Writer.Status())
 
 		var response map[string]any
 		err := json.Unmarshal(w.Body.Bytes(), &response)
@@ -257,7 +257,7 @@ func TestExerciseHandler_GetById(t *testing.T) {
 
 		h.GetById(c)
 
-		assert.Equal(t, http.StatusInternalServerError, w.Code)
+		assert.Equal(t, http.StatusInternalServerError, c.Writer.Status())
 
 		var response map[string]any
 		err := json.Unmarshal(w.Body.Bytes(), &response)
@@ -288,7 +288,7 @@ func TestExerciseHandler_List(t *testing.T) {
 
 		h.List(c)
 
-		assert.Equal(t, http.StatusOK, w.Code)
+		assert.Equal(t, http.StatusOK, c.Writer.Status())
 
 		var response []domain.ExerciseResponse
 		err := json.Unmarshal(w.Body.Bytes(), &response)
@@ -314,7 +314,7 @@ func TestExerciseHandler_List(t *testing.T) {
 
 		h.List(c)
 
-		assert.Equal(t, http.StatusOK, w.Code)
+		assert.Equal(t, http.StatusOK, c.Writer.Status())
 
 		var response []domain.ExerciseResponse
 		err := json.Unmarshal(w.Body.Bytes(), &response)
@@ -341,7 +341,7 @@ func TestExerciseHandler_List(t *testing.T) {
 
 		h.List(c)
 
-		assert.Equal(t, http.StatusOK, w.Code)
+		assert.Equal(t, http.StatusOK, c.Writer.Status())
 	})
 
 	t.Run("Returns 400 for invalid limit parameter", func(t *testing.T) {
@@ -356,7 +356,7 @@ func TestExerciseHandler_List(t *testing.T) {
 
 		h.List(c)
 
-		assert.Equal(t, http.StatusBadRequest, w.Code)
+		assert.Equal(t, http.StatusBadRequest, c.Writer.Status())
 
 		var response map[string]any
 		err := json.Unmarshal(w.Body.Bytes(), &response)
@@ -376,7 +376,7 @@ func TestExerciseHandler_List(t *testing.T) {
 
 		h.List(c)
 
-		assert.Equal(t, http.StatusBadRequest, w.Code)
+		assert.Equal(t, http.StatusBadRequest, c.Writer.Status())
 
 		var response map[string]any
 		err := json.Unmarshal(w.Body.Bytes(), &response)
@@ -400,7 +400,7 @@ func TestExerciseHandler_List(t *testing.T) {
 
 		h.List(c)
 
-		assert.Equal(t, http.StatusInternalServerError, w.Code)
+		assert.Equal(t, http.StatusInternalServerError, c.Writer.Status())
 
 		var response map[string]any
 		err := json.Unmarshal(w.Body.Bytes(), &response)
@@ -439,7 +439,7 @@ func TestExerciseHandler_Update(t *testing.T) {
 
 		h.Update(c)
 
-		assert.Equal(t, http.StatusOK, w.Code)
+		assert.Equal(t, http.StatusOK, c.Writer.Status())
 
 		var response domain.ExerciseUpdateResponse
 		err := json.Unmarshal(w.Body.Bytes(), &response)
@@ -463,7 +463,7 @@ func TestExerciseHandler_Update(t *testing.T) {
 
 		h.Update(c)
 
-		assert.Equal(t, http.StatusBadRequest, w.Code)
+		assert.Equal(t, http.StatusBadRequest, c.Writer.Status())
 
 		var response map[string]any
 		err := json.Unmarshal(w.Body.Bytes(), &response)
@@ -486,7 +486,7 @@ func TestExerciseHandler_Update(t *testing.T) {
 
 		h.Update(c)
 
-		assert.Equal(t, http.StatusBadRequest, w.Code)
+		assert.Equal(t, http.StatusBadRequest, c.Writer.Status())
 
 		var response map[string]any
 		err := json.Unmarshal(w.Body.Bytes(), &response)
@@ -513,7 +513,7 @@ func TestExerciseHandler_Update(t *testing.T) {
 
 		h.Update(c)
 
-		assert.Equal(t, http.StatusBadRequest, w.Code)
+		assert.Equal(t, http.StatusBadRequest, c.Writer.Status())
 
 		var response map[string]any
 		err := json.Unmarshal(w.Body.Bytes(), &response)
@@ -540,7 +540,7 @@ func TestExerciseHandler_Update(t *testing.T) {
 
 		h.Update(c)
 
-		assert.Equal(t, http.StatusNotFound, w.Code)
+		assert.Equal(t, http.StatusNotFound, c.Writer.Status())
 
 		var response map[string]any
 		err := json.Unmarshal(w.Body.Bytes(), &response)
@@ -567,7 +567,7 @@ func TestExerciseHandler_Update(t *testing.T) {
 
 		h.Update(c)
 
-		assert.Equal(t, http.StatusInternalServerError, w.Code)
+		assert.Equal(t, http.StatusInternalServerError, c.Writer.Status())
 
 		var response map[string]any
 		err := json.Unmarshal(w.Body.Bytes(), &response)
@@ -605,7 +605,7 @@ func TestExerciseHandler_Update(t *testing.T) {
 
 		h.Update(c)
 
-		assert.Equal(t, http.StatusOK, w.Code)
+		assert.Equal(t, http.StatusOK, c.Writer.Status())
 
 		var response domain.ExerciseUpdateResponse
 		err := json.Unmarshal(w.Body.Bytes(), &response)
@@ -635,7 +635,7 @@ func TestExerciseHandler_Delete(t *testing.T) {
 
 		h.Delete(c)
 
-		assert.Equal(t, http.StatusNoContent, w.Code)
+		assert.Equal(t, http.StatusNoContent, c.Writer.Status())
 		assert.Empty(t, w.Body.String())
 	})
 
@@ -652,7 +652,7 @@ func TestExerciseHandler_Delete(t *testing.T) {
 
 		h.Delete(c)
 
-		assert.Equal(t, http.StatusBadRequest, w.Code)
+		assert.Equal(t, http.StatusBadRequest, c.Writer.Status())
 
 		var response map[string]any
 		err := json.Unmarshal(w.Body.Bytes(), &response)
@@ -677,7 +677,7 @@ func TestExerciseHandler_Delete(t *testing.T) {
 
 		h.Delete(c)
 
-		assert.Equal(t, http.StatusNotFound, w.Code)
+		assert.Equal(t, http.StatusNotFound, c.Writer.Status())
 
 		var response map[string]any
 		err := json.Unmarshal(w.Body.Bytes(), &response)
@@ -702,7 +702,7 @@ func TestExerciseHandler_Delete(t *testing.T) {
 
 		h.Delete(c)
 
-		assert.Equal(t, http.StatusInternalServerError, w.Code)
+		assert.Equal(t, http.StatusInternalServerError, c.Writer.Status())
 
 		var response map[string]any
 		err := json.Unmarshal(w.Body.Bytes(), &response)

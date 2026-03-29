@@ -43,6 +43,11 @@ func (s *exerciseService) Create(ctx context.Context, exerciseCreate *domain.Exe
 		Description: exerciseCreate.Description,
 		IsPublic:    exerciseCreate.IsPublic,
 	}
+	actorUserId, ok := domain.UserIDFromContext(ctx)
+	if !ok {
+		return nil, &domain.UnauthorizedError{Message: "Missing authenticated user context"}
+	}
+	exercise.UserId = &actorUserId
 	if err := s.repo.Create(ctx, &exercise); err != nil {
 		s.logger.Error().
 			Err(err).
@@ -129,6 +134,11 @@ func (s *exerciseService) List(ctx context.Context, limit *uint, offset *uint) (
 // Validates and trims the title if provided.
 // Returns error if title is empty or update fails.
 func (s *exerciseService) Update(ctx context.Context, id uint64, exerciseUpdate *domain.ExerciseUpdate) (*domain.ExerciseUpdateResponse, error) {
+	actorUserId, ok := domain.UserIDFromContext(ctx)
+	if !ok {
+		return nil, &domain.UnauthorizedError{Message: "Missing authenticated user context"}
+	}
+
 	if exerciseUpdate.Title != nil {
 		*exerciseUpdate.Title = strings.TrimSpace(*exerciseUpdate.Title)
 		if *exerciseUpdate.Title == "" {
@@ -143,13 +153,20 @@ func (s *exerciseService) Update(ctx context.Context, id uint64, exerciseUpdate 
 		IsPublic:    exerciseUpdate.IsPublic,
 	}
 
-	exercise, err := s.repo.Update(ctx, id, patch)
+	exercise, err := s.repo.Update(ctx, id, actorUserId, patch)
 	if err != nil {
 		if errors.Is(err, repository.ErrNotFound) {
 			s.logger.Info().
 				Uint64("id", id).
 				Msg("exercise not found for update")
 			return nil, &domain.NotFoundError{EntityType: domain.EntityTypeExercise, Id: id}
+		}
+		if errors.Is(err, repository.ErrForbidden) {
+			s.logger.Warn().
+				Uint64("id", id).
+				Uint64("actor_user_id", actorUserId).
+				Msg("forbidden exercise update attempt")
+			return nil, &domain.ForbiddenError{Message: "You do not own this exercise"}
 		}
 		s.logger.Error().
 			Err(err).
@@ -174,13 +191,25 @@ func (s *exerciseService) Update(ctx context.Context, id uint64, exerciseUpdate 
 // Delete performs a soft delete on an exercise.
 // Returns error if exercise not found or deletion fails.
 func (s *exerciseService) Delete(ctx context.Context, id uint64) error {
-	err := s.repo.Delete(ctx, id)
+	actorUserId, ok := domain.UserIDFromContext(ctx)
+	if !ok {
+		return &domain.UnauthorizedError{Message: "Missing authenticated user context"}
+	}
+
+	err := s.repo.Delete(ctx, id, actorUserId)
 	if err != nil {
 		if errors.Is(err, repository.ErrNotFound) {
 			s.logger.Info().
 				Uint64("id", id).
 				Msg("exercise not found for deletion")
 			return &domain.NotFoundError{EntityType: domain.EntityTypeExercise, Id: id}
+		}
+		if errors.Is(err, repository.ErrForbidden) {
+			s.logger.Warn().
+				Uint64("id", id).
+				Uint64("actor_user_id", actorUserId).
+				Msg("forbidden exercise delete attempt")
+			return &domain.ForbiddenError{Message: "You do not own this exercise"}
 		}
 		s.logger.Error().
 			Err(err).

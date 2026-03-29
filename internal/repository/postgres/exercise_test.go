@@ -243,15 +243,20 @@ func TestExerciseRepository_List(t *testing.T) {
 func TestExerciseRepository_Update(t *testing.T) {
 	ctx := context.Background()
 	r := postgres.NewExerciseRepository(testDbPool)
+	u := postgres.NewUserRepository(testDbPool)
 	t.Run("Updates exercise fields successfully", func(t *testing.T) {
 		CleanTables(t)
+		user := domain.User{}
+		err := u.Create(ctx, &user)
+		require.NoError(t, err, "Need user before updating owned exercise")
+
 		ex := domain.Exercise{
-			UserId:      nil,
+			UserId:      &user.Id,
 			Title:       "Test exercise",
 			Description: nil,
 			IsPublic:    false,
 		}
-		err := r.Create(ctx, &ex)
+		err = r.Create(ctx, &ex)
 		require.NoError(t, err, "Need exercise before updating")
 		require.NotNil(t, ex.Id, "Need exercise id for update")
 
@@ -260,7 +265,7 @@ func TestExerciseRepository_Update(t *testing.T) {
 			Description: helpers.StrPtr("New description"),
 			IsPublic:    helpers.BoolPtr(true),
 		}
-		updatedExercise, err := r.Update(ctx, ex.Id, &exPatch)
+		updatedExercise, err := r.Update(ctx, ex.Id, user.Id, &exPatch)
 		require.NoError(t, err, "Update operation should work")
 		require.NotNil(t, updatedExercise, "Updated exercise should not be nil")
 		assert.Equal(t, exPatch.Description, updatedExercise.Description)
@@ -272,7 +277,7 @@ func TestExerciseRepository_Update(t *testing.T) {
 	t.Run("Returns error when exercise not found", func(t *testing.T) {
 		CleanTables(t)
 		exUpdate := domain.ExercisePatch{}
-		updatedExercise, err := r.Update(ctx, 99999, &exUpdate)
+		updatedExercise, err := r.Update(ctx, 99999, 1, &exUpdate)
 		assert.Error(t, err, "Should return error for non-existent exercise")
 		assert.Nil(t, updatedExercise, "UpdatedExercise should be nil for non-existent exercise id")
 	})
@@ -281,19 +286,24 @@ func TestExerciseRepository_Update(t *testing.T) {
 func TestExerciseRepository_Delete(t *testing.T) {
 	ctx := context.Background()
 	r := postgres.NewExerciseRepository(testDbPool)
+	u := postgres.NewUserRepository(testDbPool)
 	t.Run("Deletes exercise successfully", func(t *testing.T) {
 		CleanTables(t)
+		user := domain.User{}
+		err := u.Create(ctx, &user)
+		require.NoError(t, err, "Need user before deleting owned exercise")
+
 		ex := domain.Exercise{
-			UserId:      nil,
+			UserId:      &user.Id,
 			Title:       "Test exercise",
 			Description: nil,
 			IsPublic:    false,
 		}
-		err := r.Create(ctx, &ex)
+		err = r.Create(ctx, &ex)
 		require.NoError(t, err, "Failed creating exercise to delete")
 		require.NotNil(t, ex.Id, "Created exercise should have an Id")
 
-		err = r.Delete(ctx, ex.Id)
+		err = r.Delete(ctx, ex.Id, user.Id)
 		require.NoError(t, err, "Deleting exercise should work")
 
 		// Using direct db query since GetById will filter on deleted_at = null
@@ -304,12 +314,12 @@ func TestExerciseRepository_Delete(t *testing.T) {
 	})
 	t.Run("Returns error when exercise not found", func(t *testing.T) {
 		CleanTables(t)
-		err := r.Delete(ctx, 99999)
+		err := r.Delete(ctx, 99999, 1)
 		assert.Error(t, err, "Delete shouldn't work on non-existent exercise")
 	})
 	t.Run("Returns error when id is invalid", func(t *testing.T) {
 		CleanTables(t)
-		err := r.Delete(ctx, 0)
+		err := r.Delete(ctx, 0, 1)
 		assert.Error(t, err, "Delete shouldn't work on invalid exerciseId")
 	})
 }

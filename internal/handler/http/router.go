@@ -73,13 +73,18 @@ func RegisterRoutes(router *gin.Engine, exerciseService *domain.ExerciseService,
 		{
 			// general
 			exercises.GET("", exerciseHandler.List)
-			exercises.POST("", exerciseHandler.Create)
 
 			// specific
 			exercises.GET("/:exerciseId", exerciseHandler.GetById)
-			exercises.PATCH("/:exerciseId", exerciseHandler.Update)
-			exercises.PUT("/:exerciseId", exerciseHandler.Update)
-			exercises.DELETE("/:exerciseId", exerciseHandler.Delete)
+
+			securedExercises := exercises.Group("/")
+			securedExercises.Use(middleware.AuthMiddleware())
+			{
+				securedExercises.POST("", exerciseHandler.Create)
+				securedExercises.PATCH("/:exerciseId", exerciseHandler.Update)
+				securedExercises.PUT("/:exerciseId", exerciseHandler.Update)
+				securedExercises.DELETE("/:exerciseId", exerciseHandler.Delete)
+			}
 		}
 
 		// users

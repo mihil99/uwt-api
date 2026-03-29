@@ -97,16 +97,16 @@ func (_c *MockExerciseRepository_Create_Call) RunAndReturn(run func(ctx context.
 }
 
 // Delete provides a mock function for the type MockExerciseRepository
-func (_mock *MockExerciseRepository) Delete(ctx context.Context, id uint64) error {
-	ret := _mock.Called(ctx, id)
+func (_mock *MockExerciseRepository) Delete(ctx context.Context, id uint64, ownerId uint64) error {
+	ret := _mock.Called(ctx, id, ownerId)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Delete")
 	}
 
 	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uint64) error); ok {
-		r0 = returnFunc(ctx, id)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uint64, uint64) error); ok {
+		r0 = returnFunc(ctx, id, ownerId)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -121,11 +121,12 @@ type MockExerciseRepository_Delete_Call struct {
 // Delete is a helper method to define mock.On call
 //   - ctx context.Context
 //   - id uint64
-func (_e *MockExerciseRepository_Expecter) Delete(ctx interface{}, id interface{}) *MockExerciseRepository_Delete_Call {
-	return &MockExerciseRepository_Delete_Call{Call: _e.mock.On("Delete", ctx, id)}
+//   - ownerId uint64
+func (_e *MockExerciseRepository_Expecter) Delete(ctx interface{}, id interface{}, ownerId interface{}) *MockExerciseRepository_Delete_Call {
+	return &MockExerciseRepository_Delete_Call{Call: _e.mock.On("Delete", ctx, id, ownerId)}
 }
 
-func (_c *MockExerciseRepository_Delete_Call) Run(run func(ctx context.Context, id uint64)) *MockExerciseRepository_Delete_Call {
+func (_c *MockExerciseRepository_Delete_Call) Run(run func(ctx context.Context, id uint64, ownerId uint64)) *MockExerciseRepository_Delete_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -135,9 +136,14 @@ func (_c *MockExerciseRepository_Delete_Call) Run(run func(ctx context.Context, 
 		if args[1] != nil {
 			arg1 = args[1].(uint64)
 		}
+		var arg2 uint64
+		if args[2] != nil {
+			arg2 = args[2].(uint64)
+		}
 		run(
 			arg0,
 			arg1,
+			arg2,
 		)
 	})
 	return _c
@@ -148,7 +154,7 @@ func (_c *MockExerciseRepository_Delete_Call) Return(err error) *MockExerciseRep
 	return _c
 }
 
-func (_c *MockExerciseRepository_Delete_Call) RunAndReturn(run func(ctx context.Context, id uint64) error) *MockExerciseRepository_Delete_Call {
+func (_c *MockExerciseRepository_Delete_Call) RunAndReturn(run func(ctx context.Context, id uint64, ownerId uint64) error) *MockExerciseRepository_Delete_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -296,8 +302,8 @@ func (_c *MockExerciseRepository_List_Call) RunAndReturn(run func(ctx context.Co
 }
 
 // Update provides a mock function for the type MockExerciseRepository
-func (_mock *MockExerciseRepository) Update(ctx context.Context, id uint64, patch *domain.ExercisePatch) (*domain.Exercise, error) {
-	ret := _mock.Called(ctx, id, patch)
+func (_mock *MockExerciseRepository) Update(ctx context.Context, id uint64, ownerId uint64, patch *domain.ExercisePatch) (*domain.Exercise, error) {
+	ret := _mock.Called(ctx, id, ownerId, patch)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Update")
@@ -305,18 +311,18 @@ func (_mock *MockExerciseRepository) Update(ctx context.Context, id uint64, patc
 
 	var r0 *domain.Exercise
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uint64, *domain.ExercisePatch) (*domain.Exercise, error)); ok {
-		return returnFunc(ctx, id, patch)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uint64, uint64, *domain.ExercisePatch) (*domain.Exercise, error)); ok {
+		return returnFunc(ctx, id, ownerId, patch)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uint64, *domain.ExercisePatch) *domain.Exercise); ok {
-		r0 = returnFunc(ctx, id, patch)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uint64, uint64, *domain.ExercisePatch) *domain.Exercise); ok {
+		r0 = returnFunc(ctx, id, ownerId, patch)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*domain.Exercise)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, uint64, *domain.ExercisePatch) error); ok {
-		r1 = returnFunc(ctx, id, patch)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, uint64, uint64, *domain.ExercisePatch) error); ok {
+		r1 = returnFunc(ctx, id, ownerId, patch)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -331,12 +337,13 @@ type MockExerciseRepository_Update_Call struct {
 // Update is a helper method to define mock.On call
 //   - ctx context.Context
 //   - id uint64
+//   - ownerId uint64
 //   - patch *domain.ExercisePatch
-func (_e *MockExerciseRepository_Expecter) Update(ctx interface{}, id interface{}, patch interface{}) *MockExerciseRepository_Update_Call {
-	return &MockExerciseRepository_Update_Call{Call: _e.mock.On("Update", ctx, id, patch)}
+func (_e *MockExerciseRepository_Expecter) Update(ctx interface{}, id interface{}, ownerId interface{}, patch interface{}) *MockExerciseRepository_Update_Call {
+	return &MockExerciseRepository_Update_Call{Call: _e.mock.On("Update", ctx, id, ownerId, patch)}
 }
 
-func (_c *MockExerciseRepository_Update_Call) Run(run func(ctx context.Context, id uint64, patch *domain.ExercisePatch)) *MockExerciseRepository_Update_Call {
+func (_c *MockExerciseRepository_Update_Call) Run(run func(ctx context.Context, id uint64, ownerId uint64, patch *domain.ExercisePatch)) *MockExerciseRepository_Update_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -346,14 +353,19 @@ func (_c *MockExerciseRepository_Update_Call) Run(run func(ctx context.Context, 
 		if args[1] != nil {
 			arg1 = args[1].(uint64)
 		}
-		var arg2 *domain.ExercisePatch
+		var arg2 uint64
 		if args[2] != nil {
-			arg2 = args[2].(*domain.ExercisePatch)
+			arg2 = args[2].(uint64)
+		}
+		var arg3 *domain.ExercisePatch
+		if args[3] != nil {
+			arg3 = args[3].(*domain.ExercisePatch)
 		}
 		run(
 			arg0,
 			arg1,
 			arg2,
+			arg3,
 		)
 	})
 	return _c
@@ -364,7 +376,7 @@ func (_c *MockExerciseRepository_Update_Call) Return(exercise *domain.Exercise, 
 	return _c
 }
 
-func (_c *MockExerciseRepository_Update_Call) RunAndReturn(run func(ctx context.Context, id uint64, patch *domain.ExercisePatch) (*domain.Exercise, error)) *MockExerciseRepository_Update_Call {
+func (_c *MockExerciseRepository_Update_Call) RunAndReturn(run func(ctx context.Context, id uint64, ownerId uint64, patch *domain.ExercisePatch) (*domain.Exercise, error)) *MockExerciseRepository_Update_Call {
 	_c.Call.Return(run)
 	return _c
 }

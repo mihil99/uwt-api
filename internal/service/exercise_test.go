@@ -17,7 +17,7 @@ import (
 )
 
 func TestExerciseService_Create(t *testing.T) {
-	ctx := context.Background()
+	ctx := domain.ContextWithUserID(context.Background(), 42)
 	logger := logging.NewDiscard()
 
 	t.Run("Creates exercise successfully", func(t *testing.T) {
@@ -186,7 +186,7 @@ func TestExerciseService_Create(t *testing.T) {
 }
 
 func TestExerciseService_GetById(t *testing.T) {
-	ctx := context.Background()
+	ctx := domain.ContextWithUserID(context.Background(), 42)
 	logger := logging.NewDiscard()
 
 	t.Run("Returns exercise successfully", func(t *testing.T) {
@@ -297,7 +297,7 @@ func TestExerciseService_GetById(t *testing.T) {
 }
 
 func TestExerciseService_List(t *testing.T) {
-	ctx := context.Background()
+	ctx := domain.ContextWithUserID(context.Background(), 42)
 	logger := logging.NewDiscard()
 
 	t.Run("Returns list of exercises successfully", func(t *testing.T) {
@@ -412,7 +412,7 @@ func TestExerciseService_List(t *testing.T) {
 }
 
 func TestExerciseService_Update(t *testing.T) {
-	ctx := context.Background()
+	ctx := domain.ContextWithUserID(context.Background(), 42)
 	logger := logging.NewDiscard()
 
 	t.Run("Updates exercise successfully", func(t *testing.T) {
@@ -429,7 +429,7 @@ func TestExerciseService_Update(t *testing.T) {
 		}
 
 		mockRepo.EXPECT().
-			Update(mock.Anything, uint64(1), mock.MatchedBy(func(patch *domain.ExercisePatch) bool {
+			Update(mock.Anything, uint64(1), uint64(42), mock.MatchedBy(func(patch *domain.ExercisePatch) bool {
 				return patch.Title != nil && *patch.Title == "Updated Title"
 			})).
 			Return(updatedExercise, nil)
@@ -455,7 +455,7 @@ func TestExerciseService_Update(t *testing.T) {
 		}
 
 		mockRepo.EXPECT().
-			Update(mock.Anything, uint64(1), mock.MatchedBy(func(patch *domain.ExercisePatch) bool {
+			Update(mock.Anything, uint64(1), uint64(42), mock.MatchedBy(func(patch *domain.ExercisePatch) bool {
 				return patch.Title != nil && *patch.Title == "Trimmed"
 			})).
 			Return(updatedExercise, nil)
@@ -497,7 +497,7 @@ func TestExerciseService_Update(t *testing.T) {
 		}
 
 		mockRepo.EXPECT().
-			Update(mock.Anything, uint64(1), mock.MatchedBy(func(patch *domain.ExercisePatch) bool {
+			Update(mock.Anything, uint64(1), uint64(42), mock.MatchedBy(func(patch *domain.ExercisePatch) bool {
 				return patch.Title == nil &&
 					patch.Description != nil &&
 					*patch.Description == "New Description" &&
@@ -519,7 +519,7 @@ func TestExerciseService_Update(t *testing.T) {
 		svc := service.NewExerciseService(mockRepo, logger)
 
 		mockRepo.EXPECT().
-			Update(mock.Anything, uint64(999), mock.Anything).
+			Update(mock.Anything, uint64(999), uint64(42), mock.Anything).
 			Return(nil, repository.ErrNotFound)
 
 		req := &domain.ExerciseUpdate{Title: helpers.StrPtr("Test")}
@@ -539,7 +539,7 @@ func TestExerciseService_Update(t *testing.T) {
 		svc := service.NewExerciseService(mockRepo, logger)
 
 		mockRepo.EXPECT().
-			Update(mock.Anything, uint64(1), mock.Anything).
+			Update(mock.Anything, uint64(1), uint64(42), mock.Anything).
 			Return(nil, repository.ErrDatabase)
 
 		req := &domain.ExerciseUpdate{Title: helpers.StrPtr("Test")}
@@ -558,7 +558,7 @@ func TestExerciseService_Update(t *testing.T) {
 		svc := service.NewExerciseService(mockRepo, logger)
 
 		mockRepo.EXPECT().
-			Update(mock.Anything, uint64(1), mock.Anything).
+			Update(mock.Anything, uint64(1), uint64(42), mock.Anything).
 			Return(nil, errors.New("unknown error"))
 
 		req := &domain.ExerciseUpdate{Title: helpers.StrPtr("Test")}
@@ -573,7 +573,7 @@ func TestExerciseService_Update(t *testing.T) {
 }
 
 func TestExerciseService_Delete(t *testing.T) {
-	ctx := context.Background()
+	ctx := domain.ContextWithUserID(context.Background(), 42)
 	logger := logging.NewDiscard()
 
 	t.Run("Deletes exercise successfully", func(t *testing.T) {
@@ -581,7 +581,7 @@ func TestExerciseService_Delete(t *testing.T) {
 		svc := service.NewExerciseService(mockRepo, logger)
 
 		mockRepo.EXPECT().
-			Delete(mock.Anything, uint64(1)).
+			Delete(mock.Anything, uint64(1), uint64(42)).
 			Return(nil)
 
 		err := svc.Delete(ctx, 1)
@@ -594,7 +594,7 @@ func TestExerciseService_Delete(t *testing.T) {
 		svc := service.NewExerciseService(mockRepo, logger)
 
 		mockRepo.EXPECT().
-			Delete(mock.Anything, uint64(999)).
+			Delete(mock.Anything, uint64(999), uint64(42)).
 			Return(repository.ErrNotFound)
 
 		err := svc.Delete(ctx, 999)
@@ -612,7 +612,7 @@ func TestExerciseService_Delete(t *testing.T) {
 		svc := service.NewExerciseService(mockRepo, logger)
 
 		mockRepo.EXPECT().
-			Delete(mock.Anything, uint64(1)).
+			Delete(mock.Anything, uint64(1), uint64(42)).
 			Return(repository.ErrDatabase)
 
 		err := svc.Delete(ctx, 1)
@@ -629,7 +629,7 @@ func TestExerciseService_Delete(t *testing.T) {
 		svc := service.NewExerciseService(mockRepo, logger)
 
 		mockRepo.EXPECT().
-			Delete(mock.Anything, uint64(1)).
+			Delete(mock.Anything, uint64(1), uint64(42)).
 			Return(errors.New("unknown error"))
 
 		err := svc.Delete(ctx, 1)

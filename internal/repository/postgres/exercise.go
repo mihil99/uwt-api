@@ -144,7 +144,7 @@ func (r *exerciseRepository) List(ctx context.Context, limit *uint, offset *uint
 // Only non-nil fields in the patch are updated.
 // Only updates exercises that are not soft-deleted (deleted_at IS NULL).
 // Returns the updated exercise with all fields.
-func (r *exerciseRepository) Update(ctx context.Context, id uint64, patch *domain.ExercisePatch) (*domain.Exercise, error) {
+func (r *exerciseRepository) Update(ctx context.Context, id uint64, ownerId uint64, patch *domain.ExercisePatch) (*domain.Exercise, error) {
 	queryStr := `
 		UPDATE exercises
 		SET
@@ -152,6 +152,7 @@ func (r *exerciseRepository) Update(ctx context.Context, id uint64, patch *domai
 			description = COALESCE(@description, description),
 			is_public = COALESCE(@is_public, is_public)
 		WHERE id=@id
+			AND user_id=@owner_id
 			AND deleted_at IS NULL
 		RETURNING id, user_id, title, description, is_public, created_at, updated_at, deleted_at
 	`
@@ -161,6 +162,7 @@ func (r *exerciseRepository) Update(ctx context.Context, id uint64, patch *domai
 		"description": patch.Description,
 		"is_public":   patch.IsPublic,
 		"id":          id,
+		"owner_id":    ownerId,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", repository.ErrDatabase, err)
@@ -172,29 +174,51 @@ func (r *exerciseRepository) Update(ctx context.Context, id uint64, patch *domai
 	}
 
 	if len(exercises) == 0 {
-		return nil, repository.ErrNotFound
+		return nil, r.resolveOwnershipError(ctx, id, ownerId)
 	}
 	return &exercises[0], nil
 }
 
 // Delete performs a soft delete on an exercise by setting deleted_at timestamp.
 // Returns error if exercise not found (no rows affected).
-func (r *exerciseRepository) Delete(ctx context.Context, id uint64) error {
+func (r *exerciseRepository) Delete(ctx context.Context, id uint64, ownerId uint64) error {
 	queryStr := `
 		UPDATE exercises
 		SET deleted_at = NOW()
 		WHERE id=@id
+			AND user_id=@owner_id
+			AND deleted_at IS NULL
 	`
 	cmdTag, err := r.querier().Exec(ctx, queryStr, pgx.NamedArgs{
-		"id": id,
+		"id":       id,
+		"owner_id": ownerId,
 	})
 	if err != nil {
 		return fmt.Errorf("%w: %v", repository.ErrDatabase, err)
 	}
 	if cmdTag.RowsAffected() == 0 {
-		return repository.ErrNotFound
+		return r.resolveOwnershipError(ctx, id, ownerId)
 	}
 	return nil
+}
+
+func (r *exerciseRepository) resolveOwnershipError(ctx context.Context, id uint64, ownerId uint64) error {
+	var dbOwnerId uint64
+	err := r.querier().QueryRow(
+		ctx,
+		`SELECT user_id FROM exercises WHERE id=@id AND deleted_at IS NULL`,
+		pgx.NamedArgs{"id": id},
+	).Scan(&dbOwnerId)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return repository.ErrNotFound
+	}
+	if err != nil {
+		return fmt.Errorf("%w: %v", repository.ErrDatabase, err)
+	}
+	if dbOwnerId != ownerId {
+		return repository.ErrForbidden
+	}
+	return repository.ErrNotFound
 }
 
 // Returns exerciseRepository with transaction support

@@ -38,6 +38,15 @@ func (e *UnauthorizedError) Error() string {
 	return fmt.Sprintf("Unauthorized: %s", e.Message)
 }
 
+// ForbiddenError represents an authenticated request that lacks permissions.
+type ForbiddenError struct {
+	Message string
+}
+
+func (e *ForbiddenError) Error() string {
+	return fmt.Sprintf("Forbidden: %s", e.Message)
+}
+
 type InternalServerError struct {
 	Message string
 }

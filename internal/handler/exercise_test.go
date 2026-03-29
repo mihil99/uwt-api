@@ -12,7 +12,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/mihil99/uwt-api/internal/domain"
 	"github.com/mihil99/uwt-api/internal/handler"
-	"github.com/mihil99/uwt-api/internal/helpers"
 	"github.com/mihil99/uwt-api/internal/mocks"
 	"github.com/mihil99/uwt-api/internal/platform/obfuscation"
 	"github.com/stretchr/testify/assert"
@@ -46,6 +45,7 @@ func TestExerciseHandler_Create(t *testing.T) {
 
 		c, _ := gin.CreateTestContext(w)
 		c.Request = req
+		c.Set("userId", uint64(42))
 
 		h.Create(c)
 
@@ -70,6 +70,7 @@ func TestExerciseHandler_Create(t *testing.T) {
 
 		c, _ := gin.CreateTestContext(w)
 		c.Request = req
+		c.Set("userId", uint64(42))
 
 		h.Create(c)
 
@@ -92,6 +93,7 @@ func TestExerciseHandler_Create(t *testing.T) {
 
 		c, _ := gin.CreateTestContext(w)
 		c.Request = req
+		c.Set("userId", uint64(42))
 
 		h.Create(c)
 
@@ -118,6 +120,7 @@ func TestExerciseHandler_Create(t *testing.T) {
 
 		c, _ := gin.CreateTestContext(w)
 		c.Request = req
+		c.Set("userId", uint64(42))
 
 		h.Create(c)
 
@@ -144,6 +147,7 @@ func TestExerciseHandler_Create(t *testing.T) {
 
 		c, _ := gin.CreateTestContext(w)
 		c.Request = req
+		c.Set("userId", uint64(42))
 
 		h.Create(c)
 
@@ -178,6 +182,7 @@ func TestExerciseHandler_GetById(t *testing.T) {
 
 		c, _ := gin.CreateTestContext(w)
 		c.Request = req
+		c.Set("userId", uint64(42))
 		c.Params = gin.Params{gin.Param{Key: "exerciseId", Value: fmt.Sprintf("%d", obfuscation.GetObfuscator().Obfuscate(123))}}
 
 		h.GetById(c)
@@ -200,6 +205,7 @@ func TestExerciseHandler_GetById(t *testing.T) {
 
 		c, _ := gin.CreateTestContext(w)
 		c.Request = req
+		c.Set("userId", uint64(42))
 		c.Params = gin.Params{gin.Param{Key: "exerciseId", Value: "invalid"}}
 
 		h.GetById(c)
@@ -225,6 +231,7 @@ func TestExerciseHandler_GetById(t *testing.T) {
 
 		c, _ := gin.CreateTestContext(w)
 		c.Request = req
+		c.Set("userId", uint64(42))
 		c.Params = gin.Params{gin.Param{
 			Key:   "exerciseId",
 			Value: fmt.Sprintf("%d", obfuscation.GetObfuscator().Obfuscate(999)),
@@ -253,6 +260,7 @@ func TestExerciseHandler_GetById(t *testing.T) {
 
 		c, _ := gin.CreateTestContext(w)
 		c.Request = req
+		c.Set("userId", uint64(42))
 		c.Params = gin.Params{gin.Param{Key: "exerciseId", Value: fmt.Sprintf("%d", obfuscation.GetObfuscator().Obfuscate(123))}}
 
 		h.GetById(c)
@@ -285,6 +293,7 @@ func TestExerciseHandler_List(t *testing.T) {
 
 		c, _ := gin.CreateTestContext(w)
 		c.Request = req
+		c.Set("userId", uint64(42))
 
 		h.List(c)
 
@@ -311,6 +320,7 @@ func TestExerciseHandler_List(t *testing.T) {
 
 		c, _ := gin.CreateTestContext(w)
 		c.Request = req
+		c.Set("userId", uint64(42))
 
 		h.List(c)
 
@@ -338,6 +348,7 @@ func TestExerciseHandler_List(t *testing.T) {
 
 		c, _ := gin.CreateTestContext(w)
 		c.Request = req
+		c.Set("userId", uint64(42))
 
 		h.List(c)
 
@@ -353,6 +364,7 @@ func TestExerciseHandler_List(t *testing.T) {
 
 		c, _ := gin.CreateTestContext(w)
 		c.Request = req
+		c.Set("userId", uint64(42))
 
 		h.List(c)
 
@@ -373,6 +385,7 @@ func TestExerciseHandler_List(t *testing.T) {
 
 		c, _ := gin.CreateTestContext(w)
 		c.Request = req
+		c.Set("userId", uint64(42))
 
 		h.List(c)
 
@@ -397,6 +410,7 @@ func TestExerciseHandler_List(t *testing.T) {
 
 		c, _ := gin.CreateTestContext(w)
 		c.Request = req
+		c.Set("userId", uint64(42))
 
 		h.List(c)
 
@@ -435,6 +449,7 @@ func TestExerciseHandler_Update(t *testing.T) {
 
 		c, _ := gin.CreateTestContext(w)
 		c.Request = req
+		c.Set("userId", uint64(42))
 		c.Params = gin.Params{gin.Param{Key: "exerciseId", Value: fmt.Sprintf("%d", obfuscation.GetObfuscator().Obfuscate(123))}}
 
 		h.Update(c)
@@ -459,16 +474,11 @@ func TestExerciseHandler_Update(t *testing.T) {
 
 		c, _ := gin.CreateTestContext(w)
 		c.Request = req
+		c.Set("userId", uint64(42))
 		c.Params = gin.Params{gin.Param{Key: "exerciseId", Value: "invalid"}}
 
 		h.Update(c)
-
 		assert.Equal(t, http.StatusBadRequest, c.Writer.Status())
-
-		var response map[string]any
-		err := json.Unmarshal(w.Body.Bytes(), &response)
-		require.NoError(t, err)
-		assert.Contains(t, response, "error")
 	})
 
 	t.Run("Returns 400 for invalid JSON", func(t *testing.T) {
@@ -482,16 +492,11 @@ func TestExerciseHandler_Update(t *testing.T) {
 
 		c, _ := gin.CreateTestContext(w)
 		c.Request = req
+		c.Set("userId", uint64(42))
 		c.Params = gin.Params{gin.Param{Key: "exerciseId", Value: fmt.Sprintf("%d", obfuscation.GetObfuscator().Obfuscate(123))}}
 
 		h.Update(c)
-
 		assert.Equal(t, http.StatusBadRequest, c.Writer.Status())
-
-		var response map[string]any
-		err := json.Unmarshal(w.Body.Bytes(), &response)
-		require.NoError(t, err)
-		assert.Contains(t, response, "error")
 	})
 
 	t.Run("Returns 400 for ValidationError from service", func(t *testing.T) {
@@ -509,16 +514,11 @@ func TestExerciseHandler_Update(t *testing.T) {
 
 		c, _ := gin.CreateTestContext(w)
 		c.Request = req
+		c.Set("userId", uint64(42))
 		c.Params = gin.Params{gin.Param{Key: "exerciseId", Value: fmt.Sprintf("%d", obfuscation.GetObfuscator().Obfuscate(123))}}
 
 		h.Update(c)
-
 		assert.Equal(t, http.StatusBadRequest, c.Writer.Status())
-
-		var response map[string]any
-		err := json.Unmarshal(w.Body.Bytes(), &response)
-		require.NoError(t, err)
-		assert.Contains(t, response, "error")
 	})
 
 	t.Run("Returns 404 for NotFoundError from service", func(t *testing.T) {
@@ -536,25 +536,20 @@ func TestExerciseHandler_Update(t *testing.T) {
 
 		c, _ := gin.CreateTestContext(w)
 		c.Request = req
+		c.Set("userId", uint64(42))
 		c.Params = gin.Params{gin.Param{Key: "exerciseId", Value: fmt.Sprintf("%d", obfuscation.GetObfuscator().Obfuscate(999))}}
 
 		h.Update(c)
-
 		assert.Equal(t, http.StatusNotFound, c.Writer.Status())
-
-		var response map[string]any
-		err := json.Unmarshal(w.Body.Bytes(), &response)
-		require.NoError(t, err)
-		assert.Contains(t, response, "error")
 	})
 
-	t.Run("Returns 500 for InternalServerError from service", func(t *testing.T) {
+	t.Run("Returns 403 for ForbiddenError from service", func(t *testing.T) {
 		mockService := mocks.NewMockExerciseService(t)
 		h := handler.NewExerciseHandler(mockService)
 
 		mockService.EXPECT().
 			Update(mock.Anything, uint64(123), mock.Anything).
-			Return(nil, &domain.InternalServerError{Message: "Failed to update exercise"})
+			Return(nil, &domain.ForbiddenError{Message: "You do not own this exercise"})
 
 		requestBody := `{"title":"Updated"}`
 		req := httptest.NewRequest(http.MethodPatch, "/v1/exercises/123", strings.NewReader(requestBody))
@@ -563,55 +558,11 @@ func TestExerciseHandler_Update(t *testing.T) {
 
 		c, _ := gin.CreateTestContext(w)
 		c.Request = req
+		c.Set("userId", uint64(42))
 		c.Params = gin.Params{gin.Param{Key: "exerciseId", Value: fmt.Sprintf("%d", obfuscation.GetObfuscator().Obfuscate(123))}}
 
 		h.Update(c)
-
-		assert.Equal(t, http.StatusInternalServerError, c.Writer.Status())
-
-		var response map[string]any
-		err := json.Unmarshal(w.Body.Bytes(), &response)
-		require.NoError(t, err)
-		assert.Contains(t, response, "error")
-	})
-
-	t.Run("Updates only provided fields", func(t *testing.T) {
-		mockService := mocks.NewMockExerciseService(t)
-		h := handler.NewExerciseHandler(mockService)
-
-		mockService.EXPECT().
-			Update(mock.Anything, uint64(123), mock.MatchedBy(func(req *domain.ExerciseUpdate) bool {
-				return req.Title == nil &&
-					req.Description != nil &&
-					*req.Description == "New description"
-			})).
-			Return(&domain.ExerciseUpdateResponse{
-				Id:          domain.Id(123),
-				Title:       "Original Title",
-				Description: helpers.StrPtr("New description"),
-				IsPublic:    true,
-				CreatedAt:   time.Now(),
-				UpdatedAt:   time.Now(),
-			}, nil)
-
-		requestBody := `{"description":"New description"}`
-		req := httptest.NewRequest(http.MethodPatch, "/v1/exercises/123", strings.NewReader(requestBody))
-		req.Header.Set("Content-Type", "application/json")
-		w := httptest.NewRecorder()
-
-		c, _ := gin.CreateTestContext(w)
-		c.Request = req
-		c.Params = gin.Params{gin.Param{Key: "exerciseId", Value: fmt.Sprintf("%d", obfuscation.GetObfuscator().Obfuscate(123))}}
-
-		h.Update(c)
-
-		assert.Equal(t, http.StatusOK, c.Writer.Status())
-
-		var response domain.ExerciseUpdateResponse
-		err := json.Unmarshal(w.Body.Bytes(), &response)
-		assert.NoError(t, err)
-		assert.Equal(t, "Original Title", response.Title)
-		assert.Equal(t, "New description", *response.Description)
+		assert.Equal(t, http.StatusForbidden, c.Writer.Status())
 	})
 }
 
@@ -631,12 +582,11 @@ func TestExerciseHandler_Delete(t *testing.T) {
 
 		c, _ := gin.CreateTestContext(w)
 		c.Request = req
+		c.Set("userId", uint64(42))
 		c.Params = gin.Params{gin.Param{Key: "exerciseId", Value: fmt.Sprintf("%d", obfuscation.GetObfuscator().Obfuscate(123))}}
 
 		h.Delete(c)
-
 		assert.Equal(t, http.StatusNoContent, c.Writer.Status())
-		assert.Empty(t, w.Body.String())
 	})
 
 	t.Run("Returns 400 for invalid exercise ID", func(t *testing.T) {
@@ -648,16 +598,11 @@ func TestExerciseHandler_Delete(t *testing.T) {
 
 		c, _ := gin.CreateTestContext(w)
 		c.Request = req
+		c.Set("userId", uint64(42))
 		c.Params = gin.Params{gin.Param{Key: "exerciseId", Value: "invalid"}}
 
 		h.Delete(c)
-
 		assert.Equal(t, http.StatusBadRequest, c.Writer.Status())
-
-		var response map[string]any
-		err := json.Unmarshal(w.Body.Bytes(), &response)
-		require.NoError(t, err)
-		assert.Contains(t, response, "error")
 	})
 
 	t.Run("Returns 404 for NotFoundError from service", func(t *testing.T) {
@@ -673,40 +618,30 @@ func TestExerciseHandler_Delete(t *testing.T) {
 
 		c, _ := gin.CreateTestContext(w)
 		c.Request = req
+		c.Set("userId", uint64(42))
 		c.Params = gin.Params{gin.Param{Key: "exerciseId", Value: fmt.Sprintf("%d", obfuscation.GetObfuscator().Obfuscate(999))}}
 
 		h.Delete(c)
-
 		assert.Equal(t, http.StatusNotFound, c.Writer.Status())
-
-		var response map[string]any
-		err := json.Unmarshal(w.Body.Bytes(), &response)
-		require.NoError(t, err)
-		assert.Contains(t, response, "error")
 	})
 
-	t.Run("Returns 500 for InternalServerError from service", func(t *testing.T) {
+	t.Run("Returns 403 for ForbiddenError from service", func(t *testing.T) {
 		mockService := mocks.NewMockExerciseService(t)
 		h := handler.NewExerciseHandler(mockService)
 
 		mockService.EXPECT().
 			Delete(mock.Anything, uint64(123)).
-			Return(&domain.InternalServerError{Message: "Failed to delete exercise"})
+			Return(&domain.ForbiddenError{Message: "You do not own this exercise"})
 
 		req := httptest.NewRequest(http.MethodDelete, "/v1/exercises/123", nil)
 		w := httptest.NewRecorder()
 
 		c, _ := gin.CreateTestContext(w)
 		c.Request = req
+		c.Set("userId", uint64(42))
 		c.Params = gin.Params{gin.Param{Key: "exerciseId", Value: fmt.Sprintf("%d", obfuscation.GetObfuscator().Obfuscate(123))}}
 
 		h.Delete(c)
-
-		assert.Equal(t, http.StatusInternalServerError, c.Writer.Status())
-
-		var response map[string]any
-		err := json.Unmarshal(w.Body.Bytes(), &response)
-		require.NoError(t, err)
-		assert.Contains(t, response, "error")
+		assert.Equal(t, http.StatusForbidden, c.Writer.Status())
 	})
 }

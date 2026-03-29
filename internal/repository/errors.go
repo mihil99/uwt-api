@@ -12,4 +12,7 @@ var (
 
 	// ErrDatabase indicates a general database operation error.
 	ErrDatabase = errors.New("database operation failed")
+
+	// ErrForbidden indicates the record exists but is not owned by the caller.
+	ErrForbidden = errors.New("operation forbidden")
 )

@@ -31,6 +31,19 @@ func NewExerciseHandler(service domain.ExerciseService) ExerciseHandler {
 	}
 }
 
+func getContextUserId(c *gin.Context) (uint64, error) {
+	userId, exists := c.Get("userId")
+	if !exists {
+		return 0, &domain.UnauthorizedError{Message: "Missing authenticated user context"}
+	}
+
+	typedUserId, ok := userId.(uint64)
+	if !ok {
+		return 0, &domain.UnauthorizedError{Message: "Invalid authenticated user context"}
+	}
+	return typedUserId, nil
+}
+
 // Create handles exercise creation requests.
 // Expects ExerciseCreate JSON in request body.
 // Returns 201 Created with ExerciseCreateResponse on success.
@@ -42,13 +55,28 @@ func (h *exerciseHandler) Create(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
+
+	userId, err := getContextUserId(c)
+	if err == nil {
+		ctx := domain.ContextWithUserID(c.Request.Context(), userId)
+		c.Request = c.Request.WithContext(ctx)
+	} else {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
+		return
+	}
+
 	response, err := h.service.Create(c.Request.Context(), &req)
 	if err != nil {
 		var validationErr *domain.ValidationError
+		var unauthorizedErr *domain.UnauthorizedError
 		var internalErr *domain.InternalServerError
 
 		if errors.As(err, &validationErr) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		if errors.As(err, &unauthorizedErr) {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
 			return
 		}
 		if errors.As(err, &internalErr) {
@@ -155,10 +183,20 @@ func (h *exerciseHandler) Update(c *gin.Context) {
 		return
 	}
 
+	userId, err := getContextUserId(c)
+	if err != nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
+		return
+	}
+	ctx := domain.ContextWithUserID(c.Request.Context(), userId)
+	c.Request = c.Request.WithContext(ctx)
+
 	response, err := h.service.Update(c.Request.Context(), uint64(uri.Id), &req)
 	if err != nil {
 		var notFoundErr *domain.NotFoundError
 		var validationErr *domain.ValidationError
+		var forbiddenErr *domain.ForbiddenError
+		var unauthorizedErr *domain.UnauthorizedError
 		var internalErr *domain.InternalServerError
 
 		if errors.As(err, &notFoundErr) {
@@ -167,6 +205,14 @@ func (h *exerciseHandler) Update(c *gin.Context) {
 		}
 		if errors.As(err, &validationErr) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		if errors.As(err, &forbiddenErr) {
+			c.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
+			return
+		}
+		if errors.As(err, &unauthorizedErr) {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
 			return
 		}
 		if errors.As(err, &internalErr) {
@@ -191,12 +237,30 @@ func (h *exerciseHandler) Delete(c *gin.Context) {
 		return
 	}
 
+	userId, err := getContextUserId(c)
+	if err != nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
+		return
+	}
+	ctx := domain.ContextWithUserID(c.Request.Context(), userId)
+	c.Request = c.Request.WithContext(ctx)
+
 	if err := h.service.Delete(c.Request.Context(), uint64(uri.Id)); err != nil {
 		var notFoundErr *domain.NotFoundError
+		var forbiddenErr *domain.ForbiddenError
+		var unauthorizedErr *domain.UnauthorizedError
 		var internalErr *domain.InternalServerError
 
 		if errors.As(err, &notFoundErr) {
 			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			return
+		}
+		if errors.As(err, &forbiddenErr) {
+			c.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
+			return
+		}
+		if errors.As(err, &unauthorizedErr) {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
 			return
 		}
 		if errors.As(err, &internalErr) {

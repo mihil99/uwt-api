@@ -3,6 +3,7 @@ package server
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	gin "github.com/gin-gonic/gin"
@@ -18,7 +19,7 @@ import (
 // Create initializes and returns a configured Gin HTTP server.
 // Sets up database connections, repositories, services, and routes.
 // Configures ID obfuscation for security.
-func Create() (*gin.Engine, *pgxpool.Pool) {
+func Create() (*gin.Engine, *pgxpool.Pool, error) {
 	logger := logging.New()
 	logger.Info().Msg("Initializing server...")
 	logger.Info().Msg("\tLoading config")
@@ -27,12 +28,12 @@ func Create() (*gin.Engine, *pgxpool.Pool) {
 	server := gin.Default()
 	logger.Info().Msg("\tInitializing obfuscator")
 	if err := obfuscation.InitObfuscator(cfg.Obfuscation.Prime, cfg.Obfuscation.Xor); err != nil {
-		logger.Panic().Err(err).Msg("Failed to initialize obfuscator")
+		return nil, nil, fmt.Errorf("failed to initialize obfuscator: %w", err)
 	}
 	logger.Info().Msg("\tConnecting to database")
 	dbPoolCfg, err := pgxpool.ParseConfig(cfg.Database.ConnectionString)
 	if err != nil {
-		logger.Panic().Err(err).Msg("Failed to parse database connection configuration")
+		return nil, nil, fmt.Errorf("failed to parse database connection configuration: %w", err)
 	}
 
 	// Tune pool sizes from config while keeping conservative defaults for lifetimes.
@@ -48,7 +49,7 @@ func Create() (*gin.Engine, *pgxpool.Pool) {
 
 	dbPool, err := pgxpool.NewWithConfig(context.Background(), dbPoolCfg)
 	if err != nil {
-		logger.Panic().Err(err).Msg("Failed to connect to database")
+		return nil, nil, fmt.Errorf("failed to connect to database: %w", err)
 	}
 	//defer dbPool.Close()
 	exerciseRepository := postgres.NewExerciseRepository(dbPool)
@@ -57,5 +58,5 @@ func Create() (*gin.Engine, *pgxpool.Pool) {
 	userRepository := postgres.NewUserRepository(dbPool)
 	authService := service.NewAuthService(authRepository, userRepository, logger)
 	http.RegisterRoutes(server, exerciseService, authService)
-	return server, dbPool
+	return server, dbPool, nil
 }

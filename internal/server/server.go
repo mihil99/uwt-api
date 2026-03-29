@@ -54,6 +54,8 @@ func Create() (*gin.Engine, *pgxpool.Pool, error) {
 	//defer dbPool.Close()
 	workoutRepository := postgres.NewWorkoutRepository(dbPool)
 	workoutService := service.NewWorkoutService(workoutRepository, logger)
+	workoutItemRepository := postgres.NewWorkoutItemRepository(dbPool)
+	workoutItemService := service.NewWorkoutItemService(workoutItemRepository, logger)
 	setRepository := postgres.NewSetRepository(dbPool)
 	setService := service.NewSetService(setRepository, logger)
 	exerciseRepository := postgres.NewExerciseRepository(dbPool)
@@ -61,6 +63,6 @@ func Create() (*gin.Engine, *pgxpool.Pool, error) {
 	authRepository := postgres.NewAuthRepository(dbPool)
 	userRepository := postgres.NewUserRepository(dbPool)
 	authService := service.NewAuthService(authRepository, userRepository, logger)
-	http.RegisterRoutes(server, workoutService, setService, exerciseService, authService)
+	http.RegisterRoutes(server, workoutService, workoutItemService, setService, exerciseService, authService)
 	return server, dbPool, nil
 }

@@ -283,34 +283,34 @@ This file tracks all implementation tasks in order of completion. Check off item
 
 ### WorkoutItem Entity (Links Workout + Exercise + Sets)
 
-- [ ] **23. Create WorkoutItem domain layer**
+- [x] **23. Create WorkoutItem domain layer**
   - Define WorkoutItem entity (id, workout_id, exercise1_id, exercise2_id, exercise3_id, order_index, sets_id, timestamps)
   - Define WorkoutItemRepository interface
   - Define WorkoutItemService interface
   - Define WorkoutItemCreate, WorkoutItemUpdate, WorkoutItemResponse DTOs
 
-- [ ] **24. Implement WorkoutItem repository**
+- [x] **24. Implement WorkoutItem repository**
   - Implement Create, GetById, List (by workout_id), Update, Delete
   - Add transaction support
   - Handle nullable exercise2_id and exercise3_id for supersets
 
-- [ ] **25. Write WorkoutItem repository integration tests**
+- [x] **25. Write WorkoutItem repository integration tests**
   - Test Create with single exercise
   - Test Create with supersets (2-3 exercises)
   - Test List by workout_id
   - Add workout_items table to cleanTables()
 
-- [ ] **26. Implement WorkoutItem service**
+- [x] **26. Implement WorkoutItem service**
   - Implement CRUD operations
   - Validate exercise IDs exist
   - Validate order_index
   - Convert entities to DTOs
 
-- [ ] **27. Implement WorkoutItem HTTP handler**
+- [x] **27. Implement WorkoutItem HTTP handler**
   - Implement Create, GetById, List, Update, Delete handlers
   - Support nested creation: POST /workouts/:id/items
 
-- [ ] **28. Register WorkoutItem routes**
+- [x] **28. Register WorkoutItem routes**
   - Add workoutItem handler to router.go
   - Register nested routes under /v1/workouts/:workoutId/items
   - Register flat routes for updates: /v1/workout-items/:id

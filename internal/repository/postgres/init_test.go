@@ -36,7 +36,7 @@ func TestMain(m *testing.M) {
 func cleanTables(t *testing.T) {
 	ctx := context.Background()
 
-	_, err := testDbPool.Exec(ctx, `TRUNCATE EXERCISES, WORKOUTS, WORKOUT_SETS, WORKOUT_SETS_INFORMATION, USERS RESTART IDENTITY CASCADE`)
+	_, err := testDbPool.Exec(ctx, `TRUNCATE EXERCISES, WORKOUTS, WORKOUT_ITEMS, WORKOUT_SETS, WORKOUT_SETS_INFORMATION, USERS RESTART IDENTITY CASCADE`)
 	if err != nil {
 		t.Fatalf("Failed to truncate tables %v\n", err)
 	}

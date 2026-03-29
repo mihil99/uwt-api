@@ -5,10 +5,11 @@ import "fmt"
 
 // Entity type constants for error messages.
 const (
-	EntityTypeUser     = "User"
-	EntityTypeExercise = "Exercise"
-	EntityTypeWorkout  = "Workout"
-	EntityTypeSet      = "Set"
+	EntityTypeUser        = "User"
+	EntityTypeExercise    = "Exercise"
+	EntityTypeWorkout     = "Workout"
+	EntityTypeWorkoutItem = "WorkoutItem"
+	EntityTypeSet         = "Set"
 )
 
 // NotFoundError represents an error when an entity is not found.

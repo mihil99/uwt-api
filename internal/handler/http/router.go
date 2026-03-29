@@ -15,6 +15,7 @@ import (
 func RegisterRoutes(
 	router *gin.Engine,
 	workoutService domain.WorkoutService,
+	workoutItemService domain.WorkoutItemService,
 	setService domain.SetService,
 	exerciseService domain.ExerciseService,
 	authService domain.AuthService,
@@ -23,6 +24,7 @@ func RegisterRoutes(
 		c.String(200, "[%s] %s", c.Request.Method, c.Request.URL.Path)
 	}
 	workoutHandler := handler.NewWorkoutHandler(workoutService)
+	workoutItemHandler := handler.NewWorkoutItemHandler(workoutItemService)
 	setHandler := handler.NewSetHandler(setService)
 	exerciseHandler := handler.NewExerciseHandler(exerciseService)
 	authHandler := handler.NewAuthHandler(authService)
@@ -50,17 +52,19 @@ func RegisterRoutes(
 
 		// workout items
 		specificWorkoutItems := v1.Group("/workouts/:workoutId/items")
+		specificWorkoutItems.Use(authMiddleware)
 		{
-			// general
-			specificWorkoutItems.GET("", handlerStub)
-			specificWorkoutItems.POST("", handlerStub)
-			specificWorkoutItems.PUT("", handlerStub)
+			specificWorkoutItems.GET("", workoutItemHandler.ListByWorkoutId)
+			specificWorkoutItems.POST("", workoutItemHandler.Create)
+		}
 
-			// specific
-			specificWorkoutItems.GET("/:workoutItemId", handlerStub)
-			specificWorkoutItems.PATCH("/:workoutItemId", handlerStub)
-			specificWorkoutItems.PUT("/:workoutItemId", handlerStub)
-			specificWorkoutItems.DELETE("/:workoutItemId", handlerStub)
+		workoutItems := v1.Group("/workout-items")
+		workoutItems.Use(authMiddleware)
+		{
+			workoutItems.GET("/:workoutItemId", workoutItemHandler.GetById)
+			workoutItems.PATCH("/:workoutItemId", workoutItemHandler.Update)
+			workoutItems.PUT("/:workoutItemId", workoutItemHandler.Update)
+			workoutItems.DELETE("/:workoutItemId", workoutItemHandler.Delete)
 		}
 
 		// sets

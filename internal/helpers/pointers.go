@@ -23,6 +23,11 @@ func Uint32Ptr(u uint32) *uint32 {
 	return &u
 }
 
+// Uint8Ptr returns a pointer to the provided uint8 value.
+func Uint8Ptr(u uint8) *uint8 {
+	return &u
+}
+
 // UintPtr returns a pointer to the provided uint value.
 func UintPtr(u uint) *uint {
 	return &u

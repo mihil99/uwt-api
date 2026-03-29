@@ -53,10 +53,10 @@ func Create() (*gin.Engine, *pgxpool.Pool, error) {
 	}
 	//defer dbPool.Close()
 	workoutRepository := postgres.NewWorkoutRepository(dbPool)
-	workoutService := service.NewWorkoutService(workoutRepository, logger)
 	workoutItemRepository := postgres.NewWorkoutItemRepository(dbPool)
-	workoutItemService := service.NewWorkoutItemService(workoutItemRepository, logger)
 	setRepository := postgres.NewSetRepository(dbPool)
+	workoutService := service.NewWorkoutService(dbPool, workoutRepository, workoutItemRepository, setRepository, logger)
+	workoutItemService := service.NewWorkoutItemService(workoutItemRepository, logger)
 	setService := service.NewSetService(setRepository, logger)
 	exerciseRepository := postgres.NewExerciseRepository(dbPool)
 	exerciseService := service.NewExerciseService(exerciseRepository, logger)

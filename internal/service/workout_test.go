@@ -22,7 +22,7 @@ func TestWorkoutService_Create(t *testing.T) {
 
 	t.Run("Creates workout successfully", func(t *testing.T) {
 		mockRepo := mocks.NewMockWorkoutRepository(t)
-		svc := service.NewWorkoutService(mockRepo, logger)
+		svc := service.NewWorkoutService(nil, mockRepo, nil, nil, logger)
 
 		mockRepo.EXPECT().
 			Create(mock.Anything, mock.MatchedBy(func(workout *domain.Workout) bool {
@@ -45,7 +45,7 @@ func TestWorkoutService_Create(t *testing.T) {
 
 	t.Run("Returns ValidationError when title is empty", func(t *testing.T) {
 		mockRepo := mocks.NewMockWorkoutRepository(t)
-		svc := service.NewWorkoutService(mockRepo, logger)
+		svc := service.NewWorkoutService(nil, mockRepo, nil, nil, logger)
 
 		response, err := svc.Create(ctx, &domain.WorkoutCreate{Title: "   "})
 		assert.Error(t, err)
@@ -58,7 +58,7 @@ func TestWorkoutService_Create(t *testing.T) {
 
 	t.Run("Returns UnauthorizedError when user context missing", func(t *testing.T) {
 		mockRepo := mocks.NewMockWorkoutRepository(t)
-		svc := service.NewWorkoutService(mockRepo, logger)
+		svc := service.NewWorkoutService(nil, mockRepo, nil, nil, logger)
 
 		response, err := svc.Create(context.Background(), &domain.WorkoutCreate{Title: "Push Day"})
 		assert.Error(t, err)
@@ -70,7 +70,7 @@ func TestWorkoutService_Create(t *testing.T) {
 
 	t.Run("Returns InternalServerError on repository error", func(t *testing.T) {
 		mockRepo := mocks.NewMockWorkoutRepository(t)
-		svc := service.NewWorkoutService(mockRepo, logger)
+		svc := service.NewWorkoutService(nil, mockRepo, nil, nil, logger)
 
 		mockRepo.EXPECT().
 			Create(mock.Anything, mock.Anything).
@@ -92,7 +92,7 @@ func TestWorkoutService_GetById(t *testing.T) {
 
 	t.Run("Returns workout successfully for owner", func(t *testing.T) {
 		mockRepo := mocks.NewMockWorkoutRepository(t)
-		svc := service.NewWorkoutService(mockRepo, logger)
+		svc := service.NewWorkoutService(nil, mockRepo, nil, nil, logger)
 
 		mockRepo.EXPECT().
 			GetById(mock.Anything, uint64(11)).
@@ -113,7 +113,7 @@ func TestWorkoutService_GetById(t *testing.T) {
 
 	t.Run("Returns ForbiddenError when workout owned by another user", func(t *testing.T) {
 		mockRepo := mocks.NewMockWorkoutRepository(t)
-		svc := service.NewWorkoutService(mockRepo, logger)
+		svc := service.NewWorkoutService(nil, mockRepo, nil, nil, logger)
 
 		mockRepo.EXPECT().
 			GetById(mock.Anything, uint64(11)).
@@ -135,7 +135,7 @@ func TestWorkoutService_GetById(t *testing.T) {
 
 	t.Run("Returns NotFoundError when workout not found", func(t *testing.T) {
 		mockRepo := mocks.NewMockWorkoutRepository(t)
-		svc := service.NewWorkoutService(mockRepo, logger)
+		svc := service.NewWorkoutService(nil, mockRepo, nil, nil, logger)
 
 		mockRepo.EXPECT().
 			GetById(mock.Anything, uint64(999)).
@@ -153,7 +153,7 @@ func TestWorkoutService_GetById(t *testing.T) {
 
 	t.Run("Returns UnauthorizedError when user context missing", func(t *testing.T) {
 		mockRepo := mocks.NewMockWorkoutRepository(t)
-		svc := service.NewWorkoutService(mockRepo, logger)
+		svc := service.NewWorkoutService(nil, mockRepo, nil, nil, logger)
 
 		response, err := svc.GetById(context.Background(), 1)
 		assert.Error(t, err)
@@ -170,7 +170,7 @@ func TestWorkoutService_List(t *testing.T) {
 
 	t.Run("Returns only actor-owned workouts", func(t *testing.T) {
 		mockRepo := mocks.NewMockWorkoutRepository(t)
-		svc := service.NewWorkoutService(mockRepo, logger)
+		svc := service.NewWorkoutService(nil, mockRepo, nil, nil, logger)
 
 		now := time.Now()
 		mockRepo.EXPECT().
@@ -190,7 +190,7 @@ func TestWorkoutService_List(t *testing.T) {
 
 	t.Run("Passes limit and offset to repository", func(t *testing.T) {
 		mockRepo := mocks.NewMockWorkoutRepository(t)
-		svc := service.NewWorkoutService(mockRepo, logger)
+		svc := service.NewWorkoutService(nil, mockRepo, nil, nil, logger)
 
 		limit := uint(10)
 		offset := uint(5)
@@ -205,7 +205,7 @@ func TestWorkoutService_List(t *testing.T) {
 
 	t.Run("Returns UnauthorizedError when user context missing", func(t *testing.T) {
 		mockRepo := mocks.NewMockWorkoutRepository(t)
-		svc := service.NewWorkoutService(mockRepo, logger)
+		svc := service.NewWorkoutService(nil, mockRepo, nil, nil, logger)
 
 		response, err := svc.List(context.Background(), nil, nil)
 		assert.Error(t, err)
@@ -222,7 +222,7 @@ func TestWorkoutService_Update(t *testing.T) {
 
 	t.Run("Updates workout successfully", func(t *testing.T) {
 		mockRepo := mocks.NewMockWorkoutRepository(t)
-		svc := service.NewWorkoutService(mockRepo, logger)
+		svc := service.NewWorkoutService(nil, mockRepo, nil, nil, logger)
 
 		mockRepo.EXPECT().
 			Update(mock.Anything, uint64(7), uint64(42), mock.MatchedBy(func(patch *domain.WorkoutPatch) bool {
@@ -244,7 +244,7 @@ func TestWorkoutService_Update(t *testing.T) {
 
 	t.Run("Returns ValidationError when title is empty after trimming", func(t *testing.T) {
 		mockRepo := mocks.NewMockWorkoutRepository(t)
-		svc := service.NewWorkoutService(mockRepo, logger)
+		svc := service.NewWorkoutService(nil, mockRepo, nil, nil, logger)
 
 		response, err := svc.Update(ctx, 7, &domain.WorkoutUpdate{Title: strPtr("   ")})
 		assert.Error(t, err)
@@ -282,7 +282,7 @@ func TestWorkoutService_Update(t *testing.T) {
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
 				mockRepo := mocks.NewMockWorkoutRepository(t)
-				svc := service.NewWorkoutService(mockRepo, logger)
+				svc := service.NewWorkoutService(nil, mockRepo, nil, nil, logger)
 				mockRepo.EXPECT().
 					Update(mock.Anything, uint64(7), uint64(42), mock.Anything).
 					Return(nil, tt.repoErr)
@@ -302,7 +302,7 @@ func TestWorkoutService_Delete(t *testing.T) {
 
 	t.Run("Deletes workout successfully", func(t *testing.T) {
 		mockRepo := mocks.NewMockWorkoutRepository(t)
-		svc := service.NewWorkoutService(mockRepo, logger)
+		svc := service.NewWorkoutService(nil, mockRepo, nil, nil, logger)
 
 		mockRepo.EXPECT().
 			Delete(mock.Anything, uint64(5), uint64(42)).
@@ -339,7 +339,7 @@ func TestWorkoutService_Delete(t *testing.T) {
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
 				mockRepo := mocks.NewMockWorkoutRepository(t)
-				svc := service.NewWorkoutService(mockRepo, logger)
+				svc := service.NewWorkoutService(nil, mockRepo, nil, nil, logger)
 
 				mockRepo.EXPECT().
 					Delete(mock.Anything, uint64(5), uint64(42)).
@@ -354,7 +354,7 @@ func TestWorkoutService_Delete(t *testing.T) {
 
 	t.Run("Returns UnauthorizedError when user context missing", func(t *testing.T) {
 		mockRepo := mocks.NewMockWorkoutRepository(t)
-		svc := service.NewWorkoutService(mockRepo, logger)
+		svc := service.NewWorkoutService(nil, mockRepo, nil, nil, logger)
 
 		err := svc.Delete(context.Background(), 5)
 		assert.Error(t, err)

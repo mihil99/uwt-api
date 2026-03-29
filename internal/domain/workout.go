@@ -3,6 +3,7 @@ package domain
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -27,12 +28,13 @@ type WorkoutPatch struct {
 
 // WorkoutResponse is the response DTO for workout retrieval operations.
 type WorkoutResponse struct {
-	Id        Id         `json:"id"`
-	UserId    Id         `json:"userId"`
-	Title     string     `json:"title"`
-	CreatedAt time.Time  `json:"created_at"`
-	UpdatedAt time.Time  `json:"updated_at"`
-	DeletedAt *time.Time `json:"deleted_at"`
+	Id        Id                    `json:"id"`
+	UserId    Id                    `json:"userId"`
+	Title     string                `json:"title"`
+	Items     []WorkoutItemResponse `json:"items,omitempty"`
+	CreatedAt time.Time             `json:"created_at"`
+	UpdatedAt time.Time             `json:"updated_at"`
+	DeletedAt *time.Time            `json:"deleted_at"`
 }
 
 // WorkoutUri is the URI parameter binding for workout endpoints.
@@ -42,7 +44,23 @@ type WorkoutUri struct {
 
 // WorkoutCreate is the request DTO for workout creation.
 type WorkoutCreate struct {
-	Title string `json:"title" binding:"required,min=1,max=255"`
+	Title string                    `json:"title" binding:"required,min=1,max=255"`
+	Items []WorkoutItemCreateNested `json:"items,omitempty"`
+}
+
+// WorkoutItemSetConfigurationCreate defines set configuration for nested workout item creation.
+type WorkoutItemSetConfigurationCreate struct {
+	Type           SetType         `json:"setType" binding:"required"`
+	SetInformation json.RawMessage `json:"setInformation" binding:"required"`
+}
+
+// WorkoutItemCreateNested is the nested workout item payload used in WorkoutCreate.
+type WorkoutItemCreateNested struct {
+	Exercise1Id Id                                `json:"exercise1Id" binding:"required"`
+	Exercise2Id *Id                               `json:"exercise2Id,omitempty"`
+	Exercise3Id *Id                               `json:"exercise3Id,omitempty"`
+	OrderIndex  uint8                             `json:"orderIndex" binding:"required,min=1"`
+	Set         WorkoutItemSetConfigurationCreate `json:"set" binding:"required"`
 }
 
 // WorkoutUpdate is the request DTO for workout updates.

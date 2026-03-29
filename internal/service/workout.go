@@ -4,8 +4,10 @@ package service
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mihil99/uwt-api/internal/domain"
 	"github.com/mihil99/uwt-api/internal/repository"
 	"github.com/rs/zerolog"
@@ -14,16 +16,28 @@ import (
 // workoutService is the implementation of domain.WorkoutService.
 // Handles workout business logic including validation and ownership checks.
 type workoutService struct {
-	repo   domain.WorkoutRepository
-	logger *zerolog.Logger
+	db              *pgxpool.Pool
+	repo            domain.WorkoutRepository
+	workoutItemRepo domain.WorkoutItemRepository
+	setRepo         domain.SetRepository
+	logger          *zerolog.Logger
 }
 
 // NewWorkoutService creates a new workout service with the given repository.
-func NewWorkoutService(repo domain.WorkoutRepository, logger *zerolog.Logger) domain.WorkoutService {
+func NewWorkoutService(
+	db *pgxpool.Pool,
+	repo domain.WorkoutRepository,
+	workoutItemRepo domain.WorkoutItemRepository,
+	setRepo domain.SetRepository,
+	logger *zerolog.Logger,
+) domain.WorkoutService {
 	childLogger := logger.With().Str("service", "workout").Logger()
 	return &workoutService{
-		repo:   repo,
-		logger: &childLogger,
+		db:              db,
+		repo:            repo,
+		workoutItemRepo: workoutItemRepo,
+		setRepo:         setRepo,
+		logger:          &childLogger,
 	}
 }
 
@@ -31,6 +45,10 @@ func NewWorkoutService(repo domain.WorkoutRepository, logger *zerolog.Logger) do
 // Validates and trims the title before creation.
 // Returns error if title is empty or creation fails.
 func (s *workoutService) Create(ctx context.Context, workoutCreate *domain.WorkoutCreate) (*domain.WorkoutResponse, error) {
+	if workoutCreate == nil {
+		return nil, &domain.ValidationError{Field: "workout", Message: "Workout payload is required"}
+	}
+
 	title := strings.TrimSpace(workoutCreate.Title)
 	if title == "" {
 		s.logger.Info().Msg("workoutCreate.Title is empty")
@@ -46,16 +64,77 @@ func (s *workoutService) Create(ctx context.Context, workoutCreate *domain.Worko
 		UserId: actorUserId,
 		Title:  title,
 	}
-	if err := s.repo.Create(ctx, &workout); err != nil {
+
+	if len(workoutCreate.Items) == 0 {
+		if err := s.repo.Create(ctx, &workout); err != nil {
+			s.logger.Error().
+				Err(err).
+				Str("operation", "create").
+				Str("title", workout.Title).
+				Msg("failed to create workout")
+			return nil, &domain.InternalServerError{Message: "Failed to create workout"}
+		}
+
+		response := toWorkoutResponse(&workout)
+		return response, nil
+	}
+
+	if s.db == nil || s.workoutItemRepo == nil || s.setRepo == nil {
 		s.logger.Error().
-			Err(err).
-			Str("operation", "create").
-			Str("title", workout.Title).
-			Msg("failed to create workout")
+			Str("operation", "create_atomic").
+			Msg("atomic workout dependencies are not configured")
 		return nil, &domain.InternalServerError{Message: "Failed to create workout"}
 	}
 
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		s.logger.Error().
+			Err(err).
+			Str("operation", "begin_tx").
+			Msg("failed to begin workout creation transaction")
+		return nil, &domain.InternalServerError{Message: "Failed to create workout"}
+	}
+
+	committed := false
+	defer func() {
+		if !committed {
+			_ = tx.Rollback(ctx)
+		}
+	}()
+
+	txWorkoutRepo := s.repo.WithTx(tx)
+	txWorkoutItemRepo := s.workoutItemRepo.WithTx(tx)
+	txSetRepo := s.setRepo.WithTx(tx)
+
+	if err := txWorkoutRepo.Create(ctx, &workout); err != nil {
+		s.logger.Error().
+			Err(err).
+			Str("operation", "create_workout_tx").
+			Str("title", workout.Title).
+			Msg("failed to create workout in transaction")
+		return nil, &domain.InternalServerError{Message: "Failed to create workout"}
+	}
+
+	items := make([]domain.WorkoutItemResponse, 0, len(workoutCreate.Items))
+	for i, item := range workoutCreate.Items {
+		createdItem, createErr := s.createWorkoutItemInTx(ctx, actorUserId, workout.Id, i, &item, txWorkoutItemRepo, txSetRepo)
+		if createErr != nil {
+			return nil, createErr
+		}
+		items = append(items, *createdItem)
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		s.logger.Error().
+			Err(err).
+			Str("operation", "commit_tx").
+			Msg("failed to commit workout creation transaction")
+		return nil, &domain.InternalServerError{Message: "Failed to create workout"}
+	}
+	committed = true
+
 	response := toWorkoutResponse(&workout)
+	response.Items = items
 	return response, nil
 }
 
@@ -212,4 +291,126 @@ func toWorkoutResponse(workout *domain.Workout) *domain.WorkoutResponse {
 		UpdatedAt: workout.UpdatedAt,
 		DeletedAt: workout.DeletedAt,
 	}
+}
+
+func (s *workoutService) createWorkoutItemInTx(
+	ctx context.Context,
+	actorUserId uint64,
+	workoutId uint64,
+	itemIndex int,
+	item *domain.WorkoutItemCreateNested,
+	workoutItemRepo domain.WorkoutItemRepository,
+	setRepo domain.SetRepository,
+) (*domain.WorkoutItemResponse, error) {
+	if item.Exercise1Id == 0 {
+		return nil, &domain.ValidationError{
+			Field:   fmt.Sprintf("items[%d].exercise1Id", itemIndex),
+			Message: "Exercise1Id is required",
+		}
+	}
+	if item.OrderIndex == 0 {
+		return nil, &domain.ValidationError{
+			Field:   fmt.Sprintf("items[%d].orderIndex", itemIndex),
+			Message: "OrderIndex must be greater than 0",
+		}
+	}
+	if item.Exercise3Id != nil && item.Exercise2Id == nil {
+		return nil, &domain.ValidationError{
+			Field:   fmt.Sprintf("items[%d].exercise3Id", itemIndex),
+			Message: "Exercise2Id is required when Exercise3Id is set",
+		}
+	}
+
+	setId, err := s.findOrCreateSetInTx(ctx, item.Set.Type, item.Set.SetInformation, setRepo)
+	if err != nil {
+		return nil, err
+	}
+
+	workoutItem := domain.WorkoutItem{
+		WorkoutId:   workoutId,
+		Exercise1Id: uint64(item.Exercise1Id),
+		Exercise2Id: toUint64Ptr(item.Exercise2Id),
+		Exercise3Id: toUint64Ptr(item.Exercise3Id),
+		OrderIndex:  item.OrderIndex,
+		SetsId:      setId,
+	}
+
+	if err := workoutItemRepo.Create(ctx, actorUserId, &workoutItem); err != nil {
+		if errors.Is(err, repository.ErrForbidden) {
+			return nil, &domain.ForbiddenError{Message: "You do not own this workout"}
+		}
+		if errors.Is(err, repository.ErrNotFound) {
+			return nil, &domain.ValidationError{
+				Field:   fmt.Sprintf("items[%d]", itemIndex),
+				Message: "Exercise or set references are invalid",
+			}
+		}
+		s.logger.Error().
+			Err(err).
+			Str("operation", "create_workout_item_tx").
+			Uint64("workout_id", workoutId).
+			Int("item_index", itemIndex).
+			Msg("failed to create workout item in transaction")
+		return nil, &domain.InternalServerError{Message: "Failed to create workout"}
+	}
+
+	return toWorkoutItemResponse(&workoutItem), nil
+}
+
+func (s *workoutService) findOrCreateSetInTx(
+	ctx context.Context,
+	setType domain.SetType,
+	setInformation []byte,
+	setRepo domain.SetRepository,
+) (uint64, error) {
+	normalized, err := domain.NormalizeSetInformation(setType, setInformation)
+	if err != nil {
+		return 0, &domain.ValidationError{Field: "items[].set.setInformation", Message: err.Error()}
+	}
+
+	hash, err := domain.HashSetConfiguration(setType, normalized)
+	if err != nil {
+		s.logger.Error().Err(err).Str("operation", "hash_set_configuration").Msg("failed to hash set configuration")
+		return 0, &domain.InternalServerError{Message: "Failed to create workout"}
+	}
+
+	info, err := setRepo.GetSetInformationByHash(ctx, hash)
+	if err != nil {
+		if !errors.Is(err, repository.ErrNotFound) {
+			s.logger.Error().Err(err).Str("operation", "get_set_information_by_hash").Msg("failed to lookup set information")
+			return 0, &domain.InternalServerError{Message: "Failed to create workout"}
+		}
+
+		info = &domain.SetInformationRecord{
+			Type:           setType,
+			SetInformation: normalized,
+			Hash:           hash,
+		}
+
+		if err := setRepo.CreateSetInformation(ctx, info); err != nil {
+			if errors.Is(err, repository.ErrConflict) {
+				conflictingInfo, conflictErr := setRepo.GetSetInformationByHash(ctx, hash)
+				if conflictErr == nil {
+					info = conflictingInfo
+				} else {
+					s.logger.Error().
+						Err(conflictErr).
+						Str("operation", "get_set_information_by_hash_after_conflict").
+						Msg("failed to resolve set information dedupe conflict")
+					return 0, &domain.InternalServerError{Message: "Failed to create workout"}
+				}
+			} else {
+				s.logger.Error().Err(err).Str("operation", "create_set_information").Msg("failed to create set information")
+				return 0, &domain.InternalServerError{Message: "Failed to create workout"}
+			}
+		}
+	}
+
+	set := domain.Set{SetInformationId: info.Id}
+	if err := setRepo.Create(ctx, &set); err != nil {
+		s.logger.Error().Err(err).Str("operation", "create_set").Msg("failed to create set row")
+		return 0, &domain.InternalServerError{Message: "Failed to create workout"}
+	}
+
+	return set.Id, nil
 }

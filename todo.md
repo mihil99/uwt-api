@@ -317,24 +317,24 @@ This file tracks all implementation tasks in order of completion. Check off item
 
 ### Atomic Workout Creation (Bring It All Together)
 
-- [ ] **29. Update Workout DTOs for atomic creation**
+- [x] **29. Update Workout DTOs for atomic creation**
   - Update WorkoutCreate to include nested items array
   - Define WorkoutItemCreateNested DTO (embedded in WorkoutCreate)
   - Include set configuration in WorkoutItemCreateNested
 
-- [ ] **30. Update Workout service constructor**
+- [x] **30. Update Workout service constructor**
   - Add db *pgxpool.Pool parameter
   - Add itemRepo domain.WorkoutItemRepository parameter
   - Add setRepo domain.SetRepository parameter
 
-- [ ] **31. Implement atomic Workout creation in service**
+- [x] **31. Implement atomic Workout creation in service**
   - Begin transaction
   - Create Workout entity
   - For each item: find or create Set (by hash), create WorkoutItem
   - Commit transaction
   - Return complete response with nested items
 
-- [ ] **32. Write integration tests for atomic creation**
+- [x] **32. Write integration tests for atomic creation**
   - Test creating workout with straight sets
   - Test creating workout with drop sets
   - Test creating workout with pyramid sets

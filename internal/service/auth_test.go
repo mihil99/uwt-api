@@ -64,7 +64,7 @@ func (f *fakeUserRepository) Delete(ctx context.Context, id uint64) error {
 
 func TestAuthServiceLogin_InvalidCredentials(t *testing.T) {
 	ctx := context.Background()
-	logger := logging.New()
+	logger := logging.NewDiscard()
 
 	t.Run("returns UnauthorizedError for non-existent email", func(t *testing.T) {
 		authRepo := &fakeAuthRepository{
@@ -112,7 +112,7 @@ func TestAuthServiceLogin_InvalidCredentials(t *testing.T) {
 
 func TestAuthServiceLogin_RepositoryError(t *testing.T) {
 	ctx := context.Background()
-	logger := logging.New()
+	logger := logging.NewDiscard()
 
 	authRepo := &fakeAuthRepository{
 		getErr: repository.ErrDatabase,

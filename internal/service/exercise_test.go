@@ -18,7 +18,7 @@ import (
 
 func TestExerciseService_Create(t *testing.T) {
 	ctx := context.Background()
-	logger := logging.New()
+	logger := logging.NewDiscard()
 
 	t.Run("Creates exercise successfully", func(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
@@ -187,7 +187,7 @@ func TestExerciseService_Create(t *testing.T) {
 
 func TestExerciseService_GetById(t *testing.T) {
 	ctx := context.Background()
-	logger := logging.New()
+	logger := logging.NewDiscard()
 
 	t.Run("Returns exercise successfully", func(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
@@ -298,7 +298,7 @@ func TestExerciseService_GetById(t *testing.T) {
 
 func TestExerciseService_List(t *testing.T) {
 	ctx := context.Background()
-	logger := logging.New()
+	logger := logging.NewDiscard()
 
 	t.Run("Returns list of exercises successfully", func(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
@@ -413,7 +413,7 @@ func TestExerciseService_List(t *testing.T) {
 
 func TestExerciseService_Update(t *testing.T) {
 	ctx := context.Background()
-	logger := logging.New()
+	logger := logging.NewDiscard()
 
 	t.Run("Updates exercise successfully", func(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
@@ -574,7 +574,7 @@ func TestExerciseService_Update(t *testing.T) {
 
 func TestExerciseService_Delete(t *testing.T) {
 	ctx := context.Background()
-	logger := logging.New()
+	logger := logging.NewDiscard()
 
 	t.Run("Deletes exercise successfully", func(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)

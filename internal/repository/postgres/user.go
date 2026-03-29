@@ -153,7 +153,43 @@ func (r *userRepository) List(ctx context.Context, limit *uint, offset *uint) ([
 // Update modifies an existing user's data.
 // Currently not implemented.
 func (r *userRepository) Update(ctx context.Context, id uint64, patch *domain.UserPatch) (*domain.User, error) {
-	return nil, fmt.Errorf("not implemented")
+	queryStr := `
+		UPDATE users
+		SET
+			email = COALESCE(@email, email),
+			password_hash = COALESCE(@password_hash, password_hash),
+			auth_type = COALESCE(@auth_type, auth_type)
+		WHERE id=@id
+			AND deleted_at IS NULL
+		RETURNING id, email, password_hash, auth_type, created_at, updated_at, deleted_at
+	`
+
+	rows, err := r.db.Query(ctx, queryStr, pgx.NamedArgs{
+		"email":         patch.Email,
+		"password_hash": patch.PasswordHash,
+		"auth_type":     patch.AuthType,
+		"id":            id,
+	})
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == pgerrcode.UniqueViolation {
+		return nil, fmt.Errorf("%w: %v", repository.ErrConflict, err)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("%w: %v", repository.ErrDatabase, err)
+	}
+
+	updatedUser, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[domain.User])
+	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == pgerrcode.UniqueViolation {
+			return nil, fmt.Errorf("%w: %v", repository.ErrConflict, err)
+		}
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, repository.ErrNotFound
+		}
+		return nil, fmt.Errorf("%w: %v", repository.ErrDatabase, err)
+	}
+	return &updatedUser, nil
 }
 
 // Delete performs a soft delete on a user by setting their deleted_at timestamp.

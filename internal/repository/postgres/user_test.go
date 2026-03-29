@@ -2,6 +2,7 @@ package postgres_test
 
 import (
 	"context"
+	"errors"
 	"sort"
 	"testing"
 	"time"
@@ -9,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/mihil99/uwt-api/internal/domain"
 	"github.com/mihil99/uwt-api/internal/helpers"
+	"github.com/mihil99/uwt-api/internal/repository"
 	"github.com/mihil99/uwt-api/internal/repository/postgres"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -110,6 +112,126 @@ func TestUserRepository_GetById(t *testing.T) {
 }
 
 func TestUserRepository_Update(t *testing.T) {
+	ctx := context.Background()
+	u := postgres.NewUserRepository(testDbPool)
+
+	t.Run("Updates user fields successfully", func(t *testing.T) {
+		CleanTables(t)
+
+		user := domain.User{
+			Email:        helpers.StrPtr("before@example.com"),
+			PasswordHash: helpers.StrPtr("before-hash"),
+			AuthType:     domain.AuthTypeBasic,
+		}
+		err := u.Create(ctx, &user)
+		require.NoError(t, err, "Need user before update")
+
+		updatedEmail := "after@example.com"
+		updatedPasswordHash := "after-hash"
+		updatedAuthType := domain.AuthTypeGoogle
+		patch := domain.UserPatch{
+			Email:        &updatedEmail,
+			PasswordHash: &updatedPasswordHash,
+			AuthType:     &updatedAuthType,
+		}
+
+		updatedUser, err := u.Update(ctx, user.Id, &patch)
+		require.NoError(t, err, "Update should succeed")
+		require.NotNil(t, updatedUser, "Updated user should not be nil")
+		require.NotNil(t, updatedUser.Email, "Email should not be nil")
+		require.NotNil(t, updatedUser.PasswordHash, "PasswordHash should not be nil")
+		assert.Equal(t, updatedEmail, *updatedUser.Email)
+		assert.Equal(t, updatedPasswordHash, *updatedUser.PasswordHash)
+		assert.Equal(t, updatedAuthType, updatedUser.AuthType)
+
+		foundUser, err := u.GetById(ctx, user.Id)
+		require.NoError(t, err, "Should fetch updated user")
+		assert.EqualValues(t, updatedUser, foundUser)
+	})
+
+	t.Run("Updates only provided fields", func(t *testing.T) {
+		CleanTables(t)
+
+		user := domain.User{
+			Email:        helpers.StrPtr("unchanged@example.com"),
+			PasswordHash: helpers.StrPtr("unchanged-hash"),
+			AuthType:     domain.AuthTypeBasic,
+		}
+		err := u.Create(ctx, &user)
+		require.NoError(t, err, "Need user before update")
+
+		nextEmail := "new@example.com"
+		patch := domain.UserPatch{
+			Email: &nextEmail,
+		}
+
+		updatedUser, err := u.Update(ctx, user.Id, &patch)
+		require.NoError(t, err, "Partial update should succeed")
+		require.NotNil(t, updatedUser, "Updated user should not be nil")
+		require.NotNil(t, updatedUser.Email, "Email should not be nil")
+		require.NotNil(t, updatedUser.PasswordHash, "PasswordHash should remain set")
+		assert.Equal(t, nextEmail, *updatedUser.Email)
+		assert.Equal(t, "unchanged-hash", *updatedUser.PasswordHash)
+		assert.Equal(t, domain.AuthTypeBasic, updatedUser.AuthType)
+	})
+
+	t.Run("Returns error for non-existent user", func(t *testing.T) {
+		CleanTables(t)
+		patch := domain.UserPatch{
+			Email: helpers.StrPtr("does-not-matter@example.com"),
+		}
+		updatedUser, err := u.Update(ctx, 9999999, &patch)
+		assert.Nil(t, updatedUser, "Updated user should be nil")
+		assert.Error(t, err, "Should return error for non-existent user")
+		assert.True(t, errors.Is(err, repository.ErrNotFound), "Should map to ErrNotFound")
+	})
+
+	t.Run("Returns error for soft-deleted user", func(t *testing.T) {
+		CleanTables(t)
+		user := domain.User{
+			Email:        helpers.StrPtr("deleted@example.com"),
+			PasswordHash: helpers.StrPtr("deleted-hash"),
+			AuthType:     domain.AuthTypeBasic,
+		}
+		err := u.Create(ctx, &user)
+		require.NoError(t, err, "Need user before deletion")
+		err = u.Delete(ctx, user.Id)
+		require.NoError(t, err, "Delete should succeed")
+
+		patch := domain.UserPatch{
+			Email: helpers.StrPtr("after-delete@example.com"),
+		}
+		updatedUser, err := u.Update(ctx, user.Id, &patch)
+		assert.Nil(t, updatedUser, "Updated user should be nil")
+		assert.Error(t, err, "Should return error for deleted user")
+		assert.True(t, errors.Is(err, repository.ErrNotFound), "Deleted user should map to ErrNotFound")
+	})
+
+	t.Run("Returns conflict on duplicate email", func(t *testing.T) {
+		CleanTables(t)
+		first := domain.User{
+			Email:        helpers.StrPtr("first@example.com"),
+			PasswordHash: helpers.StrPtr("first-hash"),
+			AuthType:     domain.AuthTypeBasic,
+		}
+		second := domain.User{
+			Email:        helpers.StrPtr("second@example.com"),
+			PasswordHash: helpers.StrPtr("second-hash"),
+			AuthType:     domain.AuthTypeBasic,
+		}
+		err := u.Create(ctx, &first)
+		require.NoError(t, err)
+		err = u.Create(ctx, &second)
+		require.NoError(t, err)
+
+		patch := domain.UserPatch{
+			Email: helpers.StrPtr("first@example.com"),
+		}
+		updatedUser, err := u.Update(ctx, second.Id, &patch)
+		assert.Nil(t, updatedUser, "Updated user should be nil on conflict")
+		assert.Error(t, err, "Should return conflict for duplicate email")
+		assert.True(t, errors.Is(err, repository.ErrConflict), "Should map to ErrConflict")
+	})
 }
 
 func TestUserRepository_List(t *testing.T) {

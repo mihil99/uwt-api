@@ -120,7 +120,7 @@ This file tracks all implementation tasks in order of completion. Check off item
   - **Files:** `internal/server/server.go:35`, `internal/handler/http/router.go:13`
   - Change `&exerciseService` to `exerciseService` (interfaces are references)
 
-- [ ] **T4. Implement User repository Update method**
+- [x] **T4. Implement User repository Update method**
   - **File:** `internal/repository/postgres/user.go:154`
   - Currently returns "not implemented"
   - Either implement or mark as deprecated in interface

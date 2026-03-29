@@ -86,6 +86,83 @@ var authTypeToString = map[AuthType]string{
 }
 var stringToAuthType = map[string]AuthType{}
 
+// BodyPart represents the primary body part targeted by an exercise.
+type BodyPart int
+
+// BodyPart enum values.
+const (
+	BodyPartUnknown BodyPart = iota
+	BodyPartChest
+	BodyPartBack
+	BodyPartLegs
+	BodyPartShoulders
+	BodyPartArms
+	BodyPartCore
+	BodyPartFullBody
+)
+
+var bodyPartToString = map[BodyPart]string{
+	BodyPartUnknown:   "UNKNOWN",
+	BodyPartChest:     "CHEST",
+	BodyPartBack:      "BACK",
+	BodyPartLegs:      "LEGS",
+	BodyPartShoulders: "SHOULDERS",
+	BodyPartArms:      "ARMS",
+	BodyPartCore:      "CORE",
+	BodyPartFullBody:  "FULL_BODY",
+}
+var stringToBodyPart = map[string]BodyPart{}
+
+// ExerciseType represents the category of movement for an exercise.
+type ExerciseType int
+
+// ExerciseType enum values.
+const (
+	ExerciseTypeUnknown ExerciseType = iota
+	ExerciseTypeStrength
+	ExerciseTypeCardio
+	ExerciseTypeMobility
+	ExerciseTypePlyometric
+)
+
+var exerciseTypeToString = map[ExerciseType]string{
+	ExerciseTypeUnknown:    "UNKNOWN",
+	ExerciseTypeStrength:   "STRENGTH",
+	ExerciseTypeCardio:     "CARDIO",
+	ExerciseTypeMobility:   "MOBILITY",
+	ExerciseTypePlyometric: "PLYOMETRIC",
+}
+var stringToExerciseType = map[string]ExerciseType{}
+
+// Equipment represents the primary equipment used for an exercise.
+type Equipment int
+
+// Equipment enum values.
+const (
+	EquipmentUnknown Equipment = iota
+	EquipmentBarbell
+	EquipmentDumbbell
+	EquipmentKettlebell
+	EquipmentMachine
+	EquipmentCable
+	EquipmentBodyweight
+	EquipmentResistanceBand
+	EquipmentOther
+)
+
+var equipmentToString = map[Equipment]string{
+	EquipmentUnknown:        "UNKNOWN",
+	EquipmentBarbell:        "BARBELL",
+	EquipmentDumbbell:       "DUMBBELL",
+	EquipmentKettlebell:     "KETTLEBELL",
+	EquipmentMachine:        "MACHINE",
+	EquipmentCable:          "CABLE",
+	EquipmentBodyweight:     "BODYWEIGHT",
+	EquipmentResistanceBand: "RESISTANCE_BAND",
+	EquipmentOther:          "OTHER",
+}
+var stringToEquipment = map[string]Equipment{}
+
 func init() {
 	for k, v := range setTypeToString {
 		stringToSetType[v] = k
@@ -98,6 +175,15 @@ func init() {
 	}
 	for k, v := range authTypeToString {
 		stringToAuthType[v] = k
+	}
+	for k, v := range bodyPartToString {
+		stringToBodyPart[v] = k
+	}
+	for k, v := range exerciseTypeToString {
+		stringToExerciseType[v] = k
+	}
+	for k, v := range equipmentToString {
+		stringToEquipment[v] = k
 	}
 }
 
@@ -133,6 +219,33 @@ func (a AuthType) String() string {
 	str, ok := authTypeToString[a]
 	if !ok {
 		return authTypeToString[AuthTypeUnknown]
+	}
+	return str
+}
+
+// String returns the string representation of BodyPart.
+func (b BodyPart) String() string {
+	str, ok := bodyPartToString[b]
+	if !ok {
+		return bodyPartToString[BodyPartUnknown]
+	}
+	return str
+}
+
+// String returns the string representation of ExerciseType.
+func (e ExerciseType) String() string {
+	str, ok := exerciseTypeToString[e]
+	if !ok {
+		return exerciseTypeToString[ExerciseTypeUnknown]
+	}
+	return str
+}
+
+// String returns the string representation of Equipment.
+func (e Equipment) String() string {
+	str, ok := equipmentToString[e]
+	if !ok {
+		return equipmentToString[EquipmentUnknown]
 	}
 	return str
 }
@@ -173,6 +286,36 @@ func (a AuthType) Value() (driver.Value, error) {
 	str, ok := authTypeToString[a]
 	if !ok {
 		return nil, fmt.Errorf("invalid AuthType: %d", a)
+	}
+	return str, nil
+}
+
+// Value implements driver.Valuer interface for BodyPart.
+// Converts BodyPart to string for database storage.
+func (b BodyPart) Value() (driver.Value, error) {
+	str, ok := bodyPartToString[b]
+	if !ok {
+		return nil, fmt.Errorf("invalid BodyPart: %d", b)
+	}
+	return str, nil
+}
+
+// Value implements driver.Valuer interface for ExerciseType.
+// Converts ExerciseType to string for database storage.
+func (e ExerciseType) Value() (driver.Value, error) {
+	str, ok := exerciseTypeToString[e]
+	if !ok {
+		return nil, fmt.Errorf("invalid ExerciseType: %d", e)
+	}
+	return str, nil
+}
+
+// Value implements driver.Valuer interface for Equipment.
+// Converts Equipment to string for database storage.
+func (e Equipment) Value() (driver.Value, error) {
+	str, ok := equipmentToString[e]
+	if !ok {
+		return nil, fmt.Errorf("invalid Equipment: %d", e)
 	}
 	return str, nil
 }
@@ -282,5 +425,86 @@ func (a *AuthType) Scan(value any) error {
 	}
 
 	*a = authType
+	return nil
+}
+
+// Scan implements sql.Scanner interface for BodyPart.
+// Converts database string value to BodyPart enum.
+func (b *BodyPart) Scan(value any) error {
+	if value == nil {
+		return fmt.Errorf("cannot scan NULL into BodyPart")
+	}
+
+	var strVal string
+	switch v := value.(type) {
+	case []byte:
+		strVal = string(v)
+	case string:
+		strVal = v
+	default:
+		return fmt.Errorf("cannot scan type %T into BodyPart", value)
+	}
+
+	bodyPart, ok := stringToBodyPart[strVal]
+	if !ok {
+		*b = BodyPartUnknown
+		return fmt.Errorf("unknown BodyPart value %s", strVal)
+	}
+
+	*b = bodyPart
+	return nil
+}
+
+// Scan implements sql.Scanner interface for ExerciseType.
+// Converts database string value to ExerciseType enum.
+func (e *ExerciseType) Scan(value any) error {
+	if value == nil {
+		return fmt.Errorf("cannot scan NULL into ExerciseType")
+	}
+
+	var strVal string
+	switch v := value.(type) {
+	case []byte:
+		strVal = string(v)
+	case string:
+		strVal = v
+	default:
+		return fmt.Errorf("cannot scan type %T into ExerciseType", value)
+	}
+
+	exerciseType, ok := stringToExerciseType[strVal]
+	if !ok {
+		*e = ExerciseTypeUnknown
+		return fmt.Errorf("unknown ExerciseType value %s", strVal)
+	}
+
+	*e = exerciseType
+	return nil
+}
+
+// Scan implements sql.Scanner interface for Equipment.
+// Converts database string value to Equipment enum.
+func (e *Equipment) Scan(value any) error {
+	if value == nil {
+		return fmt.Errorf("cannot scan NULL into Equipment")
+	}
+
+	var strVal string
+	switch v := value.(type) {
+	case []byte:
+		strVal = string(v)
+	case string:
+		strVal = v
+	default:
+		return fmt.Errorf("cannot scan type %T into Equipment", value)
+	}
+
+	equipment, ok := stringToEquipment[strVal]
+	if !ok {
+		*e = EquipmentUnknown
+		return fmt.Errorf("unknown Equipment value %s", strVal)
+	}
+
+	*e = equipment
 	return nil
 }

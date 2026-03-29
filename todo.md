@@ -159,7 +159,7 @@ This file tracks all implementation tasks in order of completion. Check off item
 
 ### Exercise Enhancement (Foundation)
 
-- [ ] **1. Add body_part, exercise_type, and equipment fields to Exercise entity**
+- [x] **1. Add body_part, exercise_type, and equipment fields to Exercise entity**
   - Create enums for BodyPart, ExerciseType, Equipment in `internal/domain/enums.go`
   - Add to Exercise struct in `internal/domain/exercise.go`
 

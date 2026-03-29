@@ -11,14 +11,17 @@ import (
 // Exercise represents a workout exercise entity.
 // Exercises can be user-created or public, and support soft deletion.
 type Exercise struct {
-	Id          uint64     `db:"id"`
-	UserId      *uint64    `db:"user_id"`
-	Title       string     `db:"title"`
-	Description *string    `db:"description"`
-	IsPublic    bool       `db:"is_public"`
-	CreatedAt   time.Time  `db:"created_at"`
-	UpdatedAt   time.Time  `db:"updated_at"`
-	DeletedAt   *time.Time `db:"deleted_at"`
+	Id           uint64       `db:"id"`
+	UserId       *uint64      `db:"user_id"`
+	Title        string       `db:"title"`
+	Description  *string      `db:"description"`
+	BodyPart     BodyPart     `db:"-"`
+	ExerciseType ExerciseType `db:"-"`
+	Equipment    Equipment    `db:"-"`
+	IsPublic     bool         `db:"is_public"`
+	CreatedAt    time.Time    `db:"created_at"`
+	UpdatedAt    time.Time    `db:"updated_at"`
+	DeletedAt    *time.Time   `db:"deleted_at"`
 }
 
 // ExercisePatch represents partial update fields for an exercise.

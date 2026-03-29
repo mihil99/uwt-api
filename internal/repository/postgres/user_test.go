@@ -58,7 +58,7 @@ func TestUserRepository_Create(t *testing.T) {
 	ctx := context.Background()
 	u := postgres.NewUserRepository(testDbPool)
 	t.Run("Creating user should work", func(t *testing.T) {
-		CleanTables(t)
+		cleanTables(t)
 		user := domain.User{}
 		err := u.Create(ctx, &user)
 
@@ -77,7 +77,7 @@ func TestUserRepository_GetById(t *testing.T) {
 	ctx := context.Background()
 	u := postgres.NewUserRepository(testDbPool)
 	t.Run("should get an existing user", func(t *testing.T) {
-		CleanTables(t)
+		cleanTables(t)
 		user := domain.User{}
 		err := u.Create(ctx, &user)
 
@@ -91,12 +91,12 @@ func TestUserRepository_GetById(t *testing.T) {
 		assert.NotNil(t, foundUser.Id, "UserId should be filled in on found user")
 	})
 	t.Run("should return error for non-existent id", func(t *testing.T) {
-		CleanTables(t)
+		cleanTables(t)
 		_, err := u.GetById(ctx, 9999999)
 		assert.Error(t, err, "should throw error for non-existent id")
 	})
 	t.Run("should return error for deleted user", func(t *testing.T) {
-		CleanTables(t)
+		cleanTables(t)
 		user := domain.User{}
 		err := u.Create(ctx, &user)
 		require.NoError(t, err, "should not throw error when creating")
@@ -116,7 +116,7 @@ func TestUserRepository_Update(t *testing.T) {
 	u := postgres.NewUserRepository(testDbPool)
 
 	t.Run("Updates user fields successfully", func(t *testing.T) {
-		CleanTables(t)
+		cleanTables(t)
 
 		user := domain.User{
 			Email:        helpers.StrPtr("before@example.com"),
@@ -150,7 +150,7 @@ func TestUserRepository_Update(t *testing.T) {
 	})
 
 	t.Run("Updates only provided fields", func(t *testing.T) {
-		CleanTables(t)
+		cleanTables(t)
 
 		user := domain.User{
 			Email:        helpers.StrPtr("unchanged@example.com"),
@@ -176,7 +176,7 @@ func TestUserRepository_Update(t *testing.T) {
 	})
 
 	t.Run("Returns error for non-existent user", func(t *testing.T) {
-		CleanTables(t)
+		cleanTables(t)
 		patch := domain.UserPatch{
 			Email: helpers.StrPtr("does-not-matter@example.com"),
 		}
@@ -187,7 +187,7 @@ func TestUserRepository_Update(t *testing.T) {
 	})
 
 	t.Run("Returns error for soft-deleted user", func(t *testing.T) {
-		CleanTables(t)
+		cleanTables(t)
 		user := domain.User{
 			Email:        helpers.StrPtr("deleted@example.com"),
 			PasswordHash: helpers.StrPtr("deleted-hash"),
@@ -208,7 +208,7 @@ func TestUserRepository_Update(t *testing.T) {
 	})
 
 	t.Run("Returns conflict on duplicate email", func(t *testing.T) {
-		CleanTables(t)
+		cleanTables(t)
 		first := domain.User{
 			Email:        helpers.StrPtr("first@example.com"),
 			PasswordHash: helpers.StrPtr("first-hash"),
@@ -238,7 +238,7 @@ func TestUserRepository_List(t *testing.T) {
 	ctx := context.Background()
 	u := postgres.NewUserRepository(testDbPool)
 	t.Run("Returns all users from in default case: 1 - 50", func(t *testing.T) {
-		CleanTables(t)
+		cleanTables(t)
 		seedTestDbUser(t)
 		users, err := u.List(ctx, nil, nil)
 		require.NoError(t, err, "Error fetching list of exercises")
@@ -248,7 +248,7 @@ func TestUserRepository_List(t *testing.T) {
 		}
 	})
 	t.Run("Returns users with right offset and limit", func(t *testing.T) {
-		CleanTables(t)
+		cleanTables(t)
 		seedTestDbUser(t)
 		users, err := u.List(ctx, helpers.UintPtr(20), helpers.UintPtr(10))
 		require.NoError(t, err, "Error fetching list of users")
@@ -259,14 +259,14 @@ func TestUserRepository_List(t *testing.T) {
 		}
 	})
 	t.Run("Returns empty list if no users found", func(t *testing.T) {
-		CleanTables(t)
+		cleanTables(t)
 		users, err := u.List(ctx, nil, helpers.UintPtr(99999))
 		require.NoError(t, err, "getting non-existent list of users shouldn't throw error")
 		require.NotNil(t, users, "Users shouldn't be nil after fetching list")
 		assert.Len(t, users, 0, "Length should be 0")
 	})
 	t.Run("Orders results consistently by id", func(t *testing.T) {
-		CleanTables(t)
+		cleanTables(t)
 		seedTestDbUser(t)
 		users, err := u.List(ctx, nil, nil)
 		require.NoError(t, err, "Should return exercises")
@@ -282,7 +282,7 @@ func TestUserRepository_Delete(t *testing.T) {
 	ctx := context.Background()
 	u := postgres.NewUserRepository(testDbPool)
 	t.Run("Deletes user successfully", func(t *testing.T) {
-		CleanTables(t)
+		cleanTables(t)
 		ex := domain.User{}
 		err := u.Create(ctx, &ex)
 		require.NoError(t, err, "Failed creating user to delete")
@@ -298,12 +298,12 @@ func TestUserRepository_Delete(t *testing.T) {
 		assert.NotNil(t, deletedAt, "DeletedAt should be filled in, and user should still exist in db")
 	})
 	t.Run("Returns error when exercise not found", func(t *testing.T) {
-		CleanTables(t)
+		cleanTables(t)
 		err := u.Delete(ctx, 99999)
 		assert.Error(t, err, "Delete shouldn't work on non-existent user")
 	})
 	t.Run("Returns error when id is invalid", func(t *testing.T) {
-		CleanTables(t)
+		cleanTables(t)
 		err := u.Delete(ctx, 0)
 		assert.Error(t, err, "Delete shouldn't work on invalid user id")
 	})

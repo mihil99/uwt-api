@@ -125,7 +125,7 @@ This file tracks all implementation tasks in order of completion. Check off item
   - Currently returns "not implemented"
   - Either implement or mark as deprecated in interface
 
-- [ ] **T5. Make test helper functions unexported**
+- [x] **T5. Make test helper functions unexported**
   - **File:** `internal/repository/postgres/init_test.go`
   - Change `CleanTables()` to `cleanTables()` (only used internally)
 

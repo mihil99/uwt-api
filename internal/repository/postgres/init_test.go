@@ -33,7 +33,7 @@ func TestMain(m *testing.M) {
 	os.Exit(exitCode)
 }
 
-func CleanTables(t *testing.T) {
+func cleanTables(t *testing.T) {
 	ctx := context.Background()
 
 	_, err := testDbPool.Exec(ctx, `TRUNCATE EXERCISES, WORKOUTS, USERS RESTART IDENTITY CASCADE`)

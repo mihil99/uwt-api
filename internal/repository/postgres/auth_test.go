@@ -17,7 +17,7 @@ func TestAuthRepository_GetPasswordHashAndIdByEmail(t *testing.T) {
 	userRepo := postgres.NewUserRepository(testDbPool)
 
 	t.Run("Returns password hash and ID for valid email", func(t *testing.T) {
-		CleanTables(t)
+		cleanTables(t)
 
 		user := domain.User{
 			Email:        helpers.StrPtr("test@example.com"),
@@ -37,7 +37,7 @@ func TestAuthRepository_GetPasswordHashAndIdByEmail(t *testing.T) {
 	})
 
 	t.Run("Returns error for non-existent email", func(t *testing.T) {
-		CleanTables(t)
+		cleanTables(t)
 
 		passwordHash, userId, err := authRepo.GetPasswordHashAndIdByEmail(ctx, "nonexistent@example.com")
 		assert.Error(t, err, "Should error for non-existent email")
@@ -46,7 +46,7 @@ func TestAuthRepository_GetPasswordHashAndIdByEmail(t *testing.T) {
 	})
 
 	t.Run("Returns error for deleted user", func(t *testing.T) {
-		CleanTables(t)
+		cleanTables(t)
 
 		user := domain.User{
 			Email:        helpers.StrPtr("deleted@example.com"),
@@ -72,7 +72,7 @@ func TestAuthRepository_StoreRefreshTokenHash(t *testing.T) {
 	userRepo := postgres.NewUserRepository(testDbPool)
 
 	t.Run("Stores refresh token hash successfully", func(t *testing.T) {
-		CleanTables(t)
+		cleanTables(t)
 
 		user := domain.User{
 			Email:        helpers.StrPtr("user@example.com"),
@@ -94,7 +94,7 @@ func TestAuthRepository_StoreRefreshTokenHash(t *testing.T) {
 	})
 
 	t.Run("Can store multiple tokens for same user", func(t *testing.T) {
-		CleanTables(t)
+		cleanTables(t)
 
 		user := domain.User{
 			Email:        helpers.StrPtr("multitoken@example.com"),
@@ -124,7 +124,7 @@ func TestAuthRepository_StoreRefreshTokenHash(t *testing.T) {
 	})
 
 	t.Run("Returns error for non-existent user", func(t *testing.T) {
-		CleanTables(t)
+		cleanTables(t)
 
 		err := authRepo.StoreRefreshTokenHash(ctx, 99999, "some_token_hash")
 		assert.Error(t, err, "Should error when storing token for non-existent user")
@@ -137,7 +137,7 @@ func TestAuthRepository_GetUserIdAndRefreshTokenIdByRefreshTokenHash(t *testing.
 	userRepo := postgres.NewUserRepository(testDbPool)
 
 	t.Run("Returns user ID and token ID for valid token", func(t *testing.T) {
-		CleanTables(t)
+		cleanTables(t)
 
 		user := domain.User{
 			Email:        helpers.StrPtr("tokenuser@example.com"),
@@ -160,7 +160,7 @@ func TestAuthRepository_GetUserIdAndRefreshTokenIdByRefreshTokenHash(t *testing.
 	})
 
 	t.Run("Returns error for non-existent token", func(t *testing.T) {
-		CleanTables(t)
+		cleanTables(t)
 
 		userId, refreshTokenId, err := authRepo.GetUserIdAndRefreshTokenIdByRefreshTokenHash(ctx, "nonexistent_token")
 		assert.Error(t, err, "Should error for non-existent token")
@@ -169,7 +169,7 @@ func TestAuthRepository_GetUserIdAndRefreshTokenIdByRefreshTokenHash(t *testing.
 	})
 
 	t.Run("Returns error for expired token", func(t *testing.T) {
-		CleanTables(t)
+		cleanTables(t)
 
 		user := domain.User{
 			Email:        helpers.StrPtr("expireduser@example.com"),
@@ -200,7 +200,7 @@ func TestAuthRepository_DeleteRefreshTokenById(t *testing.T) {
 	userRepo := postgres.NewUserRepository(testDbPool)
 
 	t.Run("Deletes refresh token successfully", func(t *testing.T) {
-		CleanTables(t)
+		cleanTables(t)
 
 		user := domain.User{
 			Email:        helpers.StrPtr("deletetoken@example.com"),
@@ -231,7 +231,7 @@ func TestAuthRepository_DeleteRefreshTokenById(t *testing.T) {
 	})
 
 	t.Run("Returns error when deleting non-existent token", func(t *testing.T) {
-		CleanTables(t)
+		cleanTables(t)
 
 		err := authRepo.DeleteRefreshTokenById(ctx, 99999)
 		assert.Error(t, err, "Should error when deleting non-existent token")
@@ -244,7 +244,7 @@ func TestAuthRepository_DeleteRefreshTokenByUserId(t *testing.T) {
 	userRepo := postgres.NewUserRepository(testDbPool)
 
 	t.Run("Deletes all refresh tokens for user", func(t *testing.T) {
-		CleanTables(t)
+		cleanTables(t)
 
 		user := domain.User{
 			Email:        helpers.StrPtr("deletealltokens@example.com"),
@@ -282,7 +282,7 @@ func TestAuthRepository_DeleteRefreshTokenByUserId(t *testing.T) {
 	})
 
 	t.Run("Returns error when user has no tokens", func(t *testing.T) {
-		CleanTables(t)
+		cleanTables(t)
 
 		user := domain.User{
 			Email:        helpers.StrPtr("notokens@example.com"),
@@ -297,7 +297,7 @@ func TestAuthRepository_DeleteRefreshTokenByUserId(t *testing.T) {
 	})
 
 	t.Run("Returns error for non-existent user", func(t *testing.T) {
-		CleanTables(t)
+		cleanTables(t)
 
 		err := authRepo.DeleteRefreshTokenByUserId(ctx, 99999)
 		assert.Error(t, err, "Should error when deleting tokens for non-existent user")

@@ -157,6 +157,9 @@ func (r *exerciseRepository) Update(ctx context.Context, id uint64, ownerId uint
 				WHEN @description::text IS NOT NULL THEN @description::text
 				ELSE description
 			END,
+			body_part = COALESCE(@body_part::body_part, body_part),
+			exercise_type = COALESCE(@exercise_type::exercise_type, exercise_type),
+			equipment = COALESCE(@equipment::equipment, equipment),
 			is_public = COALESCE(@is_public, is_public)
 		WHERE id=@id
 			AND user_id=@owner_id
@@ -168,6 +171,9 @@ func (r *exerciseRepository) Update(ctx context.Context, id uint64, ownerId uint
 		"title":             patch.Title,
 		"description":       patch.Description,
 		"clear_description": patch.ClearDescription,
+		"body_part":         enumStringPtr(patch.BodyPart),
+		"exercise_type":     enumStringPtr(patch.ExerciseType),
+		"equipment":         enumStringPtr(patch.Equipment),
 		"is_public":         patch.IsPublic,
 		"id":                id,
 		"owner_id":          ownerId,
@@ -227,6 +233,14 @@ func (r *exerciseRepository) resolveOwnershipError(ctx context.Context, id uint6
 		return repository.ErrForbidden
 	}
 	return repository.ErrNotFound
+}
+
+func enumStringPtr[T interface{ String() string }](value *T) *string {
+	if value == nil {
+		return nil
+	}
+	str := (*value).String()
+	return &str
 }
 
 // Returns exerciseRepository with transaction support

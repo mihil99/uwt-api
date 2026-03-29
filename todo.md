@@ -176,15 +176,15 @@ This file tracks all implementation tasks in order of completion. Check off item
   - Update ExerciseCreate, ExerciseUpdate, ExerciseResponse
   - Add json tags and validation
 
-- [ ] **5. Update Exercise repository SQL queries**
+- [x] **5. Update Exercise repository SQL queries**
   - Add new fields to INSERT/UPDATE/SELECT queries
   - Update named args in Create/Update methods
 
-- [ ] **6. Update Exercise service validation**
+- [x] **6. Update Exercise service validation**
   - Add validation for new enum fields
   - Ensure required fields are present
 
-- [ ] **7. Update Exercise repository tests**
+- [x] **7. Update Exercise repository tests**
   - Add test cases for new fields
   - Test enum handling
 

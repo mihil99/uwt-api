@@ -17,6 +17,15 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func validExerciseCreate(title string) *domain.ExerciseCreate {
+	return &domain.ExerciseCreate{
+		Title:        title,
+		BodyPart:     domain.BodyPartChest,
+		ExerciseType: domain.ExerciseTypeStrength,
+		Equipment:    domain.EquipmentBarbell,
+	}
+}
+
 func TestExerciseService_Create(t *testing.T) {
 	ctx := domain.ContextWithUserID(context.Background(), 42)
 	logger := logging.NewDiscard()
@@ -36,11 +45,7 @@ func TestExerciseService_Create(t *testing.T) {
 			}).
 			Return(nil)
 
-		req := &domain.ExerciseCreate{
-			Title:       "Test Exercise",
-			Description: nil,
-			IsPublic:    false,
-		}
+		req := validExerciseCreate("Test Exercise")
 		response, err := svc.Create(ctx, req)
 
 		assert.NoError(t, err)
@@ -66,7 +71,7 @@ func TestExerciseService_Create(t *testing.T) {
 			}).
 			Return(nil)
 
-		req := &domain.ExerciseCreate{Title: "  Trimmed Title  "}
+		req := validExerciseCreate("  Trimmed Title  ")
 		response, err := svc.Create(ctx, req)
 
 		assert.NoError(t, err)
@@ -77,7 +82,7 @@ func TestExerciseService_Create(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
 		svc := service.NewExerciseService(mockRepo, logger)
 
-		req := &domain.ExerciseCreate{Title: ""}
+		req := validExerciseCreate("")
 		response, err := svc.Create(ctx, req)
 
 		assert.Error(t, err)
@@ -92,7 +97,7 @@ func TestExerciseService_Create(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
 		svc := service.NewExerciseService(mockRepo, logger)
 
-		req := &domain.ExerciseCreate{Title: "   "}
+		req := validExerciseCreate("   ")
 		response, err := svc.Create(ctx, req)
 
 		assert.Error(t, err)
@@ -117,10 +122,8 @@ func TestExerciseService_Create(t *testing.T) {
 			}).
 			Return(nil)
 
-		req := &domain.ExerciseCreate{
-			Title:       "Test",
-			Description: helpers.StrPtr("Test description"),
-		}
+		req := validExerciseCreate("Test")
+		req.Description = helpers.StrPtr("Test description")
 		response, err := svc.Create(ctx, req)
 
 		assert.NoError(t, err)
@@ -143,10 +146,8 @@ func TestExerciseService_Create(t *testing.T) {
 			}).
 			Return(nil)
 
-		req := &domain.ExerciseCreate{
-			Title:       "Test",
-			Description: helpers.StrPtr("   Trimmed description   "),
-		}
+		req := validExerciseCreate("Test")
+		req.Description = helpers.StrPtr("   Trimmed description   ")
 		response, err := svc.Create(ctx, req)
 
 		assert.NoError(t, err)
@@ -158,10 +159,8 @@ func TestExerciseService_Create(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
 		svc := service.NewExerciseService(mockRepo, logger)
 
-		req := &domain.ExerciseCreate{
-			Title:       "Test",
-			Description: helpers.StrPtr("    "),
-		}
+		req := validExerciseCreate("Test")
+		req.Description = helpers.StrPtr("    ")
 		response, err := svc.Create(ctx, req)
 
 		assert.Error(t, err)
@@ -179,7 +178,7 @@ func TestExerciseService_Create(t *testing.T) {
 			Create(mock.Anything, mock.Anything).
 			Return(repository.ErrDatabase)
 
-		req := &domain.ExerciseCreate{Title: "Test"}
+		req := validExerciseCreate("Test")
 		response, err := svc.Create(ctx, req)
 
 		assert.Error(t, err)
@@ -198,7 +197,7 @@ func TestExerciseService_Create(t *testing.T) {
 			Create(mock.Anything, mock.Anything).
 			Return(errors.New("unknown error"))
 
-		req := &domain.ExerciseCreate{Title: "Test"}
+		req := validExerciseCreate("Test")
 		response, err := svc.Create(ctx, req)
 
 		assert.Error(t, err)
@@ -221,11 +220,59 @@ func TestExerciseService_Create(t *testing.T) {
 			}).
 			Return(nil)
 
-		req := &domain.ExerciseCreate{Title: "Test"}
+		req := validExerciseCreate("Test")
 		response, err := svc.Create(ctx, req)
 
 		assert.NoError(t, err)
 		assert.Equal(t, domain.Id(999), response.Id)
+	})
+
+	t.Run("Returns ValidationError when required metadata enums are missing", func(t *testing.T) {
+		tests := []struct {
+			name   string
+			field  string
+			mutate func(req *domain.ExerciseCreate)
+		}{
+			{
+				name:  "body part",
+				field: "body_part",
+				mutate: func(req *domain.ExerciseCreate) {
+					req.BodyPart = domain.BodyPartUnknown
+				},
+			},
+			{
+				name:  "exercise type",
+				field: "exercise_type",
+				mutate: func(req *domain.ExerciseCreate) {
+					req.ExerciseType = domain.ExerciseTypeUnknown
+				},
+			},
+			{
+				name:  "equipment",
+				field: "equipment",
+				mutate: func(req *domain.ExerciseCreate) {
+					req.Equipment = domain.EquipmentUnknown
+				},
+			},
+		}
+
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				mockRepo := mocks.NewMockExerciseRepository(t)
+				svc := service.NewExerciseService(mockRepo, logger)
+
+				req := validExerciseCreate("Test")
+				tt.mutate(req)
+				response, err := svc.Create(ctx, req)
+
+				assert.Error(t, err)
+				assert.Nil(t, response)
+
+				var validationErr *domain.ValidationError
+				assert.True(t, errors.As(err, &validationErr))
+				assert.Equal(t, tt.field, validationErr.Field)
+			})
+		}
 	})
 }
 
@@ -487,6 +534,49 @@ func TestExerciseService_Update(t *testing.T) {
 		assert.Equal(t, domain.Id(1), response.Id)
 	})
 
+	t.Run("Propagates metadata enum fields into update patch", func(t *testing.T) {
+		mockRepo := mocks.NewMockExerciseRepository(t)
+		svc := service.NewExerciseService(mockRepo, logger)
+
+		bodyPart := domain.BodyPartBack
+		exerciseType := domain.ExerciseTypeCardio
+		equipment := domain.EquipmentMachine
+
+		updatedExercise := &domain.Exercise{
+			Id:           1,
+			Title:        "Updated Title",
+			BodyPart:     bodyPart,
+			ExerciseType: exerciseType,
+			Equipment:    equipment,
+			CreatedAt:    time.Now().Add(-24 * time.Hour),
+			UpdatedAt:    time.Now(),
+		}
+
+		mockRepo.EXPECT().
+			Update(mock.Anything, uint64(1), uint64(42), mock.MatchedBy(func(patch *domain.ExercisePatch) bool {
+				return patch.BodyPart != nil &&
+					*patch.BodyPart == bodyPart &&
+					patch.ExerciseType != nil &&
+					*patch.ExerciseType == exerciseType &&
+					patch.Equipment != nil &&
+					*patch.Equipment == equipment
+			})).
+			Return(updatedExercise, nil)
+
+		req := &domain.ExerciseUpdate{
+			BodyPart:     &bodyPart,
+			ExerciseType: &exerciseType,
+			Equipment:    &equipment,
+		}
+		response, err := svc.Update(ctx, 1, req)
+
+		assert.NoError(t, err)
+		assert.NotNil(t, response)
+		assert.Equal(t, bodyPart, response.BodyPart)
+		assert.Equal(t, exerciseType, response.ExerciseType)
+		assert.Equal(t, equipment, response.Equipment)
+	})
+
 	t.Run("Trims whitespace from title before update", func(t *testing.T) {
 		mockRepo := mocks.NewMockExerciseRepository(t)
 		svc := service.NewExerciseService(mockRepo, logger)
@@ -633,6 +723,54 @@ func TestExerciseService_Update(t *testing.T) {
 		var validationErr *domain.ValidationError
 		assert.True(t, errors.As(err, &validationErr))
 		assert.Equal(t, "description", validationErr.Field)
+	})
+
+	t.Run("Returns ValidationError when update enum fields are UNKNOWN", func(t *testing.T) {
+		tests := []struct {
+			name  string
+			field string
+			build func() *domain.ExerciseUpdate
+		}{
+			{
+				name:  "body part",
+				field: "body_part",
+				build: func() *domain.ExerciseUpdate {
+					value := domain.BodyPartUnknown
+					return &domain.ExerciseUpdate{BodyPart: &value}
+				},
+			},
+			{
+				name:  "exercise type",
+				field: "exercise_type",
+				build: func() *domain.ExerciseUpdate {
+					value := domain.ExerciseTypeUnknown
+					return &domain.ExerciseUpdate{ExerciseType: &value}
+				},
+			},
+			{
+				name:  "equipment",
+				field: "equipment",
+				build: func() *domain.ExerciseUpdate {
+					value := domain.EquipmentUnknown
+					return &domain.ExerciseUpdate{Equipment: &value}
+				},
+			},
+		}
+
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				mockRepo := mocks.NewMockExerciseRepository(t)
+				svc := service.NewExerciseService(mockRepo, logger)
+
+				response, err := svc.Update(ctx, 1, tt.build())
+				assert.Error(t, err)
+				assert.Nil(t, response)
+
+				var validationErr *domain.ValidationError
+				assert.True(t, errors.As(err, &validationErr))
+				assert.Equal(t, tt.field, validationErr.Field)
+			})
+		}
 	})
 
 	t.Run("Returns NotFoundError when exercise doesn't exist", func(t *testing.T) {

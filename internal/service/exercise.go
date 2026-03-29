@@ -37,6 +37,15 @@ func (s *exerciseService) Create(ctx context.Context, exerciseCreate *domain.Exe
 		s.logger.Info().Msg("exerciseCreate.Title is empty")
 		return nil, &domain.ValidationError{Field: "title", Message: "Title is required"}
 	}
+	if err := validateRequiredEnum("body_part", "Body part", exerciseCreate.BodyPart, domain.BodyPartUnknown); err != nil {
+		return nil, err
+	}
+	if err := validateRequiredEnum("exercise_type", "Exercise type", exerciseCreate.ExerciseType, domain.ExerciseTypeUnknown); err != nil {
+		return nil, err
+	}
+	if err := validateRequiredEnum("equipment", "Equipment", exerciseCreate.Equipment, domain.EquipmentUnknown); err != nil {
+		return nil, err
+	}
 	description, err := normalizeOptionalDescription(exerciseCreate.Description)
 	if err != nil {
 		return nil, err
@@ -125,10 +134,22 @@ func (s *exerciseService) Update(ctx context.Context, id uint64, exerciseUpdate 
 			return nil, &domain.ValidationError{Field: "title", Message: "Title cannot be empty"}
 		}
 	}
+	if err := validateOptionalEnum("body_part", "Body part", exerciseUpdate.BodyPart, domain.BodyPartUnknown); err != nil {
+		return nil, err
+	}
+	if err := validateOptionalEnum("exercise_type", "Exercise type", exerciseUpdate.ExerciseType, domain.ExerciseTypeUnknown); err != nil {
+		return nil, err
+	}
+	if err := validateOptionalEnum("equipment", "Equipment", exerciseUpdate.Equipment, domain.EquipmentUnknown); err != nil {
+		return nil, err
+	}
 
 	patch := &domain.ExercisePatch{
-		Title:    exerciseUpdate.Title,
-		IsPublic: exerciseUpdate.IsPublic,
+		Title:        exerciseUpdate.Title,
+		BodyPart:     exerciseUpdate.BodyPart,
+		ExerciseType: exerciseUpdate.ExerciseType,
+		Equipment:    exerciseUpdate.Equipment,
+		IsPublic:     exerciseUpdate.IsPublic,
 	}
 	if exerciseUpdate.DescriptionSet {
 		description, err := normalizeOptionalDescription(exerciseUpdate.Description)
@@ -212,6 +233,26 @@ func normalizeOptionalDescription(description *string) (*string, error) {
 		}
 	}
 	return &trimmed, nil
+}
+
+func validateRequiredEnum[T comparable](field string, fieldLabel string, value T, unknown T) error {
+	if value == unknown {
+		return &domain.ValidationError{
+			Field:   field,
+			Message: fieldLabel + " is required",
+		}
+	}
+	return nil
+}
+
+func validateOptionalEnum[T comparable](field string, fieldLabel string, value *T, unknown T) error {
+	if value != nil && *value == unknown {
+		return &domain.ValidationError{
+			Field:   field,
+			Message: fieldLabel + " cannot be UNKNOWN",
+		}
+	}
+	return nil
 }
 
 func toExerciseResponse(exercise *domain.Exercise) *domain.ExerciseResponse {

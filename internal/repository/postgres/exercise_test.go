@@ -160,6 +160,27 @@ func TestExerciseRepository_Create(t *testing.T) {
 		assert.Less(t, beforeCreationTime, foundEx.UpdatedAt, "Db time should be after start of test time")
 		assert.Equal(t, foundEx.CreatedAt, foundEx.UpdatedAt, "When creating exercise, createdAt and updatedAt should be equal")
 	})
+	t.Run("Persists enum metadata fields", func(t *testing.T) {
+		cleanTables(t)
+
+		ex := domain.Exercise{
+			Title:        "Metadata exercise",
+			BodyPart:     domain.BodyPartBack,
+			ExerciseType: domain.ExerciseTypeStrength,
+			Equipment:    domain.EquipmentDumbbell,
+			IsPublic:     true,
+		}
+		err := r.Create(ctx, &ex)
+		require.NoError(t, err, "Creation with metadata should work")
+
+		foundEx, err := r.GetById(ctx, ex.Id)
+		require.NoError(t, err, "No exercise found after creation")
+		require.NotNil(t, foundEx, "No exercise found after creation")
+
+		assert.Equal(t, domain.BodyPartBack, foundEx.BodyPart)
+		assert.Equal(t, domain.ExerciseTypeStrength, foundEx.ExerciseType)
+		assert.Equal(t, domain.EquipmentDumbbell, foundEx.Equipment)
+	})
 }
 
 func TestExerciseRepository_GetById(t *testing.T) {
@@ -325,6 +346,45 @@ func TestExerciseRepository_Update(t *testing.T) {
 		require.NoError(t, err, "Update operation should work")
 		require.NotNil(t, updatedExercise.Description)
 		assert.Equal(t, "unchanged", *updatedExercise.Description)
+	})
+	t.Run("Updates enum metadata fields when provided", func(t *testing.T) {
+		cleanTables(t)
+		user := domain.User{}
+		err := u.Create(ctx, &user)
+		require.NoError(t, err, "Need user before updating owned exercise")
+
+		ex := domain.Exercise{
+			UserId:       &user.Id,
+			Title:        "Test exercise",
+			BodyPart:     domain.BodyPartChest,
+			ExerciseType: domain.ExerciseTypeStrength,
+			Equipment:    domain.EquipmentBarbell,
+			IsPublic:     false,
+		}
+		err = r.Create(ctx, &ex)
+		require.NoError(t, err, "Need exercise before updating")
+
+		bodyPart := domain.BodyPartLegs
+		exerciseType := domain.ExerciseTypePlyometric
+		equipment := domain.EquipmentMachine
+
+		exPatch := domain.ExercisePatch{
+			BodyPart:     &bodyPart,
+			ExerciseType: &exerciseType,
+			Equipment:    &equipment,
+		}
+		updatedExercise, err := r.Update(ctx, ex.Id, user.Id, &exPatch)
+		require.NoError(t, err, "Update operation should work")
+		require.NotNil(t, updatedExercise, "Updated exercise should not be nil")
+		assert.Equal(t, bodyPart, updatedExercise.BodyPart)
+		assert.Equal(t, exerciseType, updatedExercise.ExerciseType)
+		assert.Equal(t, equipment, updatedExercise.Equipment)
+
+		foundEx, err := r.GetById(ctx, ex.Id)
+		require.NoError(t, err, "Need to check database values after update")
+		assert.Equal(t, bodyPart, foundEx.BodyPart)
+		assert.Equal(t, exerciseType, foundEx.ExerciseType)
+		assert.Equal(t, equipment, foundEx.Equipment)
 	})
 }
 

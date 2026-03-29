@@ -76,32 +76,42 @@ func (s *authService) Register(ctx context.Context, userCreate *domain.UserCreat
 func (s *authService) Login(ctx context.Context, userLogin *domain.UserLogin) (*domain.TokenPairResponse, error) {
 	passwordHash, id, err := s.authRepo.GetPasswordHashAndIdByEmail(ctx, userLogin.Email)
 
-	// Use dummy hash for timing attack prevention when user not found
+	userExists := true
+	// Use dummy hash for timing attack prevention when user not found.
 	var hashToCompare string
 	if err != nil {
 		if errors.Is(err, repository.ErrNotFound) {
-			// User not found - use dummy hash to maintain constant timing
+			// User not found - use dummy hash to maintain constant timing.
 			s.logger.Info().
 				Str("email", userLogin.Email).
 				Msg("login attempt for non-existent email")
+			userExists = false
 			hashToCompare = s.dummyHash
 		} else {
-			// Database or other error - log with context
+			// Database or other error - log with context.
 			s.logger.Error().
 				Err(err).
 				Str("operation", "login").
 				Str("email", userLogin.Email).
 				Msg("failed to retrieve password hash")
+			return nil, &domain.InternalServerError{Message: "Login failed"}
 		}
-		return nil, &domain.InternalServerError{Message: "Login failed"}
+	} else {
+		if passwordHash == nil || id == nil {
+			s.logger.Error().
+				Str("operation", "login").
+				Str("email", userLogin.Email).
+				Msg("missing credentials in auth repository response")
+			return nil, &domain.InternalServerError{Message: "Login failed"}
+		}
+		hashToCompare = *passwordHash
 	}
 
-	hashToCompare = *passwordHash
-	// Always perform password comparison (constant time)
+	// Always perform password comparison (constant time).
 	match, _ := argon2id.ComparePasswordAndHash(userLogin.Password, hashToCompare)
 
-	// Only proceed if user exists AND password matches
-	if match {
+	// Only proceed if user exists and password matches.
+	if userExists && match {
 		token, refreshToken, err := issueTokens(*id)
 		if err != nil {
 			s.logger.Error().Err(err).Msg("failed to issue tokens")
@@ -120,8 +130,10 @@ func (s *authService) Login(ctx context.Context, userLogin *domain.UserLogin) (*
 		}, nil
 	}
 
-	// Generic error for both "user not found" and "invalid password"
-	s.logger.Error().Err(err).Str("email", userLogin.Email).Msg("failed to log in")
+	// Generic error for both "user not found" and "invalid password".
+	s.logger.Info().
+		Str("email", userLogin.Email).
+		Msg("invalid login credentials")
 	return nil, &domain.UnauthorizedError{Message: "Invalid credentials"}
 }
 

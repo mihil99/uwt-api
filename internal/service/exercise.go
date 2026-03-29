@@ -43,9 +43,12 @@ func (s *exerciseService) Create(ctx context.Context, exerciseCreate *domain.Exe
 	}
 
 	exercise := domain.Exercise{
-		Title:       title,
-		Description: description,
-		IsPublic:    exerciseCreate.IsPublic,
+		Title:        title,
+		Description:  description,
+		BodyPart:     exerciseCreate.BodyPart,
+		ExerciseType: exerciseCreate.ExerciseType,
+		Equipment:    exerciseCreate.Equipment,
+		IsPublic:     exerciseCreate.IsPublic,
 	}
 	actorUserId, ok := domain.UserIDFromContext(ctx)
 	if !ok {
@@ -213,13 +216,16 @@ func normalizeOptionalDescription(description *string) (*string, error) {
 
 func toExerciseResponse(exercise *domain.Exercise) *domain.ExerciseResponse {
 	return &domain.ExerciseResponse{
-		Id:          domain.Id(exercise.Id),
-		UserId:      helpers.DomainIdPtr(exercise.UserId),
-		Title:       exercise.Title,
-		Description: exercise.Description,
-		IsPublic:    exercise.IsPublic,
-		CreatedAt:   exercise.CreatedAt,
-		UpdatedAt:   exercise.UpdatedAt,
-		DeletedAt:   exercise.DeletedAt,
+		Id:           domain.Id(exercise.Id),
+		UserId:       helpers.DomainIdPtr(exercise.UserId),
+		Title:        exercise.Title,
+		Description:  exercise.Description,
+		BodyPart:     exercise.BodyPart,
+		ExerciseType: exercise.ExerciseType,
+		Equipment:    exercise.Equipment,
+		IsPublic:     exercise.IsPublic,
+		CreatedAt:    exercise.CreatedAt,
+		UpdatedAt:    exercise.UpdatedAt,
+		DeletedAt:    exercise.DeletedAt,
 	}
 }

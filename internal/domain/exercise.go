@@ -30,7 +30,10 @@ type ExercisePatch struct {
 	Title            *string `db:"title"`
 	Description      *string `db:"description"`
 	ClearDescription bool    `db:"-"`
-	IsPublic         *bool   `db:"is_public"`
+	BodyPart         *BodyPart
+	ExerciseType     *ExerciseType
+	Equipment        *Equipment
+	IsPublic         *bool `db:"is_public"`
 }
 
 // ExerciseRepository defines the interface for exercise data access operations.
@@ -54,14 +57,17 @@ type ExerciseService interface {
 
 // ExerciseResponse is the response DTO for exercise retrieval operations.
 type ExerciseResponse struct {
-	Id          Id         `json:"id"`
-	UserId      *Id        `json:"userId,omitempty"`
-	Title       string     `json:"title"`
-	Description *string    `json:"description"`
-	IsPublic    bool       `json:"is_public"`
-	CreatedAt   time.Time  `json:"created_at"`
-	UpdatedAt   time.Time  `json:"updated_at"`
-	DeletedAt   *time.Time `json:"deleted_at"`
+	Id           Id           `json:"id"`
+	UserId       *Id          `json:"userId,omitempty"`
+	Title        string       `json:"title"`
+	Description  *string      `json:"description"`
+	BodyPart     BodyPart     `json:"body_part"`
+	ExerciseType ExerciseType `json:"exercise_type"`
+	Equipment    Equipment    `json:"equipment"`
+	IsPublic     bool         `json:"is_public"`
+	CreatedAt    time.Time    `json:"created_at"`
+	UpdatedAt    time.Time    `json:"updated_at"`
+	DeletedAt    *time.Time   `json:"deleted_at"`
 }
 
 // ExerciseUri is the URI parameter binding for exercise endpoints.
@@ -71,16 +77,22 @@ type ExerciseUri struct {
 
 // ExerciseCreate is the request DTO for exercise creation.
 type ExerciseCreate struct {
-	Title       string  `json:"title" binding:"required,min=1,max=255"`
-	Description *string `json:"description" binding:"omitempty,max=1000"`
-	IsPublic    bool    `json:"is_public"`
+	Title        string       `json:"title" binding:"required,min=1,max=255"`
+	Description  *string      `json:"description" binding:"omitempty,max=1000"`
+	BodyPart     BodyPart     `json:"body_part" binding:"omitempty,oneof=0 1 2 3 4 5 6 7"`
+	ExerciseType ExerciseType `json:"exercise_type" binding:"omitempty,oneof=0 1 2 3 4"`
+	Equipment    Equipment    `json:"equipment" binding:"omitempty,oneof=0 1 2 3 4 5 6 7 8"`
+	IsPublic     bool         `json:"is_public"`
 }
 
 // ExerciseUpdate is the request DTO for exercise updates.
 // All fields are optional for partial updates.
 type ExerciseUpdate struct {
-	Title          *string `json:"title,omitempty" binding:"omitempty,min=1,max=255"`
-	Description    *string `json:"description,omitempty" binding:"omitempty,max=1000"`
-	DescriptionSet bool    `json:"-"`
-	IsPublic       *bool   `json:"is_public,omitempty"`
+	Title          *string       `json:"title,omitempty" binding:"omitempty,min=1,max=255"`
+	Description    *string       `json:"description,omitempty" binding:"omitempty,max=1000"`
+	BodyPart       *BodyPart     `json:"body_part,omitempty" binding:"omitempty,oneof=0 1 2 3 4 5 6 7"`
+	ExerciseType   *ExerciseType `json:"exercise_type,omitempty" binding:"omitempty,oneof=0 1 2 3 4"`
+	Equipment      *Equipment    `json:"equipment,omitempty" binding:"omitempty,oneof=0 1 2 3 4 5 6 7 8"`
+	DescriptionSet bool          `json:"-"`
+	IsPublic       *bool         `json:"is_public,omitempty"`
 }

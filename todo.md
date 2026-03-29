@@ -172,7 +172,7 @@ This file tracks all implementation tasks in order of completion. Check off item
   - Update Exercise struct with new enum fields
   - Add db tags
 
-- [ ] **4. Update Exercise DTOs with new fields**
+- [x] **4. Update Exercise DTOs with new fields**
   - Update ExerciseCreate, ExerciseUpdate, ExerciseResponse
   - Add json tags and validation
 

@@ -42,16 +42,19 @@ func (r *exerciseRepository) querier() interface {
 // Mutates the exercise pointer to populate id and timestamps from the database.
 func (r *exerciseRepository) Create(ctx context.Context, ex *domain.Exercise) error {
 	queryStr := `
-			INSERT INTO exercises (user_id, title, description, is_public)
-			VALUES (@userId, @title, @description, @is_public)
-			RETURNING id, user_id, title, description, is_public, created_at, updated_at, deleted_at
+			INSERT INTO exercises (user_id, title, description, body_part, exercise_type, equipment, is_public)
+			VALUES (@userId, @title, @description, @body_part, @exercise_type, @equipment, @is_public)
+			RETURNING id, user_id, title, description, body_part, exercise_type, equipment, is_public, created_at, updated_at, deleted_at
 	`
 
 	rows, err := r.querier().Query(ctx, queryStr, pgx.NamedArgs{
-		"userId":      ex.UserId,
-		"title":       ex.Title,
-		"description": ex.Description,
-		"is_public":   ex.IsPublic,
+		"userId":        ex.UserId,
+		"title":         ex.Title,
+		"description":   ex.Description,
+		"body_part":     ex.BodyPart.String(),
+		"exercise_type": ex.ExerciseType.String(),
+		"equipment":     ex.Equipment.String(),
+		"is_public":     ex.IsPublic,
 	})
 	if err != nil {
 		return fmt.Errorf("%w: %v", repository.ErrDatabase, err)
@@ -70,7 +73,7 @@ func (r *exerciseRepository) Create(ctx context.Context, ex *domain.Exercise) er
 // Returns error if exercise not found.
 func (r *exerciseRepository) GetById(ctx context.Context, id uint64) (*domain.Exercise, error) {
 	queryStr := `
-		SELECT id, user_id, title, description, is_public, created_at, updated_at, deleted_at
+		SELECT id, user_id, title, description, body_part, exercise_type, equipment, is_public, created_at, updated_at, deleted_at
 		FROM exercises
 		WHERE id=@id
 			AND deleted_at IS NULL
@@ -113,7 +116,7 @@ func (r *exerciseRepository) List(ctx context.Context, limit *uint, offset *uint
 	}
 
 	queryStr := `
-		SELECT id, user_id, title, description, is_public, created_at, updated_at, deleted_at
+		SELECT id, user_id, title, description, body_part, exercise_type, equipment, is_public, created_at, updated_at, deleted_at
 		FROM exercises
 		WHERE deleted_at IS NULL
 		ORDER BY id ASC
@@ -158,7 +161,7 @@ func (r *exerciseRepository) Update(ctx context.Context, id uint64, ownerId uint
 		WHERE id=@id
 			AND user_id=@owner_id
 			AND deleted_at IS NULL
-		RETURNING id, user_id, title, description, is_public, created_at, updated_at, deleted_at
+		RETURNING id, user_id, title, description, body_part, exercise_type, equipment, is_public, created_at, updated_at, deleted_at
 	`
 
 	rows, err := r.querier().Query(ctx, queryStr, pgx.NamedArgs{

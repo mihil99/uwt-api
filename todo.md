@@ -168,7 +168,7 @@ This file tracks all implementation tasks in order of completion. Check off item
   - Add columns: `body_part`, `exercise_type`, `equipment` (as enum types)
   - Run migration
 
-- [ ] **3. Update Exercise domain entity with new fields**
+- [x] **3. Update Exercise domain entity with new fields**
   - Update Exercise struct with new enum fields
   - Add db tags
 

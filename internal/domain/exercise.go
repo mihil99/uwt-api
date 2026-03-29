@@ -15,9 +15,9 @@ type Exercise struct {
 	UserId       *uint64      `db:"user_id"`
 	Title        string       `db:"title"`
 	Description  *string      `db:"description"`
-	BodyPart     BodyPart     `db:"-"`
-	ExerciseType ExerciseType `db:"-"`
-	Equipment    Equipment    `db:"-"`
+	BodyPart     BodyPart     `db:"body_part"`
+	ExerciseType ExerciseType `db:"exercise_type"`
+	Equipment    Equipment    `db:"equipment"`
 	IsPublic     bool         `db:"is_public"`
 	CreatedAt    time.Time    `db:"created_at"`
 	UpdatedAt    time.Time    `db:"updated_at"`

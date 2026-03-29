@@ -12,12 +12,12 @@ import (
 
 // RegisterRoutes sets up all HTTP routes for the application.
 // Configures v1 API routes for workouts, exercises, users, and authentication.
-func RegisterRoutes(router *gin.Engine, exerciseService *domain.ExerciseService, authService *domain.AuthService) {
+func RegisterRoutes(router *gin.Engine, exerciseService domain.ExerciseService, authService domain.AuthService) {
 	handlerStub := func(c *gin.Context) {
 		c.String(200, "[%s] %s", c.Request.Method, c.Request.URL.Path)
 	}
-	exerciseHandler := handler.NewExerciseHandler(*exerciseService)
-	authHandler := handler.NewAuthHandler(*authService)
+	exerciseHandler := handler.NewExerciseHandler(exerciseService)
+	authHandler := handler.NewAuthHandler(authService)
 	healthHandler := handler.NewHealthHandler()
 	authRateLimiter := middleware.NewRateLimitMiddleware(10, time.Minute)
 	authMiddleware := middleware.AuthMiddleware()

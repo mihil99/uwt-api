@@ -56,6 +56,6 @@ func Create() (*gin.Engine, *pgxpool.Pool) {
 	authRepository := postgres.NewAuthRepository(dbPool)
 	userRepository := postgres.NewUserRepository(dbPool)
 	authService := service.NewAuthService(authRepository, userRepository, logger)
-	http.RegisterRoutes(server, &exerciseService, &authService)
+	http.RegisterRoutes(server, exerciseService, authService)
 	return server, dbPool
 }

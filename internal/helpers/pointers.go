@@ -1,6 +1,8 @@
 // Package helpers provides utility functions for common operations.
 package helpers
 
+import "github.com/mihil99/uwt-api/internal/domain"
+
 // StrPtr returns a pointer to the provided string value.
 func StrPtr(s string) *string {
 	return &s
@@ -29,4 +31,13 @@ func UintPtr(u uint) *uint {
 // BoolPtr returns a pointer to the provided bool value.
 func BoolPtr(b bool) *bool {
 	return &b
+}
+
+// DomainIdPtr converts a uint64 pointer to a domain.Id pointer.
+func DomainIdPtr(u *uint64) *domain.Id {
+	if u == nil {
+		return nil
+	}
+	id := domain.Id(*u)
+	return &id
 }

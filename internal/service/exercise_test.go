@@ -14,6 +14,7 @@ import (
 	"github.com/mihil99/uwt-api/internal/service"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
 )
 
 func TestExerciseService_Create(t *testing.T) {
@@ -125,6 +126,49 @@ func TestExerciseService_Create(t *testing.T) {
 		assert.NoError(t, err)
 		assert.NotNil(t, response.Description)
 		assert.Equal(t, "Test description", *response.Description)
+	})
+
+	t.Run("Trims whitespace from description", func(t *testing.T) {
+		mockRepo := mocks.NewMockExerciseRepository(t)
+		svc := service.NewExerciseService(mockRepo, logger)
+
+		mockRepo.EXPECT().
+			Create(mock.Anything, mock.MatchedBy(func(ex *domain.Exercise) bool {
+				return ex.Description != nil && *ex.Description == "Trimmed description"
+			})).
+			Run(func(ctx context.Context, ex *domain.Exercise) {
+				ex.Id = 1
+				ex.CreatedAt = time.Now()
+				ex.UpdatedAt = time.Now()
+			}).
+			Return(nil)
+
+		req := &domain.ExerciseCreate{
+			Title:       "Test",
+			Description: helpers.StrPtr("   Trimmed description   "),
+		}
+		response, err := svc.Create(ctx, req)
+
+		assert.NoError(t, err)
+		require.NotNil(t, response.Description)
+		assert.Equal(t, "Trimmed description", *response.Description)
+	})
+
+	t.Run("Returns ValidationError when description is whitespace-only", func(t *testing.T) {
+		mockRepo := mocks.NewMockExerciseRepository(t)
+		svc := service.NewExerciseService(mockRepo, logger)
+
+		req := &domain.ExerciseCreate{
+			Title:       "Test",
+			Description: helpers.StrPtr("    "),
+		}
+		response, err := svc.Create(ctx, req)
+
+		assert.Error(t, err)
+		assert.Nil(t, response)
+		var validationErr *domain.ValidationError
+		assert.True(t, errors.As(err, &validationErr))
+		assert.Equal(t, "description", validationErr.Field)
 	})
 
 	t.Run("Returns InternalServerError on repository database error", func(t *testing.T) {
@@ -542,6 +586,53 @@ func TestExerciseService_Update(t *testing.T) {
 
 		assert.NoError(t, err)
 		assert.Nil(t, response.Description)
+	})
+
+	t.Run("Trims description during update when provided", func(t *testing.T) {
+		mockRepo := mocks.NewMockExerciseRepository(t)
+		svc := service.NewExerciseService(mockRepo, logger)
+
+		updatedExercise := &domain.Exercise{
+			Id:          1,
+			Title:       "Original Title",
+			Description: helpers.StrPtr("Trimmed"),
+			IsPublic:    false,
+			CreatedAt:   time.Now(),
+			UpdatedAt:   time.Now(),
+		}
+
+		mockRepo.EXPECT().
+			Update(mock.Anything, uint64(1), uint64(42), mock.MatchedBy(func(patch *domain.ExercisePatch) bool {
+				return patch.Description != nil && *patch.Description == "Trimmed"
+			})).
+			Return(updatedExercise, nil)
+
+		req := &domain.ExerciseUpdate{
+			Description:    helpers.StrPtr("  Trimmed  "),
+			DescriptionSet: true,
+		}
+		response, err := svc.Update(ctx, 1, req)
+
+		assert.NoError(t, err)
+		require.NotNil(t, response.Description)
+		assert.Equal(t, "Trimmed", *response.Description)
+	})
+
+	t.Run("Returns ValidationError when update description is whitespace-only", func(t *testing.T) {
+		mockRepo := mocks.NewMockExerciseRepository(t)
+		svc := service.NewExerciseService(mockRepo, logger)
+
+		req := &domain.ExerciseUpdate{
+			Description:    helpers.StrPtr("   "),
+			DescriptionSet: true,
+		}
+		response, err := svc.Update(ctx, 1, req)
+
+		assert.Error(t, err)
+		assert.Nil(t, response)
+		var validationErr *domain.ValidationError
+		assert.True(t, errors.As(err, &validationErr))
+		assert.Equal(t, "description", validationErr.Field)
 	})
 
 	t.Run("Returns NotFoundError when exercise doesn't exist", func(t *testing.T) {

@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/mihil99/uwt-api/internal/domain"
+	"github.com/mihil99/uwt-api/internal/helpers"
 	"github.com/mihil99/uwt-api/internal/repository"
 	"github.com/rs/zerolog"
 )
@@ -30,17 +31,20 @@ func NewExerciseService(repo domain.ExerciseRepository, logger *zerolog.Logger) 
 // Create creates a new exercise.
 // Validates and trims the title before creation.
 // Returns error if title is empty or creation fails.
-// TODO: needs validation
 func (s *exerciseService) Create(ctx context.Context, exerciseCreate *domain.ExerciseCreate) (*domain.ExerciseCreateResponse, error) {
-	exerciseCreate.Title = strings.TrimSpace(exerciseCreate.Title)
-	if exerciseCreate.Title == "" {
+	title := strings.TrimSpace(exerciseCreate.Title)
+	if title == "" {
 		s.logger.Info().Msg("exerciseCreate.Title is empty")
 		return nil, &domain.ValidationError{Field: "title", Message: "Title is required"}
 	}
+	description, err := normalizeOptionalDescription(exerciseCreate.Description)
+	if err != nil {
+		return nil, err
+	}
 
 	exercise := domain.Exercise{
-		Title:       strings.TrimSpace(exerciseCreate.Title),
-		Description: exerciseCreate.Description,
+		Title:       title,
+		Description: description,
 		IsPublic:    exerciseCreate.IsPublic,
 	}
 	actorUserId, ok := domain.UserIDFromContext(ctx)
@@ -59,7 +63,7 @@ func (s *exerciseService) Create(ctx context.Context, exerciseCreate *domain.Exe
 	}
 	response := &domain.ExerciseCreateResponse{
 		Id:          domain.Id(exercise.Id),
-		UserId:      (*domain.Id)(exercise.UserId),
+		UserId:      helpers.DomainIdPtr(exercise.UserId),
 		Title:       exercise.Title,
 		Description: exercise.Description,
 		IsPublic:    exercise.IsPublic,
@@ -90,7 +94,7 @@ func (s *exerciseService) GetById(ctx context.Context, id uint64) (*domain.Exerc
 	}
 	response := &domain.ExerciseResponse{
 		Id:          domain.Id(exercise.Id),
-		UserId:      (*domain.Id)(exercise.UserId),
+		UserId:      helpers.DomainIdPtr(exercise.UserId),
 		Title:       exercise.Title,
 		Description: exercise.Description,
 		IsPublic:    exercise.IsPublic,
@@ -117,7 +121,7 @@ func (s *exerciseService) List(ctx context.Context, limit *uint, offset *uint) (
 	for _, exercise := range exercises {
 		response := domain.ExerciseResponse{
 			Id:          domain.Id(exercise.Id),
-			UserId:      (*domain.Id)(exercise.UserId),
+			UserId:      helpers.DomainIdPtr(exercise.UserId),
 			Title:       exercise.Title,
 			Description: exercise.Description,
 			IsPublic:    exercise.IsPublic,
@@ -152,7 +156,11 @@ func (s *exerciseService) Update(ctx context.Context, id uint64, exerciseUpdate 
 		IsPublic: exerciseUpdate.IsPublic,
 	}
 	if exerciseUpdate.DescriptionSet {
-		patch.Description = exerciseUpdate.Description
+		description, err := normalizeOptionalDescription(exerciseUpdate.Description)
+		if err != nil {
+			return nil, err
+		}
+		patch.Description = description
 		if exerciseUpdate.Description == nil {
 			patch.ClearDescription = true
 		}
@@ -182,7 +190,7 @@ func (s *exerciseService) Update(ctx context.Context, id uint64, exerciseUpdate 
 	}
 	response := &domain.ExerciseUpdateResponse{
 		Id:          domain.Id(exercise.Id),
-		UserId:      (*domain.Id)(exercise.UserId),
+		UserId:      helpers.DomainIdPtr(exercise.UserId),
 		Title:       exercise.Title,
 		Description: exercise.Description,
 		IsPublic:    exercise.IsPublic,
@@ -224,4 +232,18 @@ func (s *exerciseService) Delete(ctx context.Context, id uint64) error {
 		return &domain.InternalServerError{Message: "Failed to delete exercise"}
 	}
 	return nil
+}
+
+func normalizeOptionalDescription(description *string) (*string, error) {
+	if description == nil {
+		return nil, nil
+	}
+	trimmed := strings.TrimSpace(*description)
+	if trimmed == "" {
+		return nil, &domain.ValidationError{
+			Field:   "description",
+			Message: "Description cannot be empty or whitespace-only",
+		}
+	}
+	return &trimmed, nil
 }

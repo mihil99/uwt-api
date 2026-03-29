@@ -163,7 +163,7 @@ This file tracks all implementation tasks in order of completion. Check off item
   - Create enums for BodyPart, ExerciseType, Equipment in `internal/domain/enums.go`
   - Add to Exercise struct in `internal/domain/exercise.go`
 
-- [ ] **2. Create migration to add new Exercise columns**
+- [x] **2. Create migration to add new Exercise columns**
   - Create migration file in `db/migrations/`
   - Add columns: `body_part`, `exercise_type`, `equipment` (as enum types)
   - Run migration

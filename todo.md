@@ -134,12 +134,12 @@ This file tracks all implementation tasks in order of completion. Check off item
   - `ExerciseCreateResponse` and `ExerciseUpdateResponse` are aliases without added fields
   - Use `ExerciseResponse` directly
 
-- [ ] **T7. Extract DTO conversion helper functions**
+- [x] **T7. Extract DTO conversion helper functions**
   - **File:** `internal/service/exercise.go` (all methods)
   - Manual field-by-field copying is error-prone
   - Create `toEntity()` and `toResponse()` helper functions
 
-- [ ] **T8. Create .env.example file**
+- [x] **T8. Create .env.example file**
   - Document all required environment variables
   - Add comments explaining each variable
   - **Location:** Root directory

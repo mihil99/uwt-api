@@ -24,9 +24,10 @@ type Exercise struct {
 // ExercisePatch represents partial update fields for an exercise.
 // Used for PATCH operations where only non-nil fields are updated.
 type ExercisePatch struct {
-	Title       *string `db:"title"`
-	Description *string `db:"description"`
-	IsPublic    *bool   `db:"is_public"`
+	Title            *string `db:"title"`
+	Description      *string `db:"description"`
+	ClearDescription bool    `db:"-"`
+	IsPublic         *bool   `db:"is_public"`
 }
 
 // ExerciseRepository defines the interface for exercise data access operations.
@@ -75,9 +76,10 @@ type ExerciseCreate struct {
 // ExerciseUpdate is the request DTO for exercise updates.
 // All fields are optional for partial updates.
 type ExerciseUpdate struct {
-	Title       *string `json:"title,omitempty" binding:"omitempty,min=1,max=255"`
-	Description *string `json:"description,omitempty" binding:"omitempty,max=1000"`
-	IsPublic    *bool   `json:"is_public,omitempty"`
+	Title          *string `json:"title,omitempty" binding:"omitempty,min=1,max=255"`
+	Description    *string `json:"description,omitempty" binding:"omitempty,max=1000"`
+	DescriptionSet bool    `json:"-"`
+	IsPublic       *bool   `json:"is_public,omitempty"`
 }
 
 // ExerciseCreateResponse is the response DTO for exercise creation.

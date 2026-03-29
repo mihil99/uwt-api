@@ -148,9 +148,14 @@ func (s *exerciseService) Update(ctx context.Context, id uint64, exerciseUpdate 
 	}
 
 	patch := &domain.ExercisePatch{
-		Title:       exerciseUpdate.Title,
-		Description: exerciseUpdate.Description,
-		IsPublic:    exerciseUpdate.IsPublic,
+		Title:    exerciseUpdate.Title,
+		IsPublic: exerciseUpdate.IsPublic,
+	}
+	if exerciseUpdate.DescriptionSet {
+		patch.Description = exerciseUpdate.Description
+		if exerciseUpdate.Description == nil {
+			patch.ClearDescription = true
+		}
 	}
 
 	exercise, err := s.repo.Update(ctx, id, actorUserId, patch)

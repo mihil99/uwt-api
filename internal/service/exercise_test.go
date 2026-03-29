@@ -506,12 +506,42 @@ func TestExerciseService_Update(t *testing.T) {
 			Return(updatedExercise, nil)
 
 		req := &domain.ExerciseUpdate{
-			Description: helpers.StrPtr("New Description"),
+			Description:    helpers.StrPtr("New Description"),
+			DescriptionSet: true,
 		}
 		response, err := svc.Update(ctx, 1, req)
 
 		assert.NoError(t, err)
 		assert.Equal(t, "New Description", *response.Description)
+	})
+
+	t.Run("Can clear description when explicitly set to null", func(t *testing.T) {
+		mockRepo := mocks.NewMockExerciseRepository(t)
+		svc := service.NewExerciseService(mockRepo, logger)
+
+		updatedExercise := &domain.Exercise{
+			Id:          1,
+			Title:       "Original Title",
+			Description: nil,
+			IsPublic:    false,
+			CreatedAt:   time.Now(),
+			UpdatedAt:   time.Now(),
+		}
+
+		mockRepo.EXPECT().
+			Update(mock.Anything, uint64(1), uint64(42), mock.MatchedBy(func(patch *domain.ExercisePatch) bool {
+				return patch.Description == nil && patch.ClearDescription
+			})).
+			Return(updatedExercise, nil)
+
+		req := &domain.ExerciseUpdate{
+			Description:    nil,
+			DescriptionSet: true,
+		}
+		response, err := svc.Update(ctx, 1, req)
+
+		assert.NoError(t, err)
+		assert.Nil(t, response.Description)
 	})
 
 	t.Run("Returns NotFoundError when exercise doesn't exist", func(t *testing.T) {

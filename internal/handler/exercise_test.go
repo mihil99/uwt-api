@@ -564,6 +564,37 @@ func TestExerciseHandler_Update(t *testing.T) {
 		h.Update(c)
 		assert.Equal(t, http.StatusForbidden, c.Writer.Status())
 	})
+
+	t.Run("Marks description as set when payload contains null", func(t *testing.T) {
+		mockService := mocks.NewMockExerciseService(t)
+		h := handler.NewExerciseHandler(mockService)
+
+		mockService.EXPECT().
+			Update(mock.Anything, uint64(123), mock.MatchedBy(func(req *domain.ExerciseUpdate) bool {
+				return req.DescriptionSet && req.Description == nil
+			})).
+			Return(&domain.ExerciseUpdateResponse{
+				Id:          domain.Id(123),
+				Title:       "Updated",
+				Description: nil,
+				IsPublic:    false,
+				CreatedAt:   time.Now().Add(-24 * time.Hour),
+				UpdatedAt:   time.Now(),
+			}, nil)
+
+		requestBody := `{"description":null}`
+		req := httptest.NewRequest(http.MethodPatch, "/v1/exercises/123", strings.NewReader(requestBody))
+		req.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+
+		c, _ := gin.CreateTestContext(w)
+		c.Request = req
+		c.Set("userId", uint64(42))
+		c.Params = gin.Params{gin.Param{Key: "exerciseId", Value: fmt.Sprintf("%d", obfuscation.GetObfuscator().Obfuscate(123))}}
+
+		h.Update(c)
+		assert.Equal(t, http.StatusOK, c.Writer.Status())
+	})
 }
 
 func TestExerciseHandler_Delete(t *testing.T) {

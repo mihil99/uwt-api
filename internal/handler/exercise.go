@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/binding"
 	"github.com/mihil99/uwt-api/internal/domain"
 )
 
@@ -178,9 +179,13 @@ func (h *exerciseHandler) Update(c *gin.Context) {
 	}
 
 	var req domain.ExerciseUpdate
-	if err := c.ShouldBindJSON(&req); err != nil {
+	if err := c.ShouldBindBodyWith(&req, binding.JSON); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
+	}
+	var raw map[string]any
+	if err := c.ShouldBindBodyWith(&raw, binding.JSON); err == nil {
+		_, req.DescriptionSet = raw["description"]
 	}
 
 	userId, err := getContextUserId(c)

@@ -281,6 +281,51 @@ func TestExerciseRepository_Update(t *testing.T) {
 		assert.Error(t, err, "Should return error for non-existent exercise")
 		assert.Nil(t, updatedExercise, "UpdatedExercise should be nil for non-existent exercise id")
 	})
+
+	t.Run("Clears description when requested", func(t *testing.T) {
+		CleanTables(t)
+		user := domain.User{}
+		err := u.Create(ctx, &user)
+		require.NoError(t, err, "Need user before updating owned exercise")
+
+		ex := domain.Exercise{
+			UserId:      &user.Id,
+			Title:       "Test exercise",
+			Description: helpers.StrPtr("to-clear"),
+			IsPublic:    false,
+		}
+		err = r.Create(ctx, &ex)
+		require.NoError(t, err, "Need exercise before updating")
+
+		exPatch := domain.ExercisePatch{
+			ClearDescription: true,
+		}
+		updatedExercise, err := r.Update(ctx, ex.Id, user.Id, &exPatch)
+		require.NoError(t, err, "Update operation should work")
+		assert.Nil(t, updatedExercise.Description)
+	})
+
+	t.Run("Keeps description unchanged when omitted", func(t *testing.T) {
+		CleanTables(t)
+		user := domain.User{}
+		err := u.Create(ctx, &user)
+		require.NoError(t, err, "Need user before updating owned exercise")
+
+		ex := domain.Exercise{
+			UserId:      &user.Id,
+			Title:       "Test exercise",
+			Description: helpers.StrPtr("unchanged"),
+			IsPublic:    false,
+		}
+		err = r.Create(ctx, &ex)
+		require.NoError(t, err, "Need exercise before updating")
+
+		exPatch := domain.ExercisePatch{}
+		updatedExercise, err := r.Update(ctx, ex.Id, user.Id, &exPatch)
+		require.NoError(t, err, "Update operation should work")
+		require.NotNil(t, updatedExercise.Description)
+		assert.Equal(t, "unchanged", *updatedExercise.Description)
+	})
 }
 
 func TestExerciseRepository_Delete(t *testing.T) {

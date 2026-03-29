@@ -149,7 +149,11 @@ func (r *exerciseRepository) Update(ctx context.Context, id uint64, ownerId uint
 		UPDATE exercises
 		SET
 			title = COALESCE(NULLIF(@title, ''), title),
-			description = COALESCE(@description, description),
+			description = CASE
+				WHEN @clear_description::boolean THEN NULL
+				WHEN @description::text IS NOT NULL THEN @description::text
+				ELSE description
+			END,
 			is_public = COALESCE(@is_public, is_public)
 		WHERE id=@id
 			AND user_id=@owner_id
@@ -158,11 +162,12 @@ func (r *exerciseRepository) Update(ctx context.Context, id uint64, ownerId uint
 	`
 
 	rows, err := r.querier().Query(ctx, queryStr, pgx.NamedArgs{
-		"title":       patch.Title,
-		"description": patch.Description,
-		"is_public":   patch.IsPublic,
-		"id":          id,
-		"owner_id":    ownerId,
+		"title":             patch.Title,
+		"description":       patch.Description,
+		"clear_description": patch.ClearDescription,
+		"is_public":         patch.IsPublic,
+		"id":                id,
+		"owner_id":          ownerId,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", repository.ErrDatabase, err)

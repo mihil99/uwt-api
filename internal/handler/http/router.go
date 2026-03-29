@@ -2,6 +2,8 @@
 package http
 
 import (
+	"time"
+
 	gin "github.com/gin-gonic/gin"
 	"github.com/mihil99/uwt-api/internal/domain"
 	"github.com/mihil99/uwt-api/internal/handler"
@@ -17,6 +19,8 @@ func RegisterRoutes(router *gin.Engine, exerciseService *domain.ExerciseService,
 	exerciseHandler := handler.NewExerciseHandler(*exerciseService)
 	authHandler := handler.NewAuthHandler(*authService)
 	healthHandler := handler.NewHealthHandler()
+	authRateLimiter := middleware.NewRateLimitMiddleware(10, time.Minute)
+	authMiddleware := middleware.AuthMiddleware()
 
 	// general
 	router.GET("/ping", healthHandler.Ping)
@@ -68,23 +72,24 @@ func RegisterRoutes(router *gin.Engine, exerciseService *domain.ExerciseService,
 			sets.DELETE("/:setId", handlerStub)
 		}
 
-		// exercises
-		exercises := v1.Group("/exercises")
+		// exercises (public)
+		exercisesPublic := v1.Group("/exercises")
 		{
 			// general
-			exercises.GET("", exerciseHandler.List)
+			exercisesPublic.GET("", exerciseHandler.List)
 
 			// specific
-			exercises.GET("/:exerciseId", exerciseHandler.GetById)
+			exercisesPublic.GET("/:exerciseId", exerciseHandler.GetById)
+		}
 
-			securedExercises := exercises.Group("/")
-			securedExercises.Use(middleware.AuthMiddleware())
-			{
-				securedExercises.POST("", exerciseHandler.Create)
-				securedExercises.PATCH("/:exerciseId", exerciseHandler.Update)
-				securedExercises.PUT("/:exerciseId", exerciseHandler.Update)
-				securedExercises.DELETE("/:exerciseId", exerciseHandler.Delete)
-			}
+		// exercises (authenticated)
+		exercisesPrivate := v1.Group("/exercises")
+		exercisesPrivate.Use(authMiddleware)
+		{
+			exercisesPrivate.POST("", exerciseHandler.Create)
+			exercisesPrivate.PATCH("/:exerciseId", exerciseHandler.Update)
+			exercisesPrivate.PUT("/:exerciseId", exerciseHandler.Update)
+			exercisesPrivate.DELETE("/:exerciseId", exerciseHandler.Delete)
 		}
 
 		// users
@@ -100,13 +105,25 @@ func RegisterRoutes(router *gin.Engine, exerciseService *domain.ExerciseService,
 			users.PATCH("/:userId", handlerStub)
 		}
 
-		// auth
-		auth := v1.Group("/")
+		// auth (public)
+		authPublic := v1.Group("/")
 		{
-			auth.POST("/register", authHandler.Register)
-			auth.POST("/login", authHandler.Login)
-			auth.POST("/logout", middleware.AuthMiddleware(), authHandler.Logout)
-			auth.POST("/refresh", authHandler.Refresh)
+			authPublic.POST("/refresh", authHandler.Refresh)
+		}
+
+		// auth (public + rate limited)
+		authPublicRateLimited := v1.Group("/")
+		authPublicRateLimited.Use(authRateLimiter)
+		{
+			authPublicRateLimited.POST("/register", authHandler.Register)
+			authPublicRateLimited.POST("/login", authHandler.Login)
+		}
+
+		// auth (authenticated)
+		authPrivate := v1.Group("/")
+		authPrivate.Use(authMiddleware)
+		{
+			authPrivate.POST("/logout", authHandler.Logout)
 		}
 
 	}

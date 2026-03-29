@@ -519,8 +519,8 @@ func (_c *MockExerciseService_Create_Call) Run(run func(ctx context.Context, exe
 	return _c
 }
 
-func (_c *MockExerciseService_Create_Call) Return(exerciseCreateResponse *domain.ExerciseResponse, err error) *MockExerciseService_Create_Call {
-	_c.Call.Return(exerciseCreateResponse, err)
+func (_c *MockExerciseService_Create_Call) Return(exerciseResponse *domain.ExerciseResponse, err error) *MockExerciseService_Create_Call {
+	_c.Call.Return(exerciseResponse, err)
 	return _c
 }
 
@@ -792,8 +792,8 @@ func (_c *MockExerciseService_Update_Call) Run(run func(ctx context.Context, id 
 	return _c
 }
 
-func (_c *MockExerciseService_Update_Call) Return(exerciseUpdateResponse *domain.ExerciseResponse, err error) *MockExerciseService_Update_Call {
-	_c.Call.Return(exerciseUpdateResponse, err)
+func (_c *MockExerciseService_Update_Call) Return(exerciseResponse *domain.ExerciseResponse, err error) *MockExerciseService_Update_Call {
+	_c.Call.Return(exerciseResponse, err)
 	return _c
 }
 

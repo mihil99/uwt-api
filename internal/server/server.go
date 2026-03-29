@@ -52,11 +52,13 @@ func Create() (*gin.Engine, *pgxpool.Pool, error) {
 		return nil, nil, fmt.Errorf("failed to connect to database: %w", err)
 	}
 	//defer dbPool.Close()
+	workoutRepository := postgres.NewWorkoutRepository(dbPool)
+	workoutService := service.NewWorkoutService(workoutRepository, logger)
 	exerciseRepository := postgres.NewExerciseRepository(dbPool)
 	exerciseService := service.NewExerciseService(exerciseRepository, logger)
 	authRepository := postgres.NewAuthRepository(dbPool)
 	userRepository := postgres.NewUserRepository(dbPool)
 	authService := service.NewAuthService(authRepository, userRepository, logger)
-	http.RegisterRoutes(server, exerciseService, authService)
+	http.RegisterRoutes(server, workoutService, exerciseService, authService)
 	return server, dbPool, nil
 }

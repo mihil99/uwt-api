@@ -12,10 +12,11 @@ import (
 
 // RegisterRoutes sets up all HTTP routes for the application.
 // Configures v1 API routes for workouts, exercises, users, and authentication.
-func RegisterRoutes(router *gin.Engine, exerciseService domain.ExerciseService, authService domain.AuthService) {
+func RegisterRoutes(router *gin.Engine, workoutService domain.WorkoutService, exerciseService domain.ExerciseService, authService domain.AuthService) {
 	handlerStub := func(c *gin.Context) {
 		c.String(200, "[%s] %s", c.Request.Method, c.Request.URL.Path)
 	}
+	workoutHandler := handler.NewWorkoutHandler(workoutService)
 	exerciseHandler := handler.NewExerciseHandler(exerciseService)
 	authHandler := handler.NewAuthHandler(authService)
 	healthHandler := handler.NewHealthHandler()
@@ -30,16 +31,14 @@ func RegisterRoutes(router *gin.Engine, exerciseService domain.ExerciseService, 
 	{
 		// workouts
 		workouts := v1.Group("/workouts")
+		workouts.Use(authMiddleware)
 		{
-			// general
-			workouts.GET("", handlerStub)
-			workouts.POST("", handlerStub)
-
-			// specific
-			workouts.GET("/:workoutId", handlerStub)
-			workouts.PATCH("/:workoutId", handlerStub)
-			workouts.PUT("/:workoutId", handlerStub)
-			workouts.DELETE("/:workoutId", handlerStub)
+			workouts.GET("", workoutHandler.List)
+			workouts.POST("", workoutHandler.Create)
+			workouts.GET("/:workoutId", workoutHandler.GetById)
+			workouts.PATCH("/:workoutId", workoutHandler.Update)
+			workouts.PUT("/:workoutId", workoutHandler.Update)
+			workouts.DELETE("/:workoutId", workoutHandler.Delete)
 		}
 
 		// workout items

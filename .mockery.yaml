@@ -10,3 +10,9 @@ packages:
       ExerciseService:
         config:
           filename: exercise_mocks.go
+      WorkoutRepository:
+        config:
+          filename: workout_mocks.go
+      WorkoutService:
+        config:
+          filename: workout_mocks.go

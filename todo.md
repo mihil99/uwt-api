@@ -225,19 +225,19 @@ This file tracks all implementation tasks in order of completion. Check off item
   - Test all CRUD operations
   - Add workouts table to cleanTables()
 
-- [ ] **14. Implement Workout service**
+- [x] **14. Implement Workout service**
   - Copy `exercise.go` service structure
   - Implement Create, GetById, List, Update, Delete
   - Add validation (trim title, check emptiness)
   - Convert entities to DTOs
 
-- [ ] **15. Implement Workout HTTP handler**
+- [x] **15. Implement Workout HTTP handler**
   - Copy `exercise.go` handler structure
   - Implement Create, GetById, List, Update, Delete handlers
   - Bind URI params and JSON body
   - Handle errors appropriately
 
-- [ ] **16. Register Workout routes**
+- [x] **16. Register Workout routes**
   - Add workout handler to router.go
   - Register GET, POST, PATCH, DELETE routes under /v1/workouts
 

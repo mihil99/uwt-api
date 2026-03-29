@@ -7,6 +7,7 @@ import "fmt"
 const (
 	EntityTypeUser     = "User"
 	EntityTypeExercise = "Exercise"
+	EntityTypeWorkout  = "Workout"
 )
 
 // NotFoundError represents an error when an entity is not found.

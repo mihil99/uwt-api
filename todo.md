@@ -206,7 +206,7 @@ This file tracks all implementation tasks in order of completion. Check off item
 
 ### Workout Entity (Basic CRUD)
 
-- [ ] **11. Create Workout domain layer**
+- [x] **11. Create Workout domain layer**
   - Copy `exercise.go` structure to `workout.go`
   - Define Workout entity (id, user_id, title, timestamps)
   - Define WorkoutPatch for updates
@@ -214,13 +214,13 @@ This file tracks all implementation tasks in order of completion. Check off item
   - Define WorkoutService interface
   - Define WorkoutUri, WorkoutCreate, WorkoutUpdate, WorkoutResponse DTOs
 
-- [ ] **12. Implement Workout repository**
+- [x] **12. Implement Workout repository**
   - Copy `exercise.go` repository to `workout.go`
   - Update SQL queries for workouts table
   - Implement Create, GetById, List, Update, Delete
   - Add transaction support (tx field, querier(), WithTx())
 
-- [ ] **13. Write Workout repository integration tests**
+- [x] **13. Write Workout repository integration tests**
   - Copy `exercise_test.go` structure
   - Test all CRUD operations
   - Add workouts table to cleanTables()

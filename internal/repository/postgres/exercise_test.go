@@ -366,7 +366,7 @@ func TestExerciseRepository_Update(t *testing.T) {
 		require.NoError(t, err, "Need exercise before updating")
 
 		bodyPart := domain.BodyPartLegs
-		exerciseType := domain.ExerciseTypePlyometric
+		exerciseType := domain.ExerciseTypeCardio
 		equipment := domain.EquipmentMachine
 
 		exPatch := domain.ExercisePatch{

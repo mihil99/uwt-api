@@ -8,10 +8,8 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// TODO: Needs rework for full workout creation with one api call.
-
 // Workout represents a workout template created by a user.
-// Contains a collection of WorkoutItems defining the exercises and their order.
+// Workouts are user-owned and support soft deletion.
 type Workout struct {
 	Id        uint64     `db:"id"`
 	UserId    uint64     `db:"user_id"`
@@ -22,46 +20,35 @@ type Workout struct {
 }
 
 // WorkoutPatch represents partial update fields for a workout.
+// Used for PATCH operations where only non-nil fields are updated.
 type WorkoutPatch struct {
 	Title *string `db:"title"`
 }
 
-// WorkoutCreate is the request DTO for creating a workout.
-type WorkoutCreate struct {
-	UserId uint64 `json:"userId"`
-	Title  string `json:"title"`
-}
-
-// WorkoutCreateResponse is the response DTO returned after creating a workout.
-type WorkoutCreateResponse struct {
-	Id        Id        `json:"id"`
-	UserId    Id        `json:"userId"`
-	Title     string    `json:"title"`
-	CreatedAt time.Time `json:"createdAt"`
-	UpdatedAt time.Time `json:"updatedAt"`
-}
-
 // WorkoutResponse is the response DTO for workout retrieval operations.
 type WorkoutResponse struct {
-	Id        Id        `json:"id"`
-	UserId    Id        `json:"userId"`
-	Title     string    `json:"title"`
-	CreatedAt time.Time `json:"createdAt"`
-	UpdatedAt time.Time `json:"updatedAt"`
+	Id        Id         `json:"id"`
+	UserId    Id         `json:"userId"`
+	Title     string     `json:"title"`
+	CreatedAt time.Time  `json:"created_at"`
+	UpdatedAt time.Time  `json:"updated_at"`
+	DeletedAt *time.Time `json:"deleted_at"`
 }
 
-// WorkoutUpdate is the request DTO for partially updating a workout.
+// WorkoutUri is the URI parameter binding for workout endpoints.
+type WorkoutUri struct {
+	Id Id `uri:"workoutId" binding:"required"`
+}
+
+// WorkoutCreate is the request DTO for workout creation.
+type WorkoutCreate struct {
+	Title string `json:"title" binding:"required,min=1,max=255"`
+}
+
+// WorkoutUpdate is the request DTO for workout updates.
+// All fields are optional for partial updates.
 type WorkoutUpdate struct {
-	Title *string `json:"title"`
-}
-
-// WorkoutUpdateResponse is the response DTO returned after updating a workout.
-type WorkoutUpdateResponse struct {
-	Id        Id        `json:"id"`
-	UserId    Id        `json:"userId"`
-	Title     string    `json:"title"`
-	CreatedAt time.Time `json:"createdAt"`
-	UpdatedAt time.Time `json:"updatedAt"`
+	Title *string `json:"title,omitempty" binding:"omitempty,min=1,max=255"`
 }
 
 // WorkoutRepository defines the interface for workout data access operations.
@@ -69,16 +56,16 @@ type WorkoutRepository interface {
 	Create(ctx context.Context, workout *Workout) error
 	GetById(ctx context.Context, id uint64) (*Workout, error)
 	List(ctx context.Context, limit *uint, offset *uint) ([]*Workout, error)
-	Update(ctx context.Context, id uint64, patch *WorkoutPatch) (*Workout, error)
-	Delete(ctx context.Context, id uint64) error
+	Update(ctx context.Context, id uint64, ownerId uint64, patch *WorkoutPatch) (*Workout, error)
+	Delete(ctx context.Context, id uint64, ownerId uint64) error
 	WithTx(tx pgx.Tx) WorkoutRepository
 }
 
 // WorkoutService defines the interface for workout business logic operations.
 type WorkoutService interface {
-	Create(ctx context.Context, workout *WorkoutCreate) (*WorkoutCreateResponse, error)
+	Create(ctx context.Context, workout *WorkoutCreate) (*WorkoutResponse, error)
 	GetById(ctx context.Context, id uint64) (*WorkoutResponse, error)
 	List(ctx context.Context, limit *uint, offset *uint) ([]WorkoutResponse, error)
-	Update(ctx context.Context, id uint64, workout *WorkoutUpdate) (*WorkoutUpdateResponse, error)
+	Update(ctx context.Context, id uint64, workout *WorkoutUpdate) (*WorkoutResponse, error)
 	Delete(ctx context.Context, id uint64) error
 }

@@ -190,16 +190,16 @@ This file tracks all implementation tasks in order of completion. Check off item
 
 ### Transaction Support (Foundation)
 
-- [ ] **8. Add transaction support to Exercise repository**
+- [x] **8. Add transaction support to Exercise repository**
   - Add `tx pgx.Tx` field to exerciseRepository struct
   - Add `querier()` helper method
   - Update all Query/QueryRow/Exec calls to use querier()
   - Add `WithTx(tx pgx.Tx) domain.ExerciseRepository` method
 
-- [ ] **9. Update Exercise domain interface**
+- [x] **9. Update Exercise domain interface**
   - Add `WithTx(tx pgx.Tx) ExerciseRepository` to interface
 
-- [ ] **10. Test Exercise repository transaction support**
+- [x] **10. Test Exercise repository transaction support**
   - Write test that uses WithTx()
   - Verify transaction rollback works
   - Verify transaction commit works

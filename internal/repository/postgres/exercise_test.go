@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/mihil99/uwt-api/internal/domain"
 	"github.com/mihil99/uwt-api/internal/helpers"
+	"github.com/mihil99/uwt-api/internal/repository"
 	"github.com/mihil99/uwt-api/internal/repository/postgres"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -426,5 +427,65 @@ func TestExerciseRepository_Delete(t *testing.T) {
 		cleanTables(t)
 		err := r.Delete(ctx, 0, 1)
 		assert.Error(t, err, "Delete shouldn't work on invalid exerciseId")
+	})
+}
+
+func TestExerciseRepository_WithTx(t *testing.T) {
+	ctx := context.Background()
+	baseRepo := postgres.NewExerciseRepository(testDbPool)
+
+	t.Run("Rolls back writes when transaction is rolled back", func(t *testing.T) {
+		cleanTables(t)
+
+		tx, err := testDbPool.Begin(ctx)
+		require.NoError(t, err, "Failed to begin transaction")
+
+		txRepo := baseRepo.WithTx(tx)
+		ex := domain.Exercise{
+			Title:        "Rollback exercise",
+			BodyPart:     domain.BodyPartBack,
+			ExerciseType: domain.ExerciseTypeStrength,
+			Equipment:    domain.EquipmentBarbell,
+			IsPublic:     false,
+		}
+		err = txRepo.Create(ctx, &ex)
+		require.NoError(t, err, "Create in transaction should work")
+
+		err = tx.Rollback(ctx)
+		require.NoError(t, err, "Rollback should work")
+
+		foundEx, err := baseRepo.GetById(ctx, ex.Id)
+		assert.Nil(t, foundEx, "Exercise should not exist after rollback")
+		assert.ErrorIs(t, err, repository.ErrNotFound)
+	})
+
+	t.Run("Persists writes when transaction is committed", func(t *testing.T) {
+		cleanTables(t)
+
+		tx, err := testDbPool.Begin(ctx)
+		require.NoError(t, err, "Failed to begin transaction")
+
+		txRepo := baseRepo.WithTx(tx)
+		ex := domain.Exercise{
+			Title:        "Committed exercise",
+			BodyPart:     domain.BodyPartLegs,
+			ExerciseType: domain.ExerciseTypePlyometric,
+			Equipment:    domain.EquipmentMachine,
+			IsPublic:     true,
+		}
+		err = txRepo.Create(ctx, &ex)
+		require.NoError(t, err, "Create in transaction should work")
+
+		err = tx.Commit(ctx)
+		require.NoError(t, err, "Commit should work")
+
+		foundEx, err := baseRepo.GetById(ctx, ex.Id)
+		require.NoError(t, err, "Exercise should exist after commit")
+		require.NotNil(t, foundEx, "Exercise should exist after commit")
+		assert.Equal(t, ex.Title, foundEx.Title)
+		assert.Equal(t, ex.BodyPart, foundEx.BodyPart)
+		assert.Equal(t, ex.ExerciseType, foundEx.ExerciseType)
+		assert.Equal(t, ex.Equipment, foundEx.Equipment)
+		assert.Equal(t, ex.IsPublic, foundEx.IsPublic)
 	})
 }

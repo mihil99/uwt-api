@@ -61,16 +61,7 @@ func (s *exerciseService) Create(ctx context.Context, exerciseCreate *domain.Exe
 			Msg("failed to create exercise")
 		return nil, &domain.InternalServerError{Message: "Failed to create exercise"}
 	}
-	response := &domain.ExerciseResponse{
-		Id:          domain.Id(exercise.Id),
-		UserId:      helpers.DomainIdPtr(exercise.UserId),
-		Title:       exercise.Title,
-		Description: exercise.Description,
-		IsPublic:    exercise.IsPublic,
-		CreatedAt:   exercise.CreatedAt,
-		UpdatedAt:   exercise.UpdatedAt,
-		DeletedAt:   exercise.DeletedAt,
-	}
+	response := toExerciseResponse(&exercise)
 	return response, nil
 }
 
@@ -92,16 +83,7 @@ func (s *exerciseService) GetById(ctx context.Context, id uint64) (*domain.Exerc
 			Msg("failed to retrieve exercise")
 		return nil, &domain.InternalServerError{Message: "Failed to retrieve exercise"}
 	}
-	response := &domain.ExerciseResponse{
-		Id:          domain.Id(exercise.Id),
-		UserId:      helpers.DomainIdPtr(exercise.UserId),
-		Title:       exercise.Title,
-		Description: exercise.Description,
-		IsPublic:    exercise.IsPublic,
-		CreatedAt:   exercise.CreatedAt,
-		UpdatedAt:   exercise.UpdatedAt,
-		DeletedAt:   exercise.DeletedAt,
-	}
+	response := toExerciseResponse(exercise)
 	return response, nil
 }
 
@@ -117,19 +99,9 @@ func (s *exerciseService) List(ctx context.Context, limit *uint, offset *uint) (
 			Msg("failed to retrieve exercises")
 		return nil, &domain.InternalServerError{Message: "Failed to retrieve exercises"}
 	}
-	responses := make([]domain.ExerciseResponse, 0)
+	responses := make([]domain.ExerciseResponse, 0, len(exercises))
 	for _, exercise := range exercises {
-		response := domain.ExerciseResponse{
-			Id:          domain.Id(exercise.Id),
-			UserId:      helpers.DomainIdPtr(exercise.UserId),
-			Title:       exercise.Title,
-			Description: exercise.Description,
-			IsPublic:    exercise.IsPublic,
-			CreatedAt:   exercise.CreatedAt,
-			UpdatedAt:   exercise.UpdatedAt,
-			DeletedAt:   exercise.DeletedAt,
-		}
-		responses = append(responses, response)
+		responses = append(responses, *toExerciseResponse(exercise))
 	}
 	return responses, nil
 }
@@ -188,16 +160,7 @@ func (s *exerciseService) Update(ctx context.Context, id uint64, exerciseUpdate 
 			Msg("failed to update exercise")
 		return nil, &domain.InternalServerError{Message: "Failed to update exercise"}
 	}
-	response := &domain.ExerciseResponse{
-		Id:          domain.Id(exercise.Id),
-		UserId:      helpers.DomainIdPtr(exercise.UserId),
-		Title:       exercise.Title,
-		Description: exercise.Description,
-		IsPublic:    exercise.IsPublic,
-		CreatedAt:   exercise.CreatedAt,
-		UpdatedAt:   exercise.UpdatedAt,
-		DeletedAt:   exercise.DeletedAt,
-	}
+	response := toExerciseResponse(exercise)
 	return response, nil
 }
 
@@ -246,4 +209,17 @@ func normalizeOptionalDescription(description *string) (*string, error) {
 		}
 	}
 	return &trimmed, nil
+}
+
+func toExerciseResponse(exercise *domain.Exercise) *domain.ExerciseResponse {
+	return &domain.ExerciseResponse{
+		Id:          domain.Id(exercise.Id),
+		UserId:      helpers.DomainIdPtr(exercise.UserId),
+		Title:       exercise.Title,
+		Description: exercise.Description,
+		IsPublic:    exercise.IsPublic,
+		CreatedAt:   exercise.CreatedAt,
+		UpdatedAt:   exercise.UpdatedAt,
+		DeletedAt:   exercise.DeletedAt,
+	}
 }

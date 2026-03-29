@@ -50,6 +50,27 @@ func (s *noopExerciseService) Delete(ctx context.Context, id uint64) error {
 	return &domain.InternalServerError{Message: "not implemented"}
 }
 
+type noopSetService struct{}
+
+func (s *noopSetService) Create(ctx context.Context, set *domain.SetCreate) (*domain.SetResponse, error) {
+	return nil, &domain.InternalServerError{Message: "not implemented"}
+}
+func (s *noopSetService) FindOrCreate(ctx context.Context, set *domain.SetCreate) (*domain.SetResponse, error) {
+	return nil, &domain.InternalServerError{Message: "not implemented"}
+}
+func (s *noopSetService) GetById(ctx context.Context, id uint64) (*domain.SetResponse, error) {
+	return nil, &domain.InternalServerError{Message: "not implemented"}
+}
+func (s *noopSetService) List(ctx context.Context, limit *uint, offset *uint) ([]domain.SetResponse, error) {
+	return nil, &domain.InternalServerError{Message: "not implemented"}
+}
+func (s *noopSetService) Update(ctx context.Context, id uint64, set *domain.SetUpdate) (*domain.SetResponse, error) {
+	return nil, &domain.InternalServerError{Message: "not implemented"}
+}
+func (s *noopSetService) Delete(ctx context.Context, id uint64) error {
+	return &domain.InternalServerError{Message: "not implemented"}
+}
+
 type noopAuthService struct{}
 
 func (s *noopAuthService) Register(ctx context.Context, userCreate *domain.UserCreate) (*domain.UserCreateResponse, error) {
@@ -78,7 +99,7 @@ func TestRegisterRoutes_WorkoutRoutesRegistered(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
 
-	httproutes.RegisterRoutes(router, &noopWorkoutService{}, &noopExerciseService{}, &noopAuthService{})
+	httproutes.RegisterRoutes(router, &noopWorkoutService{}, &noopSetService{}, &noopExerciseService{}, &noopAuthService{})
 
 	routes := router.Routes()
 	assert.True(t, hasRoute(routes, http.MethodGet, "/v1/workouts"))
@@ -93,7 +114,7 @@ func TestRegisterRoutes_WorkoutRoutesProtectedByAuth(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
 
-	httproutes.RegisterRoutes(router, &noopWorkoutService{}, &noopExerciseService{}, &noopAuthService{})
+	httproutes.RegisterRoutes(router, &noopWorkoutService{}, &noopSetService{}, &noopExerciseService{}, &noopAuthService{})
 
 	tests := []struct {
 		method string
@@ -122,4 +143,19 @@ func TestRegisterRoutes_WorkoutRoutesProtectedByAuth(t *testing.T) {
 			assert.Equal(t, http.StatusUnauthorized, w.Code, "workout route should require auth")
 		})
 	}
+}
+
+func TestRegisterRoutes_SetRoutesRegistered(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	router := gin.New()
+
+	httproutes.RegisterRoutes(router, &noopWorkoutService{}, &noopSetService{}, &noopExerciseService{}, &noopAuthService{})
+
+	routes := router.Routes()
+	assert.True(t, hasRoute(routes, http.MethodGet, "/v1/sets"))
+	assert.True(t, hasRoute(routes, http.MethodPost, "/v1/sets"))
+	assert.True(t, hasRoute(routes, http.MethodGet, "/v1/sets/:setId"))
+	assert.True(t, hasRoute(routes, http.MethodPatch, "/v1/sets/:setId"))
+	assert.True(t, hasRoute(routes, http.MethodPut, "/v1/sets/:setId"))
+	assert.True(t, hasRoute(routes, http.MethodDelete, "/v1/sets/:setId"))
 }

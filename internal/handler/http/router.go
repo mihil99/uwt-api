@@ -11,12 +11,19 @@ import (
 )
 
 // RegisterRoutes sets up all HTTP routes for the application.
-// Configures v1 API routes for workouts, exercises, users, and authentication.
-func RegisterRoutes(router *gin.Engine, workoutService domain.WorkoutService, exerciseService domain.ExerciseService, authService domain.AuthService) {
+// Configures v1 API routes for workouts, sets, exercises, users, and authentication.
+func RegisterRoutes(
+	router *gin.Engine,
+	workoutService domain.WorkoutService,
+	setService domain.SetService,
+	exerciseService domain.ExerciseService,
+	authService domain.AuthService,
+) {
 	handlerStub := func(c *gin.Context) {
 		c.String(200, "[%s] %s", c.Request.Method, c.Request.URL.Path)
 	}
 	workoutHandler := handler.NewWorkoutHandler(workoutService)
+	setHandler := handler.NewSetHandler(setService)
 	exerciseHandler := handler.NewExerciseHandler(exerciseService)
 	authHandler := handler.NewAuthHandler(authService)
 	healthHandler := handler.NewHealthHandler()
@@ -57,18 +64,14 @@ func RegisterRoutes(router *gin.Engine, workoutService domain.WorkoutService, ex
 		}
 
 		// sets
-		sets := v1.Group("/workouts/:workoutId/items/:workoutItemId/sets")
+		sets := v1.Group("/sets")
 		{
-			// general
-			sets.GET("", handlerStub)
-			sets.POST("", handlerStub)
-			sets.PUT("", handlerStub)
-
-			// specific
-			sets.GET("/:setId", handlerStub)
-			sets.PATCH("/:setId", handlerStub)
-			sets.PUT("/:setId", handlerStub)
-			sets.DELETE("/:setId", handlerStub)
+			sets.GET("", setHandler.List)
+			sets.POST("", setHandler.Create)
+			sets.GET("/:setId", setHandler.GetById)
+			sets.PATCH("/:setId", setHandler.Update)
+			sets.PUT("/:setId", setHandler.Update)
+			sets.DELETE("/:setId", setHandler.Delete)
 		}
 
 		// exercises (public)

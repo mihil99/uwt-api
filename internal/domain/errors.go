@@ -8,6 +8,7 @@ const (
 	EntityTypeUser     = "User"
 	EntityTypeExercise = "Exercise"
 	EntityTypeWorkout  = "Workout"
+	EntityTypeSet      = "Set"
 )
 
 // NotFoundError represents an error when an entity is not found.

@@ -243,38 +243,43 @@ This file tracks all implementation tasks in order of completion. Check off item
 
 ### Set Entity (JSONB & Deduplication)
 
-- [ ] **17. Create Set domain layer**
+- [x] **17. Create Set domain layer**
   - Define Set entity (id, type, set_information JSONB, hash, timestamps)
   - Define SetRepository interface
   - Define SetService interface
   - Define SetCreate, SetResponse DTOs
   - Define set_information structures for each SetType
 
-- [ ] **18. Implement Set repository**
+- [x] **18. Implement Set repository**
   - Implement Create with hash generation
   - Implement GetByHash for deduplication
   - Implement GetById, List, Delete
   - Add transaction support
   - Handle JSONB serialization/deserialization
 
-- [ ] **19. Write Set repository integration tests**
+- [x] **19. Write Set repository integration tests**
   - Test Create and hash generation
   - Test GetByHash deduplication (same config = same hash)
   - Test JSONB roundtrip
   - Add workout_sets table to cleanTables()
 
-- [ ] **20. Implement Set service**
+- [x] **20. Implement Set service**
   - Implement FindOrCreate logic (hash lookup, create if not exists)
   - Validate set_information structure based on SetType
   - Convert entities to DTOs
 
-- [ ] **21. Implement Set HTTP handler**
+- [x] **21. Implement Set HTTP handler**
   - Implement Create, GetById, List, Delete handlers
   - Handle JSONB in requests/responses
 
-- [ ] **22. Register Set routes**
+- [x] **22. Register Set routes**
   - Add set handler to router.go
   - Register routes under /v1/sets
+
+- [x] **22.1. Refactor Set storage into reference + information tables**
+  - Keep table names as `workout_sets` and `workout_sets_information`
+  - Keep hash as internal deduplication detail (not exposed in API response)
+  - Implement set update as pointer repoint (`set_information_id`) instead of mutating information row
 
 ### WorkoutItem Entity (Links Workout + Exercise + Sets)
 

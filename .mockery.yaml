@@ -16,3 +16,9 @@ packages:
       WorkoutService:
         config:
           filename: workout_mocks.go
+      SetRepository:
+        config:
+          filename: set_mocks.go
+      SetService:
+        config:
+          filename: set_mocks.go

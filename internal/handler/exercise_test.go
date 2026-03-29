@@ -30,7 +30,7 @@ func TestExerciseHandler_Create(t *testing.T) {
 			Create(mock.Anything, mock.MatchedBy(func(req *domain.ExerciseCreate) bool {
 				return req.Title == "Bench Press" && req.IsPublic == true
 			})).
-			Return(&domain.ExerciseCreateResponse{
+			Return(&domain.ExerciseResponse{
 				Id:        domain.Id(123),
 				Title:     "Bench Press",
 				IsPublic:  true,
@@ -51,7 +51,7 @@ func TestExerciseHandler_Create(t *testing.T) {
 
 		assert.Equal(t, http.StatusCreated, c.Writer.Status())
 
-		var response domain.ExerciseCreateResponse
+		var response domain.ExerciseResponse
 		err := json.Unmarshal(w.Body.Bytes(), &response)
 		assert.NoError(t, err)
 		assert.Equal(t, domain.Id(123), response.Id)
@@ -434,7 +434,7 @@ func TestExerciseHandler_Update(t *testing.T) {
 			Update(mock.Anything, uint64(123), mock.MatchedBy(func(req *domain.ExerciseUpdate) bool {
 				return req.Title != nil && *req.Title == "Updated Title"
 			})).
-			Return(&domain.ExerciseUpdateResponse{
+			Return(&domain.ExerciseResponse{
 				Id:        domain.Id(123),
 				Title:     "Updated Title",
 				IsPublic:  true,
@@ -456,7 +456,7 @@ func TestExerciseHandler_Update(t *testing.T) {
 
 		assert.Equal(t, http.StatusOK, c.Writer.Status())
 
-		var response domain.ExerciseUpdateResponse
+		var response domain.ExerciseResponse
 		err := json.Unmarshal(w.Body.Bytes(), &response)
 		assert.NoError(t, err)
 		assert.Equal(t, domain.Id(123), response.Id)
@@ -573,7 +573,7 @@ func TestExerciseHandler_Update(t *testing.T) {
 			Update(mock.Anything, uint64(123), mock.MatchedBy(func(req *domain.ExerciseUpdate) bool {
 				return req.DescriptionSet && req.Description == nil
 			})).
-			Return(&domain.ExerciseUpdateResponse{
+			Return(&domain.ExerciseResponse{
 				Id:          domain.Id(123),
 				Title:       "Updated",
 				Description: nil,

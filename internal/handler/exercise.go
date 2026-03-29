@@ -47,7 +47,7 @@ func getContextUserId(c *gin.Context) (uint64, error) {
 
 // Create handles exercise creation requests.
 // Expects ExerciseCreate JSON in request body.
-// Returns 201 Created with ExerciseCreateResponse on success.
+// Returns 201 Created with ExerciseResponse on success.
 // Returns 400 Bad Request if validation fails.
 // Returns 500 Internal Server Error if creation fails.
 func (h *exerciseHandler) Create(c *gin.Context) {
@@ -168,7 +168,7 @@ func (h *exerciseHandler) List(c *gin.Context) {
 
 // Update handles exercise update requests.
 // Expects exerciseId URI parameter and ExerciseUpdate JSON in request body.
-// Returns 200 OK with ExerciseUpdateResponse on success.
+// Returns 200 OK with ExerciseResponse on success.
 // Returns 400 Bad Request if validation fails.
 // Returns 500 Internal Server Error if update fails.
 func (h *exerciseHandler) Update(c *gin.Context) {

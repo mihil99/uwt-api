@@ -31,7 +31,7 @@ func NewExerciseService(repo domain.ExerciseRepository, logger *zerolog.Logger) 
 // Create creates a new exercise.
 // Validates and trims the title before creation.
 // Returns error if title is empty or creation fails.
-func (s *exerciseService) Create(ctx context.Context, exerciseCreate *domain.ExerciseCreate) (*domain.ExerciseCreateResponse, error) {
+func (s *exerciseService) Create(ctx context.Context, exerciseCreate *domain.ExerciseCreate) (*domain.ExerciseResponse, error) {
 	title := strings.TrimSpace(exerciseCreate.Title)
 	if title == "" {
 		s.logger.Info().Msg("exerciseCreate.Title is empty")
@@ -61,7 +61,7 @@ func (s *exerciseService) Create(ctx context.Context, exerciseCreate *domain.Exe
 			Msg("failed to create exercise")
 		return nil, &domain.InternalServerError{Message: "Failed to create exercise"}
 	}
-	response := &domain.ExerciseCreateResponse{
+	response := &domain.ExerciseResponse{
 		Id:          domain.Id(exercise.Id),
 		UserId:      helpers.DomainIdPtr(exercise.UserId),
 		Title:       exercise.Title,
@@ -137,7 +137,7 @@ func (s *exerciseService) List(ctx context.Context, limit *uint, offset *uint) (
 // Update modifies an existing exercise.
 // Validates and trims the title if provided.
 // Returns error if title is empty or update fails.
-func (s *exerciseService) Update(ctx context.Context, id uint64, exerciseUpdate *domain.ExerciseUpdate) (*domain.ExerciseUpdateResponse, error) {
+func (s *exerciseService) Update(ctx context.Context, id uint64, exerciseUpdate *domain.ExerciseUpdate) (*domain.ExerciseResponse, error) {
 	actorUserId, ok := domain.UserIDFromContext(ctx)
 	if !ok {
 		return nil, &domain.UnauthorizedError{Message: "Missing authenticated user context"}
@@ -188,7 +188,7 @@ func (s *exerciseService) Update(ctx context.Context, id uint64, exerciseUpdate 
 			Msg("failed to update exercise")
 		return nil, &domain.InternalServerError{Message: "Failed to update exercise"}
 	}
-	response := &domain.ExerciseUpdateResponse{
+	response := &domain.ExerciseResponse{
 		Id:          domain.Id(exercise.Id),
 		UserId:      helpers.DomainIdPtr(exercise.UserId),
 		Title:       exercise.Title,

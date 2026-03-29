@@ -462,23 +462,23 @@ func (_m *MockExerciseService) EXPECT() *MockExerciseService_Expecter {
 }
 
 // Create provides a mock function for the type MockExerciseService
-func (_mock *MockExerciseService) Create(ctx context.Context, exercise *domain.ExerciseCreate) (*domain.ExerciseCreateResponse, error) {
+func (_mock *MockExerciseService) Create(ctx context.Context, exercise *domain.ExerciseCreate) (*domain.ExerciseResponse, error) {
 	ret := _mock.Called(ctx, exercise)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Create")
 	}
 
-	var r0 *domain.ExerciseCreateResponse
+	var r0 *domain.ExerciseResponse
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *domain.ExerciseCreate) (*domain.ExerciseCreateResponse, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *domain.ExerciseCreate) (*domain.ExerciseResponse, error)); ok {
 		return returnFunc(ctx, exercise)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *domain.ExerciseCreate) *domain.ExerciseCreateResponse); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *domain.ExerciseCreate) *domain.ExerciseResponse); ok {
 		r0 = returnFunc(ctx, exercise)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*domain.ExerciseCreateResponse)
+			r0 = ret.Get(0).(*domain.ExerciseResponse)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, *domain.ExerciseCreate) error); ok {
@@ -519,12 +519,12 @@ func (_c *MockExerciseService_Create_Call) Run(run func(ctx context.Context, exe
 	return _c
 }
 
-func (_c *MockExerciseService_Create_Call) Return(exerciseCreateResponse *domain.ExerciseCreateResponse, err error) *MockExerciseService_Create_Call {
+func (_c *MockExerciseService_Create_Call) Return(exerciseCreateResponse *domain.ExerciseResponse, err error) *MockExerciseService_Create_Call {
 	_c.Call.Return(exerciseCreateResponse, err)
 	return _c
 }
 
-func (_c *MockExerciseService_Create_Call) RunAndReturn(run func(ctx context.Context, exercise *domain.ExerciseCreate) (*domain.ExerciseCreateResponse, error)) *MockExerciseService_Create_Call {
+func (_c *MockExerciseService_Create_Call) RunAndReturn(run func(ctx context.Context, exercise *domain.ExerciseCreate) (*domain.ExerciseResponse, error)) *MockExerciseService_Create_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -729,23 +729,23 @@ func (_c *MockExerciseService_List_Call) RunAndReturn(run func(ctx context.Conte
 }
 
 // Update provides a mock function for the type MockExerciseService
-func (_mock *MockExerciseService) Update(ctx context.Context, id uint64, exercise *domain.ExerciseUpdate) (*domain.ExerciseUpdateResponse, error) {
+func (_mock *MockExerciseService) Update(ctx context.Context, id uint64, exercise *domain.ExerciseUpdate) (*domain.ExerciseResponse, error) {
 	ret := _mock.Called(ctx, id, exercise)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Update")
 	}
 
-	var r0 *domain.ExerciseUpdateResponse
+	var r0 *domain.ExerciseResponse
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uint64, *domain.ExerciseUpdate) (*domain.ExerciseUpdateResponse, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uint64, *domain.ExerciseUpdate) (*domain.ExerciseResponse, error)); ok {
 		return returnFunc(ctx, id, exercise)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uint64, *domain.ExerciseUpdate) *domain.ExerciseUpdateResponse); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uint64, *domain.ExerciseUpdate) *domain.ExerciseResponse); ok {
 		r0 = returnFunc(ctx, id, exercise)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*domain.ExerciseUpdateResponse)
+			r0 = ret.Get(0).(*domain.ExerciseResponse)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint64, *domain.ExerciseUpdate) error); ok {
@@ -792,12 +792,12 @@ func (_c *MockExerciseService_Update_Call) Run(run func(ctx context.Context, id 
 	return _c
 }
 
-func (_c *MockExerciseService_Update_Call) Return(exerciseUpdateResponse *domain.ExerciseUpdateResponse, err error) *MockExerciseService_Update_Call {
+func (_c *MockExerciseService_Update_Call) Return(exerciseUpdateResponse *domain.ExerciseResponse, err error) *MockExerciseService_Update_Call {
 	_c.Call.Return(exerciseUpdateResponse, err)
 	return _c
 }
 
-func (_c *MockExerciseService_Update_Call) RunAndReturn(run func(ctx context.Context, id uint64, exercise *domain.ExerciseUpdate) (*domain.ExerciseUpdateResponse, error)) *MockExerciseService_Update_Call {
+func (_c *MockExerciseService_Update_Call) RunAndReturn(run func(ctx context.Context, id uint64, exercise *domain.ExerciseUpdate) (*domain.ExerciseResponse, error)) *MockExerciseService_Update_Call {
 	_c.Call.Return(run)
 	return _c
 }

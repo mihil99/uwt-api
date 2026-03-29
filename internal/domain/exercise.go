@@ -42,10 +42,10 @@ type ExerciseRepository interface {
 
 // ExerciseService defines the interface for exercise business logic operations.
 type ExerciseService interface {
-	Create(ctx context.Context, exercise *ExerciseCreate) (*ExerciseCreateResponse, error)
+	Create(ctx context.Context, exercise *ExerciseCreate) (*ExerciseResponse, error)
 	GetById(ctx context.Context, id uint64) (*ExerciseResponse, error)
 	List(ctx context.Context, limit *uint, offset *uint) ([]ExerciseResponse, error)
-	Update(ctx context.Context, id uint64, exercise *ExerciseUpdate) (*ExerciseUpdateResponse, error)
+	Update(ctx context.Context, id uint64, exercise *ExerciseUpdate) (*ExerciseResponse, error)
 	Delete(ctx context.Context, id uint64) error
 }
 
@@ -81,9 +81,3 @@ type ExerciseUpdate struct {
 	DescriptionSet bool    `json:"-"`
 	IsPublic       *bool   `json:"is_public,omitempty"`
 }
-
-// ExerciseCreateResponse is the response DTO for exercise creation.
-type ExerciseCreateResponse ExerciseResponse
-
-// ExerciseUpdateResponse is the response DTO for exercise updates.
-type ExerciseUpdateResponse ExerciseResponse

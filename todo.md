@@ -129,7 +129,7 @@ This file tracks all implementation tasks in order of completion. Check off item
   - **File:** `internal/repository/postgres/init_test.go`
   - Change `CleanTables()` to `cleanTables()` (only used internally)
 
-- [ ] **T6. Remove unnecessary ExerciseResponse type aliases**
+- [x] **T6. Remove unnecessary ExerciseResponse type aliases**
   - **File:** `internal/domain/exercise.go:81-84`
   - `ExerciseCreateResponse` and `ExerciseUpdateResponse` are aliases without added fields
   - Use `ExerciseResponse` directly

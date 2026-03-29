@@ -65,19 +65,19 @@ This file tracks all implementation tasks in order of completion. Check off item
   - Either: remove catch-all, use different messages, or wrap original errors
   - Make error handling strategy consistent across services
 
-- [ ] **I3. Add authentication middleware and authorization checks**
+- [x] **I3. Add authentication middleware and authorization checks**
   - Add auth middleware to exercise routes
   - Validate `exercise.UserId == contextUserId` in Update/Delete handlers
   - **Security:** Prevents users from modifying other users' data
   - **File:** `internal/handler/exercise.go` (all methods)
 
-- [ ] **I4. Add Description validation and normalization**
+- [x] **I4. Add Description validation and normalization**
   - **File:** `internal/service/exercise.go:31-36`
   - Trim whitespace from Description field (when provided)
   - Apply same normalization pattern as Title
   - Prevent storing whitespace-only descriptions
 
-- [ ] **I5. Fix unsafe pointer conversion for UserId**
+- [x] **I5. Fix unsafe pointer conversion for UserId**
   - **File:** `internal/service/exercise.go:52,78,104,146`
   - Replace `(*domain.Id)(exercise.UserId)` with safe conversion:
     ```go
@@ -88,18 +88,18 @@ This file tracks all implementation tasks in order of completion. Check off item
     }
     ```
 
-- [ ] **I6. Configure database connection pooling**
+- [x] **I6. Configure database connection pooling**
   - **File:** `internal/server/server.go:25-27`
   - Use `cfg.Database.PoolSize` when creating pgxpool
   - Configure MaxConns, MinConns, MaxConnLifetime
   - Add pooling configuration to server initialization
 
-- [ ] **I7. Fix Exercise Update COALESCE for nullable description**
+- [x] **I7. Fix Exercise Update COALESCE for nullable description**
   - **File:** `internal/repository/postgres/exercise.go:137-139`
   - Current: Cannot set description to NULL once set
   - Solution: Use conditional SQL or dynamic query building for nullable fields
 
-- [ ] **I8. Implement rate limiting on auth endpoints**
+- [x] **I8. Implement rate limiting on auth endpoints**
   - **File:** `internal/handler/auth.go:11` (TODO comment)
   - Add rate limiting middleware for /login and /register
   - **Security:** Prevent brute force attacks
@@ -107,16 +107,16 @@ This file tracks all implementation tasks in order of completion. Check off item
 
 ### Technical Debt (Address As Encountered)
 
-- [ ] **T1. Remove duplicate title trimming in Exercise Create**
+- [x] **T1. Remove duplicate title trimming in Exercise Create**
   - **File:** `internal/service/exercise.go:32,39`
   - Title trimmed twice - once for validation, once for entity creation
 
-- [ ] **T2. Remove TODO comment or implement validation**
+- [x] **T2. Remove TODO comment or implement validation**
   - **File:** `internal/service/exercise.go:30`
   - Comment says "needs validation" but validation exists
   - Either implement additional validation or remove comment
 
-- [ ] **T3. Fix router passing pointers to interfaces**
+- [x] **T3. Fix router passing pointers to interfaces**
   - **Files:** `internal/server/server.go:35`, `internal/handler/http/router.go:13`
   - Change `&exerciseService` to `exerciseService` (interfaces are references)
 

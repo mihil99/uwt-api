@@ -21,15 +21,18 @@ type Workout struct {
 	DeletedAt *time.Time `db:"deleted_at"`
 }
 
+// WorkoutPatch represents partial update fields for a workout.
 type WorkoutPatch struct {
 	Title *string `db:"title"`
 }
 
+// WorkoutCreate is the request DTO for creating a workout.
 type WorkoutCreate struct {
 	UserId uint64 `json:"userId"`
 	Title  string `json:"title"`
 }
 
+// WorkoutCreateResponse is the response DTO returned after creating a workout.
 type WorkoutCreateResponse struct {
 	Id        Id        `json:"id"`
 	UserId    Id        `json:"userId"`
@@ -38,6 +41,7 @@ type WorkoutCreateResponse struct {
 	UpdatedAt time.Time `json:"updatedAt"`
 }
 
+// WorkoutResponse is the response DTO for workout retrieval operations.
 type WorkoutResponse struct {
 	Id        Id        `json:"id"`
 	UserId    Id        `json:"userId"`
@@ -46,10 +50,12 @@ type WorkoutResponse struct {
 	UpdatedAt time.Time `json:"updatedAt"`
 }
 
+// WorkoutUpdate is the request DTO for partially updating a workout.
 type WorkoutUpdate struct {
 	Title *string `json:"title"`
 }
 
+// WorkoutUpdateResponse is the response DTO returned after updating a workout.
 type WorkoutUpdateResponse struct {
 	Id        Id        `json:"id"`
 	UserId    Id        `json:"userId"`

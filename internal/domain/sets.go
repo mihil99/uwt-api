@@ -28,16 +28,19 @@ type SetPatch struct {
 	SetInformation *json.RawMessage `db:"set_information"`
 }
 
+// SetCreate is the request DTO for creating a set.
 type SetCreate struct {
 	Type           SetType         `json:"setType"`
 	SetInformation json.RawMessage `json:"setInformation"`
 }
 
+// SetUpdate is the request DTO for partially updating a set.
 type SetUpdate struct {
 	Type           *SetType         `json:"setType,omitempty"`
 	SetInformation *json.RawMessage `json:"setInformation,omitempty"`
 }
 
+// SetResponse is the response DTO for set retrieval operations.
 type SetResponse struct {
 	Id             Id              `json:"id"`
 	Type           SetType         `json:"setType"`
@@ -46,6 +49,7 @@ type SetResponse struct {
 	UpdatedAt      time.Time       `json:"updatedAt"`
 }
 
+// SetUpdateResponse is the response DTO returned after updating a set.
 type SetUpdateResponse struct {
 	Id             Id              `json:"id"`
 	Type           SetType         `json:"setType"`
@@ -54,6 +58,7 @@ type SetUpdateResponse struct {
 	UpdatedAt      time.Time       `json:"updatedAt"`
 }
 
+// SetCreateResponse is the response DTO returned after creating a set.
 type SetCreateResponse struct {
 	Id             uint64          `json:"id"`
 	Type           SetType         `json:"setType"`
@@ -62,6 +67,7 @@ type SetCreateResponse struct {
 	UpdatedAt      time.Time       `json:"updatedAt"`
 }
 
+// SetRepository defines data access operations for set entities.
 type SetRepository interface {
 	Create(ctx context.Context, set *Set) error
 	GetById(ctx context.Context, id uint64) (*Set, error)
@@ -71,6 +77,7 @@ type SetRepository interface {
 	WithTx(tx pgx.Tx) SetRepository
 }
 
+// SetService defines business logic operations for set entities.
 type SetService interface {
 	Create(ctx context.Context, set *SetCreate) (*SetCreateResponse, error)
 	GetById(ctx context.Context, id uint64) (*SetResponse, error)

@@ -29,6 +29,7 @@ type TrackedWorkoutItemPatch struct {
 	TrackingInformation *json.RawMessage `db:"tracking_information"`
 }
 
+// TrackedWorkoutItemCreate is the request DTO for creating a tracked workout item.
 type TrackedWorkoutItemCreate struct {
 	TrackedWorkoutId    uint64          `json:"trackedWorkoutId"`
 	WorkoutItemId       uint64          `json:"workoutItemId"`
@@ -36,6 +37,7 @@ type TrackedWorkoutItemCreate struct {
 	TrackingInformation json.RawMessage `json:"trackingInformation"`
 }
 
+// TrackedWorkoutItemCreateResponse is the response DTO returned after creating a tracked workout item.
 type TrackedWorkoutItemCreateResponse struct {
 	Id                  Id              `json:"id"`
 	TrackedWorkoutId    Id              `json:"trackedWorkoutId"`
@@ -46,6 +48,7 @@ type TrackedWorkoutItemCreateResponse struct {
 	UpdatedAt           time.Time       `json:"updatedAt"`
 }
 
+// TrackedWorkoutItemResponse is the response DTO for tracked workout item retrieval operations.
 type TrackedWorkoutItemResponse struct {
 	Id                  Id              `json:"id"`
 	TrackedWorkoutId    Id              `json:"trackedWorkoutId"`
@@ -56,11 +59,13 @@ type TrackedWorkoutItemResponse struct {
 	UpdatedAt           time.Time       `json:"updatedAt"`
 }
 
+// TrackedWorkoutItemUpdate is the request DTO for partially updating a tracked workout item.
 type TrackedWorkoutItemUpdate struct {
 	Status              *TrackingStatus  `json:"status,omitempty"`
 	TrackingInformation *json.RawMessage `json:"trackingInformation,omitempty"`
 }
 
+// TrackedWorkoutItemUpdateResponse is the response DTO returned after updating a tracked workout item.
 type TrackedWorkoutItemUpdateResponse struct {
 	Id                  Id              `json:"id"`
 	TrackedWorkoutId    Id              `json:"trackedWorkoutId"`
@@ -71,6 +76,7 @@ type TrackedWorkoutItemUpdateResponse struct {
 	UpdatedAt           time.Time       `json:"updatedAt"`
 }
 
+// TrackedWorkoutItemRepository defines data access operations for tracked workout item entities.
 type TrackedWorkoutItemRepository interface {
 	Create(ctx context.Context, trackedWorkoutItem *TrackedWorkoutItem) error
 	GetById(ctx context.Context, id uint64) (*TrackedWorkoutItem, error)
@@ -80,6 +86,7 @@ type TrackedWorkoutItemRepository interface {
 	WithTx(tx pgx.Tx) TrackedWorkoutItemRepository
 }
 
+// TrackedWorkoutItemService defines business logic operations for tracked workout item entities.
 type TrackedWorkoutItemService interface {
 	Create(ctx context.Context, trackedWorkoutItem *TrackedWorkoutItemCreate) (*TrackedWorkoutItemCreateResponse, error)
 	GetById(ctx context.Context, id uint64) (*TrackedWorkoutItemResponse, error)

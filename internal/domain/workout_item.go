@@ -33,6 +33,7 @@ type WorkoutItemPatch struct {
 	SetsId      *uint64 `db:"sets_id"`
 }
 
+// WorkoutItemCreate is the request DTO for creating a workout item.
 type WorkoutItemCreate struct {
 	WorkoutId   uint64  `json:"workoutId"`
 	Exercise1Id uint64  `json:"exercise1Id"`
@@ -42,6 +43,7 @@ type WorkoutItemCreate struct {
 	SetsId      uint64  `json:"setsId"`
 }
 
+// WorkoutItemCreateResponse is the response DTO returned after creating a workout item.
 type WorkoutItemCreateResponse struct {
 	Id          Id        `json:"id"`
 	WorkoutId   Id        `json:"workoutId"`
@@ -54,6 +56,7 @@ type WorkoutItemCreateResponse struct {
 	UpdatedAt   time.Time `json:"updatedAt"`
 }
 
+// WorkoutItemResponse is the response DTO for workout item retrieval operations.
 type WorkoutItemResponse struct {
 	Id          Id        `json:"id"`
 	WorkoutId   Id        `json:"workoutId"`
@@ -66,6 +69,7 @@ type WorkoutItemResponse struct {
 	UpdatedAt   time.Time `json:"updatedAt"`
 }
 
+// WorkoutItemUpdate is the request DTO for partially updating a workout item.
 type WorkoutItemUpdate struct {
 	Exercise1Id *uint64 `json:"exercise1Id,omitempty"`
 	Exercise2Id *uint64 `json:"exercise2Id,omitempty"`
@@ -74,6 +78,7 @@ type WorkoutItemUpdate struct {
 	SetsId      *uint64 `json:"setsId,omitempty"`
 }
 
+// WorkoutItemUpdateResponse is the response DTO returned after updating a workout item.
 type WorkoutItemUpdateResponse struct {
 	Id          Id        `json:"id"`
 	WorkoutId   Id        `json:"workoutId"`
@@ -86,6 +91,7 @@ type WorkoutItemUpdateResponse struct {
 	UpdatedAt   time.Time `json:"updatedAt"`
 }
 
+// WorkoutItemRepository defines data access operations for workout item entities.
 type WorkoutItemRepository interface {
 	Create(ctx context.Context, workoutItem *WorkoutItem) error
 	GetById(ctx context.Context, id uint64) (*WorkoutItem, error)
@@ -95,6 +101,7 @@ type WorkoutItemRepository interface {
 	WithTx(tx pgx.Tx) WorkoutItemRepository
 }
 
+// WorkoutItemService defines business logic operations for workout item entities.
 type WorkoutItemService interface {
 	Create(ctx context.Context, workoutItem *WorkoutItemCreate) (*WorkoutItemCreateResponse, error)
 	GetById(ctx context.Context, id uint64) (*WorkoutItemResponse, error)

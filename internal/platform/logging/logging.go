@@ -1,3 +1,4 @@
+// Package logging provides zerolog logger constructors used by the application.
 package logging
 
 import (
@@ -7,6 +8,7 @@ import (
 	"github.com/rs/zerolog"
 )
 
+// New creates a default application logger that writes human-readable logs to stdout.
 func New() *zerolog.Logger {
 	output := zerolog.ConsoleWriter{Out: os.Stdout}
 	return NewWithWriter(output)

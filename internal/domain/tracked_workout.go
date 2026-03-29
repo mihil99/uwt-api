@@ -26,11 +26,13 @@ type TrackedWorkoutPatch struct {
 	Status *TrackingStatus `db:"status"`
 }
 
+// TrackedWorkoutCreate is the request DTO for starting a tracked workout.
 type TrackedWorkoutCreate struct {
 	WorkoutId uint64 `json:"workoutId"`
 	UserId    uint64 `json:"userId"`
 }
 
+// TrackedWorkoutCreateResponse is the response DTO returned after creating a tracked workout.
 type TrackedWorkoutCreateResponse struct {
 	Id        Id             `json:"id"`
 	WorkoutId Id             `json:"workoutId"`
@@ -40,6 +42,7 @@ type TrackedWorkoutCreateResponse struct {
 	UpdatedAt time.Time      `json:"updatedAt"`
 }
 
+// TrackedWorkoutResponse is the response DTO for tracked workout retrieval operations.
 type TrackedWorkoutResponse struct {
 	Id        Id             `json:"id"`
 	WorkoutId Id             `json:"workoutId"`
@@ -49,10 +52,12 @@ type TrackedWorkoutResponse struct {
 	UpdatedAt time.Time      `json:"updatedAt"`
 }
 
+// TrackedWorkoutUpdate is the request DTO for updating tracked workout status.
 type TrackedWorkoutUpdate struct {
 	Status TrackingStatus `json:"status"`
 }
 
+// TrackedWorkoutUpdateResponse is the response DTO returned after updating a tracked workout.
 type TrackedWorkoutUpdateResponse struct {
 	Id        Id             `json:"id"`
 	WorkoutId Id             `json:"workoutId"`
@@ -62,6 +67,7 @@ type TrackedWorkoutUpdateResponse struct {
 	UpdatedAt time.Time      `json:"updatedAt"`
 }
 
+// TrackedWorkoutRepository defines data access operations for tracked workout entities.
 type TrackedWorkoutRepository interface {
 	Create(ctx context.Context, trackedWorkout *TrackedWorkout) error
 	GetById(ctx context.Context, id uint64) (*TrackedWorkout, error)
@@ -71,6 +77,7 @@ type TrackedWorkoutRepository interface {
 	WithTx(tx pgx.Tx) TrackedWorkoutRepository
 }
 
+// TrackedWorkoutService defines business logic operations for tracked workout entities.
 type TrackedWorkoutService interface {
 	Create(ctx context.Context, trackedWorkout *TrackedWorkoutCreate) (*TrackedWorkoutCreateResponse, error)
 	GetById(ctx context.Context, id uint64) (*TrackedWorkoutResponse, error)

@@ -6,6 +6,7 @@ import (
 	"time"
 )
 
+// Image represents an image asset linked to a user, exercise, or workout.
 type Image struct {
 	Id         uint64     `db:"id"`
 	Type       ImageType  `db:"type"`
@@ -20,6 +21,8 @@ type Image struct {
 	DeletedAt  *time.Time `db:"deleted_at"`
 }
 
+// ImageRepository defines data access operations for image entities.
 type ImageRepository interface {
+	// Create stores a new image in persistent storage.
 	Create(ctx context.Context)
 }

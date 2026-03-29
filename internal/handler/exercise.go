@@ -49,6 +49,7 @@ func getContextUserId(c *gin.Context) (uint64, error) {
 // Expects ExerciseCreate JSON in request body.
 // Returns 201 Created with ExerciseResponse on success.
 // Returns 400 Bad Request if validation fails.
+// Returns 401 Unauthorized when user context is missing or invalid.
 // Returns 500 Internal Server Error if creation fails.
 func (h *exerciseHandler) Create(c *gin.Context) {
 	var req domain.ExerciseCreate
@@ -94,7 +95,8 @@ func (h *exerciseHandler) Create(c *gin.Context) {
 // Expects exerciseId URI parameter.
 // Returns 200 OK with ExerciseResponse on success.
 // Returns 400 Bad Request if URI parameter invalid.
-// Returns 500 Internal Server Error if exercise not found.
+// Returns 404 Not Found if the exercise does not exist.
+// Returns 500 Internal Server Error for unexpected failures.
 func (h *exerciseHandler) GetById(c *gin.Context) {
 	var uri domain.ExerciseUri
 	if err := c.ShouldBindUri(&uri); err != nil {
@@ -170,7 +172,10 @@ func (h *exerciseHandler) List(c *gin.Context) {
 // Expects exerciseId URI parameter and ExerciseUpdate JSON in request body.
 // Returns 200 OK with ExerciseResponse on success.
 // Returns 400 Bad Request if validation fails.
-// Returns 500 Internal Server Error if update fails.
+// Returns 401 Unauthorized when user context is missing or invalid.
+// Returns 403 Forbidden when attempting to update another user's exercise.
+// Returns 404 Not Found if the exercise does not exist.
+// Returns 500 Internal Server Error for unexpected failures.
 func (h *exerciseHandler) Update(c *gin.Context) {
 	var uri domain.ExerciseUri
 	if err := c.ShouldBindUri(&uri); err != nil {
@@ -234,7 +239,10 @@ func (h *exerciseHandler) Update(c *gin.Context) {
 // Expects exerciseId URI parameter.
 // Returns 204 No Content on success.
 // Returns 400 Bad Request if URI parameter invalid.
-// Returns 500 Internal Server Error if deletion fails.
+// Returns 401 Unauthorized when user context is missing or invalid.
+// Returns 403 Forbidden when attempting to delete another user's exercise.
+// Returns 404 Not Found if the exercise does not exist.
+// Returns 500 Internal Server Error for unexpected failures.
 func (h *exerciseHandler) Delete(c *gin.Context) {
 	var uri domain.ExerciseUri
 	if err := c.ShouldBindUri(&uri); err != nil {

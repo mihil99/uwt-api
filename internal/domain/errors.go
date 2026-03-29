@@ -47,6 +47,7 @@ func (e *ForbiddenError) Error() string {
 	return fmt.Sprintf("Forbidden: %s", e.Message)
 }
 
+// InternalServerError represents an unexpected server-side failure.
 type InternalServerError struct {
 	Message string
 }

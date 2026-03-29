@@ -149,7 +149,7 @@ This file tracks all implementation tasks in order of completion. Check off item
   - Replace `panic` with error return from `Create()`
   - Let `main()` handle error display
 
-- [ ] **T10. Add godoc comments consistently**
+- [x] **T10. Add godoc comments consistently**
   - Some files have detailed comments (auth.go), others minimal (exercise.go service)
   - Follow detailed style from auth domain throughout codebase
 

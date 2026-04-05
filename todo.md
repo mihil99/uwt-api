@@ -347,17 +347,17 @@ This file tracks all implementation tasks in order of completion. Check off item
 
 ### TrackedWorkout Entity
 
-- [ ] **33. Create TrackedWorkout domain layer**
+- [x] **33. Create TrackedWorkout domain layer**
   - Define TrackedWorkout entity (id, workout_id, user_id, status, timestamps)
   - Define TrackedWorkoutRepository interface
   - Define TrackedWorkoutService interface
   - Define TrackedWorkoutCreate, TrackedWorkoutResponse DTOs
 
-- [ ] **34. Implement TrackedWorkout repository**
+- [x] **34. Implement TrackedWorkout repository**
   - Implement Create, GetById, List (by user_id and status), Update, Delete
   - Add transaction support
 
-- [ ] **35. Write TrackedWorkout repository integration tests**
+- [x] **35. Write TrackedWorkout repository integration tests**
   - Test Create from template (workout_id set)
   - Test Create freestyle (workout_id null)
   - Test status transitions (PLANNED → CURRENT → DONE)

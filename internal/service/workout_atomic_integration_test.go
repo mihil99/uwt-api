@@ -28,7 +28,17 @@ func atomicTestPool(t *testing.T) *pgxpool.Pool {
 
 func cleanAtomicTables(t *testing.T, pool *pgxpool.Pool) {
 	t.Helper()
-	_, err := pool.Exec(context.Background(), `TRUNCATE EXERCISES, WORKOUTS, WORKOUT_ITEMS, WORKOUT_SETS, WORKOUT_SETS_INFORMATION, USERS RESTART IDENTITY CASCADE`)
+	_, err := pool.Exec(context.Background(), `TRUNCATE
+		REFRESH_TOKENS,
+		TRACKED_WORKOUT_ITEMS,
+		TRACKED_WORKOUTS,
+		WORKOUT_ITEMS,
+		WORKOUTS,
+		WORKOUT_SETS,
+		WORKOUT_SETS_INFORMATION,
+		EXERCISES,
+		USERS
+		RESTART IDENTITY CASCADE`)
 	require.NoError(t, err)
 }
 

@@ -12,7 +12,7 @@ import (
 // Tracks the current status and links to the source workout template.
 type TrackedWorkout struct {
 	Id        uint64         `db:"id"`
-	WorkoutId uint64         `db:"workout_id"`
+	WorkoutId *uint64        `db:"workout_id"`
 	UserId    uint64         `db:"user_id"`
 	Status    TrackingStatus `db:"status"`
 	CreatedAt time.Time      `db:"created_at"`
@@ -28,14 +28,13 @@ type TrackedWorkoutPatch struct {
 
 // TrackedWorkoutCreate is the request DTO for starting a tracked workout.
 type TrackedWorkoutCreate struct {
-	WorkoutId uint64 `json:"workoutId"`
-	UserId    uint64 `json:"userId"`
+	WorkoutId *Id `json:"workoutId,omitempty"`
 }
 
 // TrackedWorkoutCreateResponse is the response DTO returned after creating a tracked workout.
 type TrackedWorkoutCreateResponse struct {
 	Id        Id             `json:"id"`
-	WorkoutId Id             `json:"workoutId"`
+	WorkoutId *Id            `json:"workoutId,omitempty"`
 	UserId    Id             `json:"userId"`
 	Status    TrackingStatus `json:"status"`
 	CreatedAt time.Time      `json:"createdAt"`
@@ -45,7 +44,7 @@ type TrackedWorkoutCreateResponse struct {
 // TrackedWorkoutResponse is the response DTO for tracked workout retrieval operations.
 type TrackedWorkoutResponse struct {
 	Id        Id             `json:"id"`
-	WorkoutId Id             `json:"workoutId"`
+	WorkoutId *Id            `json:"workoutId,omitempty"`
 	UserId    Id             `json:"userId"`
 	Status    TrackingStatus `json:"status"`
 	CreatedAt time.Time      `json:"createdAt"`
@@ -54,13 +53,13 @@ type TrackedWorkoutResponse struct {
 
 // TrackedWorkoutUpdate is the request DTO for updating tracked workout status.
 type TrackedWorkoutUpdate struct {
-	Status TrackingStatus `json:"status"`
+	Status *TrackingStatus `json:"status,omitempty"`
 }
 
 // TrackedWorkoutUpdateResponse is the response DTO returned after updating a tracked workout.
 type TrackedWorkoutUpdateResponse struct {
 	Id        Id             `json:"id"`
-	WorkoutId Id             `json:"workoutId"`
+	WorkoutId *Id            `json:"workoutId,omitempty"`
 	UserId    Id             `json:"userId"`
 	Status    TrackingStatus `json:"status"`
 	CreatedAt time.Time      `json:"createdAt"`
@@ -71,9 +70,9 @@ type TrackedWorkoutUpdateResponse struct {
 type TrackedWorkoutRepository interface {
 	Create(ctx context.Context, trackedWorkout *TrackedWorkout) error
 	GetById(ctx context.Context, id uint64) (*TrackedWorkout, error)
-	List(ctx context.Context, limit *uint, offset *uint) ([]*TrackedWorkout, error)
-	Update(ctx context.Context, id uint64, patch *TrackedWorkoutPatch) (*TrackedWorkout, error)
-	Delete(ctx context.Context, id uint64) error
+	List(ctx context.Context, userId uint64, status *TrackingStatus, limit *uint, offset *uint) ([]*TrackedWorkout, error)
+	Update(ctx context.Context, id uint64, ownerId uint64, patch *TrackedWorkoutPatch) (*TrackedWorkout, error)
+	Delete(ctx context.Context, id uint64, ownerId uint64) error
 	WithTx(tx pgx.Tx) TrackedWorkoutRepository
 }
 
@@ -81,7 +80,7 @@ type TrackedWorkoutRepository interface {
 type TrackedWorkoutService interface {
 	Create(ctx context.Context, trackedWorkout *TrackedWorkoutCreate) (*TrackedWorkoutCreateResponse, error)
 	GetById(ctx context.Context, id uint64) (*TrackedWorkoutResponse, error)
-	List(ctx context.Context, limit *uint, offset *uint) ([]TrackedWorkoutResponse, error)
+	List(ctx context.Context, status *TrackingStatus, limit *uint, offset *uint) ([]TrackedWorkoutResponse, error)
 	Update(ctx context.Context, id uint64, trackedWorkout *TrackedWorkoutUpdate) (*TrackedWorkoutUpdateResponse, error)
 	Delete(ctx context.Context, id uint64) error
 }

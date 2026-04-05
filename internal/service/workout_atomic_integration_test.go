@@ -202,3 +202,122 @@ func TestWorkoutService_CreateAtomic_RollsBackOnFailure(t *testing.T) {
 	require.NoError(t, pool.QueryRow(context.Background(), `SELECT COUNT(*) FROM workout_items`).Scan(&itemCount))
 	assert.Equal(t, 0, itemCount)
 }
+
+func TestWorkoutService_GetById_ReturnsItemsWithSetDetails(t *testing.T) {
+	pool := atomicTestPool(t)
+	logger := logging.NewDiscard()
+
+	workoutRepo := postgres.NewWorkoutRepository(pool)
+	workoutItemRepo := postgres.NewWorkoutItemRepository(pool)
+	setRepo := postgres.NewSetRepository(pool)
+	userRepo := postgres.NewUserRepository(pool)
+	exerciseRepo := postgres.NewExerciseRepository(pool)
+	svc := service.NewWorkoutService(pool, workoutRepo, workoutItemRepo, setRepo, logger)
+
+	cleanAtomicTables(t, pool)
+	userId := createAtomicUser(t, userRepo)
+	exercise1Id := createAtomicExercise(t, exerciseRepo, userId, "Exercise A")
+
+	ctx := domain.ContextWithUserID(context.Background(), userId)
+	created, err := svc.Create(ctx, &domain.WorkoutCreate{
+		Title: "Full Read Workout",
+		Items: []domain.WorkoutItemCreateNested{
+			{
+				Exercise1Id: domain.Id(exercise1Id),
+				OrderIndex:  1,
+				Set: domain.WorkoutItemSetConfigurationCreate{
+					Type:           domain.SetTypeStraight,
+					SetInformation: json.RawMessage(`{"sets":[{"reps":10,"weight":42}]}`),
+				},
+			},
+		},
+	})
+	require.NoError(t, err)
+	require.NotNil(t, created)
+
+	full, err := svc.GetById(ctx, uint64(created.Id))
+	require.NoError(t, err)
+	require.NotNil(t, full)
+	require.Len(t, full.Items, 1)
+
+	item := full.Items[0]
+	assert.Equal(t, domain.Id(exercise1Id), item.Exercise1Id)
+	require.NotNil(t, item.Set)
+	assert.Equal(t, domain.SetTypeStraight, item.Set.Type)
+	assert.JSONEq(t, `{"sets":[{"reps":10,"weight":42}]}`, string(item.Set.SetInformation))
+}
+
+func TestWorkoutService_UpdateAtomic_ReplacesWorkoutItemsInOneRequest(t *testing.T) {
+	pool := atomicTestPool(t)
+	logger := logging.NewDiscard()
+
+	workoutRepo := postgres.NewWorkoutRepository(pool)
+	workoutItemRepo := postgres.NewWorkoutItemRepository(pool)
+	setRepo := postgres.NewSetRepository(pool)
+	userRepo := postgres.NewUserRepository(pool)
+	exerciseRepo := postgres.NewExerciseRepository(pool)
+	svc := service.NewWorkoutService(pool, workoutRepo, workoutItemRepo, setRepo, logger)
+
+	cleanAtomicTables(t, pool)
+	userId := createAtomicUser(t, userRepo)
+	exercise1Id := createAtomicExercise(t, exerciseRepo, userId, "Exercise A")
+	exercise2Id := createAtomicExercise(t, exerciseRepo, userId, "Exercise B")
+	exercise3Id := createAtomicExercise(t, exerciseRepo, userId, "Exercise C")
+
+	ctx := domain.ContextWithUserID(context.Background(), userId)
+	created, err := svc.Create(ctx, &domain.WorkoutCreate{
+		Title: "Replaceable Workout",
+		Items: []domain.WorkoutItemCreateNested{
+			{
+				Exercise1Id: domain.Id(exercise1Id),
+				OrderIndex:  1,
+				Set: domain.WorkoutItemSetConfigurationCreate{
+					Type:           domain.SetTypeStraight,
+					SetInformation: json.RawMessage(`{"sets":[{"reps":10,"weight":30}]}`),
+				},
+			},
+			{
+				Exercise1Id: domain.Id(exercise2Id),
+				OrderIndex:  2,
+				Set: domain.WorkoutItemSetConfigurationCreate{
+					Type:           domain.SetTypeStraight,
+					SetInformation: json.RawMessage(`{"sets":[{"reps":8,"weight":40}]}`),
+				},
+			},
+		},
+	})
+	require.NoError(t, err)
+	require.NotNil(t, created)
+	require.Len(t, created.Items, 2)
+
+	newItems := []domain.WorkoutItemCreateNested{
+		{
+			Exercise1Id: domain.Id(exercise3Id),
+			OrderIndex:  1,
+			Set: domain.WorkoutItemSetConfigurationCreate{
+				Type:           domain.SetTypeDrop,
+				SetInformation: json.RawMessage(`{"initial":{"reps":10,"weight":50},"drops":[{"reps":8,"weight":40}]}`),
+			},
+		},
+	}
+
+	updated, err := svc.Update(ctx, uint64(created.Id), &domain.WorkoutUpdate{
+		Title: helpers.StrPtr("Updated Workout"),
+		Items: &newItems,
+	})
+	require.NoError(t, err)
+	require.NotNil(t, updated)
+	assert.Equal(t, "Updated Workout", updated.Title)
+	require.Len(t, updated.Items, 1)
+	assert.Equal(t, domain.Id(exercise3Id), updated.Items[0].Exercise1Id)
+	require.NotNil(t, updated.Items[0].Set)
+	assert.Equal(t, domain.SetTypeDrop, updated.Items[0].Set.Type)
+
+	var activeItems int
+	require.NoError(t, pool.QueryRow(context.Background(), `SELECT COUNT(*) FROM workout_items WHERE workout_id = $1 AND deleted_at IS NULL`, uint64(created.Id)).Scan(&activeItems))
+	assert.Equal(t, 1, activeItems)
+
+	var deletedItems int
+	require.NoError(t, pool.QueryRow(context.Background(), `SELECT COUNT(*) FROM workout_items WHERE workout_id = $1 AND deleted_at IS NOT NULL`, uint64(created.Id)).Scan(&deletedItems))
+	assert.Equal(t, 2, deletedItems)
+}

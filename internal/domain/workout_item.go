@@ -54,15 +54,16 @@ type WorkoutItemCreate struct {
 
 // WorkoutItemResponse is the response DTO for workout item retrieval operations.
 type WorkoutItemResponse struct {
-	Id          Id        `json:"id"`
-	WorkoutId   Id        `json:"workoutId"`
-	Exercise1Id Id        `json:"exercise1Id"`
-	Exercise2Id *Id       `json:"exercise2Id,omitempty"`
-	Exercise3Id *Id       `json:"exercise3Id,omitempty"`
-	OrderIndex  uint8     `json:"orderIndex"`
-	SetsId      Id        `json:"setsId"`
-	CreatedAt   time.Time `json:"createdAt"`
-	UpdatedAt   time.Time `json:"updatedAt"`
+	Id          Id           `json:"id"`
+	WorkoutId   Id           `json:"workoutId"`
+	Exercise1Id Id           `json:"exercise1Id"`
+	Exercise2Id *Id          `json:"exercise2Id,omitempty"`
+	Exercise3Id *Id          `json:"exercise3Id,omitempty"`
+	OrderIndex  uint8        `json:"orderIndex"`
+	SetsId      Id           `json:"setsId"`
+	Set         *SetResponse `json:"set,omitempty"`
+	CreatedAt   time.Time    `json:"createdAt"`
+	UpdatedAt   time.Time    `json:"updatedAt"`
 }
 
 // WorkoutItemUpdate is the request DTO for partially updating a workout item.

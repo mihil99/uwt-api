@@ -66,7 +66,8 @@ type WorkoutItemCreateNested struct {
 // WorkoutUpdate is the request DTO for workout updates.
 // All fields are optional for partial updates.
 type WorkoutUpdate struct {
-	Title *string `json:"title,omitempty" binding:"omitempty,min=1,max=255"`
+	Title *string                    `json:"title,omitempty" binding:"omitempty,min=1,max=255"`
+	Items *[]WorkoutItemCreateNested `json:"items,omitempty"`
 }
 
 // WorkoutRepository defines the interface for workout data access operations.

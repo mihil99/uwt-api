@@ -171,7 +171,13 @@ func (s *workoutService) GetById(ctx context.Context, id uint64) (*domain.Workou
 		return nil, &domain.ForbiddenError{Message: "You do not own this workout"}
 	}
 
+	items, err := s.buildWorkoutItemResponses(ctx, actorUserId, workout.Id)
+	if err != nil {
+		return nil, err
+	}
+
 	response := toWorkoutResponse(workout)
+	response.Items = items
 	return response, nil
 }
 
@@ -210,6 +216,9 @@ func (s *workoutService) Update(ctx context.Context, id uint64, workoutUpdate *d
 	if !ok {
 		return nil, &domain.UnauthorizedError{Message: "Missing authenticated user context"}
 	}
+	if workoutUpdate == nil {
+		return nil, &domain.ValidationError{Field: "workout", Message: "Workout payload is required"}
+	}
 
 	if workoutUpdate.Title != nil {
 		*workoutUpdate.Title = strings.TrimSpace(*workoutUpdate.Title)
@@ -222,6 +231,102 @@ func (s *workoutService) Update(ctx context.Context, id uint64, workoutUpdate *d
 	patch := &domain.WorkoutPatch{
 		Title: workoutUpdate.Title,
 	}
+
+	if workoutUpdate.Items != nil {
+		if s.db == nil || s.workoutItemRepo == nil || s.setRepo == nil {
+			s.logger.Error().
+				Str("operation", "update_atomic").
+				Msg("atomic workout update dependencies are not configured")
+			return nil, &domain.InternalServerError{Message: "Failed to update workout"}
+		}
+
+		tx, err := s.db.Begin(ctx)
+		if err != nil {
+			s.logger.Error().
+				Err(err).
+				Str("operation", "begin_update_tx").
+				Msg("failed to begin workout update transaction")
+			return nil, &domain.InternalServerError{Message: "Failed to update workout"}
+		}
+
+		committed := false
+		defer func() {
+			if !committed {
+				_ = tx.Rollback(ctx)
+			}
+		}()
+
+		txWorkoutRepo := s.repo.WithTx(tx)
+		txWorkoutItemRepo := s.workoutItemRepo.WithTx(tx)
+		txSetRepo := s.setRepo.WithTx(tx)
+
+		workout, err := txWorkoutRepo.Update(ctx, id, actorUserId, patch)
+		if err != nil {
+			if errors.Is(err, repository.ErrNotFound) {
+				return nil, &domain.NotFoundError{EntityType: domain.EntityTypeWorkout, Id: id}
+			}
+			if errors.Is(err, repository.ErrForbidden) {
+				return nil, &domain.ForbiddenError{Message: "You do not own this workout"}
+			}
+			s.logger.Error().
+				Err(err).
+				Str("operation", "update_workout_tx").
+				Uint64("id", id).
+				Msg("failed to update workout in transaction")
+			return nil, &domain.InternalServerError{Message: "Failed to update workout"}
+		}
+
+		existingItems, err := txWorkoutItemRepo.ListByWorkoutId(ctx, actorUserId, id, nil, nil)
+		if err != nil {
+			if errors.Is(err, repository.ErrNotFound) {
+				return nil, &domain.NotFoundError{EntityType: domain.EntityTypeWorkout, Id: id}
+			}
+			if errors.Is(err, repository.ErrForbidden) {
+				return nil, &domain.ForbiddenError{Message: "You do not own this workout"}
+			}
+			s.logger.Error().
+				Err(err).
+				Str("operation", "list_workout_items_tx").
+				Uint64("id", id).
+				Msg("failed to list workout items in transaction")
+			return nil, &domain.InternalServerError{Message: "Failed to update workout"}
+		}
+
+		for _, existingItem := range existingItems {
+			if err := txWorkoutItemRepo.Delete(ctx, actorUserId, existingItem.Id); err != nil {
+				s.logger.Error().
+					Err(err).
+					Str("operation", "delete_workout_item_tx").
+					Uint64("id", id).
+					Uint64("workout_item_id", existingItem.Id).
+					Msg("failed to delete workout item in transaction")
+				return nil, &domain.InternalServerError{Message: "Failed to update workout"}
+			}
+		}
+
+		updatedItems := make([]domain.WorkoutItemResponse, 0, len(*workoutUpdate.Items))
+		for i, item := range *workoutUpdate.Items {
+			createdItem, createErr := s.createWorkoutItemInTx(ctx, actorUserId, id, i, &item, txWorkoutItemRepo, txSetRepo)
+			if createErr != nil {
+				return nil, createErr
+			}
+			updatedItems = append(updatedItems, *createdItem)
+		}
+
+		if err := tx.Commit(ctx); err != nil {
+			s.logger.Error().
+				Err(err).
+				Str("operation", "commit_update_tx").
+				Msg("failed to commit workout update transaction")
+			return nil, &domain.InternalServerError{Message: "Failed to update workout"}
+		}
+		committed = true
+
+		response := toWorkoutResponse(workout)
+		response.Items = updatedItems
+		return response, nil
+	}
+
 	workout, err := s.repo.Update(ctx, id, actorUserId, patch)
 	if err != nil {
 		if errors.Is(err, repository.ErrNotFound) {
@@ -244,8 +349,12 @@ func (s *workoutService) Update(ctx context.Context, id uint64, workoutUpdate *d
 			Msg("failed to update workout")
 		return nil, &domain.InternalServerError{Message: "Failed to update workout"}
 	}
-
 	response := toWorkoutResponse(workout)
+	items, err := s.buildWorkoutItemResponses(ctx, actorUserId, workout.Id)
+	if err != nil {
+		return nil, err
+	}
+	response.Items = items
 	return response, nil
 }
 
@@ -354,7 +463,19 @@ func (s *workoutService) createWorkoutItemInTx(
 		return nil, &domain.InternalServerError{Message: "Failed to create workout"}
 	}
 
-	return toWorkoutItemResponse(&workoutItem), nil
+	createdSet, err := setRepo.GetById(ctx, setId)
+	if err != nil {
+		s.logger.Error().
+			Err(err).
+			Str("operation", "get_set_by_id_after_create_workout_item").
+			Uint64("set_id", setId).
+			Msg("failed to load set for workout item response")
+		return nil, &domain.InternalServerError{Message: "Failed to create workout"}
+	}
+
+	response := toWorkoutItemResponse(&workoutItem)
+	response.Set = toSetResponse(createdSet)
+	return response, nil
 }
 
 func (s *workoutService) findOrCreateSetInTx(
@@ -413,4 +534,51 @@ func (s *workoutService) findOrCreateSetInTx(
 	}
 
 	return set.Id, nil
+}
+
+func (s *workoutService) buildWorkoutItemResponses(
+	ctx context.Context,
+	actorUserId uint64,
+	workoutId uint64,
+) ([]domain.WorkoutItemResponse, error) {
+	if s.workoutItemRepo == nil || s.setRepo == nil {
+		return []domain.WorkoutItemResponse{}, nil
+	}
+
+	workoutItems, err := s.workoutItemRepo.ListByWorkoutId(ctx, actorUserId, workoutId, nil, nil)
+	if err != nil {
+		if errors.Is(err, repository.ErrNotFound) {
+			return nil, &domain.NotFoundError{EntityType: domain.EntityTypeWorkout, Id: workoutId}
+		}
+		if errors.Is(err, repository.ErrForbidden) {
+			return nil, &domain.ForbiddenError{Message: "You do not own this workout"}
+		}
+		s.logger.Error().
+			Err(err).
+			Str("operation", "list_workout_items").
+			Uint64("workout_id", workoutId).
+			Msg("failed to list workout items for workout response")
+		return nil, &domain.InternalServerError{Message: "Failed to retrieve workout"}
+	}
+
+	responseItems := make([]domain.WorkoutItemResponse, 0, len(workoutItems))
+	for _, workoutItem := range workoutItems {
+		itemResponse := toWorkoutItemResponse(workoutItem)
+
+		set, err := s.setRepo.GetById(ctx, workoutItem.SetsId)
+		if err != nil {
+			s.logger.Error().
+				Err(err).
+				Str("operation", "get_set_by_id_for_workout_response").
+				Uint64("set_id", workoutItem.SetsId).
+				Uint64("workout_id", workoutId).
+				Msg("failed to load set while building workout response")
+			return nil, &domain.InternalServerError{Message: "Failed to retrieve workout"}
+		}
+		itemResponse.Set = toSetResponse(set)
+
+		responseItems = append(responseItems, *itemResponse)
+	}
+
+	return responseItems, nil
 }

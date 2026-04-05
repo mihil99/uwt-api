@@ -16,6 +16,7 @@ func RegisterRoutes(
 	router *gin.Engine,
 	workoutService domain.WorkoutService,
 	workoutItemService domain.WorkoutItemService,
+	trackedWorkoutService domain.TrackedWorkoutService,
 	setService domain.SetService,
 	exerciseService domain.ExerciseService,
 	authService domain.AuthService,
@@ -25,6 +26,7 @@ func RegisterRoutes(
 	}
 	workoutHandler := handler.NewWorkoutHandler(workoutService)
 	workoutItemHandler := handler.NewWorkoutItemHandler(workoutItemService)
+	trackedWorkoutHandler := handler.NewTrackedWorkoutHandler(trackedWorkoutService)
 	setHandler := handler.NewSetHandler(setService)
 	exerciseHandler := handler.NewExerciseHandler(exerciseService)
 	authHandler := handler.NewAuthHandler(authService)
@@ -65,6 +67,18 @@ func RegisterRoutes(
 			workoutItems.PATCH("/:workoutItemId", workoutItemHandler.Update)
 			workoutItems.PUT("/:workoutItemId", workoutItemHandler.Update)
 			workoutItems.DELETE("/:workoutItemId", workoutItemHandler.Delete)
+		}
+
+		// tracked workouts
+		trackedWorkouts := v1.Group("/tracked-workouts")
+		trackedWorkouts.Use(authMiddleware)
+		{
+			trackedWorkouts.GET("", trackedWorkoutHandler.List)
+			trackedWorkouts.POST("", trackedWorkoutHandler.Create)
+			trackedWorkouts.GET("/:trackedWorkoutId", trackedWorkoutHandler.GetById)
+			trackedWorkouts.PATCH("/:trackedWorkoutId", trackedWorkoutHandler.Update)
+			trackedWorkouts.PUT("/:trackedWorkoutId", trackedWorkoutHandler.Update)
+			trackedWorkouts.DELETE("/:trackedWorkoutId", trackedWorkoutHandler.Delete)
 		}
 
 		// sets

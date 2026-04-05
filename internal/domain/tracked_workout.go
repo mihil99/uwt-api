@@ -26,6 +26,11 @@ type TrackedWorkoutPatch struct {
 	Status *TrackingStatus `db:"status"`
 }
 
+// TrackedWorkoutUri is the URI parameter binding for tracked workout endpoints.
+type TrackedWorkoutUri struct {
+	Id Id `uri:"trackedWorkoutId" binding:"required"`
+}
+
 // TrackedWorkoutCreate is the request DTO for starting a tracked workout.
 type TrackedWorkoutCreate struct {
 	WorkoutId *Id `json:"workoutId,omitempty"`

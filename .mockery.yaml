@@ -22,6 +22,12 @@ packages:
       WorkoutItemService:
         config:
           filename: workout_item_mocks.go
+      TrackedWorkoutRepository:
+        config:
+          filename: tracked_workout_mocks.go
+      TrackedWorkoutService:
+        config:
+          filename: tracked_workout_mocks.go
       SetRepository:
         config:
           filename: set_mocks.go

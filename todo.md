@@ -363,25 +363,25 @@ This file tracks all implementation tasks in order of completion. Check off item
   - Test status transitions (PLANNED → CURRENT → DONE)
   - Add tracked_workouts table to cleanTables()
 
-- [ ] **36. Update TrackedWorkout service constructor**
+- [x] **36. Update TrackedWorkout service constructor**
   - Add db *pgxpool.Pool parameter
   - Add workoutItemRepo domain.WorkoutItemRepository parameter
   - Add trackedItemRepo domain.TrackedWorkoutItemRepository parameter
 
-- [ ] **37. Implement TrackedWorkout service with template copying**
+- [x] **37. Implement TrackedWorkout service with template copying**
   - For template start: create TrackedWorkout, fetch WorkoutItems, create TrackedWorkoutItems with planned data
   - For freestyle start: create empty TrackedWorkout
   - Use transaction for atomic creation
   - Set status to CURRENT on start
 
-- [ ] **38. Implement TrackedWorkout HTTP handler**
+- [x] **38. Implement TrackedWorkout HTTP handler**
   - POST /tracked-workouts (start from template or freestyle)
   - GET /tracked-workouts/:id
   - GET /tracked-workouts (list by user, filter by status)
   - PATCH /tracked-workouts/:id (update status to DONE)
   - DELETE /tracked-workouts/:id
 
-- [ ] **39. Register TrackedWorkout routes**
+- [x] **39. Register TrackedWorkout routes**
   - Add trackedWorkout handler to router.go
   - Register routes under /v1/tracked-workouts
 

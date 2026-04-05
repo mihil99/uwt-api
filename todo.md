@@ -17,6 +17,42 @@ This file tracks all implementation tasks in order of completion. Check off item
 
 ---
 
+## Flow Validation Gaps (2026-04-05 E2E with `yaakcli`)
+
+> **Context:** End-to-end run against local API surfaced runtime and contract issues not tracked elsewhere.
+
+- [ ] **F1. Make Yaak collection CLI-compatible (remove `response(...)` template dependency)**
+  - **Issue seen:** `yaakcli` fails render with `Template function response(...) not found` for chained requests
+  - Refactor request chaining to env-driven variables (token, ids) or add an explicit CLI flow script that captures outputs and exports vars
+  - Goal: full collection runnable non-interactively in CI/local CLI
+
+- [ ] **F2. Harden startup migration guarantees for local/dev runs**
+  - **Issue seen:** `/v1/sets` failed with `relation "workout_sets_information" does not exist`
+  - Add fail-fast startup check for required schema or run migrations at boot in dev mode
+  - Add explicit make target/docs for required migration step before `go run`
+
+- [ ] **F3. Fix ID decode/encode overflow handling to avoid 500s**
+  - **Issue seen:** very large path IDs (e.g. `/v1/exercises/999999999999999`) triggered int64 overflow and returned 500
+  - Return validation/not-found style error (400 or 404 by contract), never internal error for malformed/oversized IDs
+  - Apply consistently across exercise/set/workout/workout-item/tracked-workout handlers
+
+- [ ] **F4. Map duplicate registration email to client error**
+  - **Issue seen:** duplicate `/v1/register` returns 500 with unique violation
+  - Map unique email conflict to 409 (or 400 by API convention) with stable error code/message
+  - Add service + handler tests for duplicate registration path
+
+- [ ] **F5. Replace remaining `/v1/users` stub handlers with real behavior**
+  - **Issue seen:** `/v1/users` routes return placeholder bodies (`[GET] /v1/users`, `[POST] /v1/users`)
+  - Implement real list/create/get/update/delete behavior (or remove unsupported routes)
+  - Enforce ownership/auth checks for profile mutations
+
+- [ ] **F6. Add automated E2E smoke flow in `make test` pipeline**
+  - Add a deterministic smoke flow (register/login/create exercise/set/workout/item/list/delete)
+  - Run against a migrated test DB and fail build on non-2xx regressions
+  - Keep scenario independent from UI-only Yaak templating features
+
+---
+
 ## Phase 0: Critical Fixes & Improvements
 
 > **Note:** These issues were identified in the existing codebase and should be addressed before expanding functionality.

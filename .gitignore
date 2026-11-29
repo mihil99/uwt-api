@@ -1,5 +1,4 @@
 bin
-.env
-.env.test
-.env.prod
+.env*
+!.env.example
 .idea

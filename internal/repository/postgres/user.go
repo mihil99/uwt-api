@@ -70,6 +70,9 @@ func (r *userRepository) Create(ctx context.Context, user *domain.User) error {
 
 	createdUser, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[domain.User])
 	if err != nil {
+		if errors.As(err, &pgErr) && pgErr.Code == pgerrcode.UniqueViolation {
+			return fmt.Errorf("%w: %v", repository.ErrConflict, err)
+		}
 		return fmt.Errorf("%w: %v", repository.ErrDatabase, err)
 	}
 	*user = createdUser
@@ -199,6 +202,7 @@ func (r *userRepository) Delete(ctx context.Context, id uint64) error {
 		UPDATE users
 		SET deleted_at = NOW()
 		WHERE id=@id
+			AND deleted_at IS NULL
 	`
 	cmdTag, err := r.db.Exec(ctx, queryStr, pgx.NamedArgs{
 		"id": id,

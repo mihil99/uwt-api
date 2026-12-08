@@ -4,6 +4,7 @@ package server
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	gin "github.com/gin-gonic/gin"
@@ -51,7 +52,14 @@ func Create() (*gin.Engine, *pgxpool.Pool, error) {
 	if err != nil {
 		return nil, nil, fmt.Errorf("failed to connect to database: %w", err)
 	}
-	//defer dbPool.Close()
+
+	readinessCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := verifyDatabaseReady(readinessCtx, dbPool); err != nil {
+		dbPool.Close()
+		return nil, nil, err
+	}
+
 	workoutRepository := postgres.NewWorkoutRepository(dbPool)
 	workoutItemRepository := postgres.NewWorkoutItemRepository(dbPool)
 	trackedWorkoutRepository := postgres.NewTrackedWorkoutRepository(dbPool)
@@ -60,12 +68,51 @@ func Create() (*gin.Engine, *pgxpool.Pool, error) {
 	workoutService := service.NewWorkoutService(dbPool, workoutRepository, workoutItemRepository, setRepository, logger)
 	workoutItemService := service.NewWorkoutItemService(workoutItemRepository, logger)
 	trackedWorkoutService := service.NewTrackedWorkoutService(dbPool, trackedWorkoutRepository, workoutItemRepository, trackedWorkoutItemRepository, logger)
+	trackedWorkoutItemService := service.NewTrackedWorkoutItemService(trackedWorkoutItemRepository, trackedWorkoutRepository, workoutItemRepository, logger)
 	setService := service.NewSetService(setRepository, logger)
 	exerciseRepository := postgres.NewExerciseRepository(dbPool)
 	exerciseService := service.NewExerciseService(exerciseRepository, logger)
 	authRepository := postgres.NewAuthRepository(dbPool)
 	userRepository := postgres.NewUserRepository(dbPool)
+	userService := service.NewUserService(userRepository, logger)
 	authService := service.NewAuthService(authRepository, userRepository, logger)
-	http.RegisterRoutes(server, workoutService, workoutItemService, trackedWorkoutService, setService, exerciseService, authService)
+	http.RegisterRoutes(server, workoutService, workoutItemService, trackedWorkoutService, trackedWorkoutItemService, setService, exerciseService, authService, userService)
 	return server, dbPool, nil
+}
+
+func verifyDatabaseReady(ctx context.Context, dbPool *pgxpool.Pool) error {
+	if err := dbPool.Ping(ctx); err != nil {
+		return fmt.Errorf("failed to ping database: %w", err)
+	}
+
+	requiredTables := []string{
+		"users",
+		"refresh_tokens",
+		"exercises",
+		"images",
+		"workouts",
+		"workout_items",
+		"workout_sets",
+		"workout_sets_information",
+		"tracked_workouts",
+		"tracked_workout_items",
+	}
+
+	missingTables := make([]string, 0)
+	for _, table := range requiredTables {
+		var exists bool
+		if err := dbPool.QueryRow(ctx, `SELECT to_regclass($1) IS NOT NULL`, "public."+table).Scan(&exists); err != nil {
+			return fmt.Errorf("failed to verify database schema: %w", err)
+		}
+		if !exists {
+			missingTables = append(missingTables, table)
+		}
+	}
+	if len(missingTables) > 0 {
+		return fmt.Errorf(
+			"database schema is not migrated; missing tables: %s. Run `make migrate-up` from the api directory",
+			strings.Join(missingTables, ", "),
+		)
+	}
+	return nil
 }

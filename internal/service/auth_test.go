@@ -40,10 +40,12 @@ func (f *fakeAuthRepository) DeleteRefreshTokenByUserId(ctx context.Context, use
 	return nil
 }
 
-type fakeUserRepository struct{}
+type fakeUserRepository struct {
+	createErr error
+}
 
 func (f *fakeUserRepository) Create(ctx context.Context, user *domain.User) error {
-	return nil
+	return f.createErr
 }
 
 func (f *fakeUserRepository) GetById(ctx context.Context, id uint64) (*domain.User, error) {
@@ -130,4 +132,23 @@ func TestAuthServiceLogin_RepositoryError(t *testing.T) {
 	var internalErr *domain.InternalServerError
 	assert.True(t, errors.As(err, &internalErr))
 	assert.Equal(t, "Login failed", internalErr.Message)
+}
+
+func TestAuthServiceRegister_DuplicateEmail(t *testing.T) {
+	ctx := context.Background()
+	logger := logging.NewDiscard()
+	authRepo := &fakeAuthRepository{}
+	userRepo := &fakeUserRepository{createErr: repository.ErrConflict}
+	svc := service.NewAuthService(authRepo, userRepo, logger)
+
+	response, err := svc.Register(ctx, &domain.UserCreate{
+		Email:    "existing@example.com",
+		Password: "password123",
+	})
+
+	assert.Nil(t, response)
+	require.Error(t, err)
+	var conflictErr *domain.ConflictError
+	assert.True(t, errors.As(err, &conflictErr))
+	assert.Equal(t, "email", conflictErr.Resource)
 }

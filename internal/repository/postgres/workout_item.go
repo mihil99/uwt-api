@@ -140,7 +140,7 @@ func (r *workoutItemRepository) GetById(ctx context.Context, ownerId uint64, id 
 
 // ListByWorkoutId retrieves workout items for a workout owned by the authenticated user.
 func (r *workoutItemRepository) ListByWorkoutId(ctx context.Context, ownerId uint64, workoutId uint64, limit *uint, offset *uint) ([]*domain.WorkoutItem, error) {
-	if err := r.resolveWorkoutOwnershipError(ctx, workoutId, ownerId); err != nil {
+	if err := r.resolveWorkoutReadAccessError(ctx, workoutId, ownerId); err != nil {
 		return nil, err
 	}
 
@@ -306,6 +306,26 @@ func (r *workoutItemRepository) resolveWorkoutOwnershipError(ctx context.Context
 		return fmt.Errorf("%w: %v", repository.ErrDatabase, err)
 	}
 	if dbOwnerId != ownerId {
+		return repository.ErrForbidden
+	}
+	return nil
+}
+
+func (r *workoutItemRepository) resolveWorkoutReadAccessError(ctx context.Context, workoutId uint64, ownerId uint64) error {
+	var dbOwnerId uint64
+	var isPublic bool
+	err := r.querier().QueryRow(
+		ctx,
+		`SELECT user_id, is_public FROM workouts WHERE id=@id AND deleted_at IS NULL`,
+		pgx.NamedArgs{"id": workoutId},
+	).Scan(&dbOwnerId, &isPublic)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return repository.ErrNotFound
+	}
+	if err != nil {
+		return fmt.Errorf("%w: %v", repository.ErrDatabase, err)
+	}
+	if dbOwnerId != ownerId && !isPublic {
 		return repository.ErrForbidden
 	}
 	return nil

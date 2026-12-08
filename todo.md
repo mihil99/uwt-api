@@ -21,32 +21,32 @@ This file tracks all implementation tasks in order of completion. Check off item
 
 > **Context:** End-to-end run against local API surfaced runtime and contract issues not tracked elsewhere.
 
-- [ ] **F1. Make Yaak collection CLI-compatible (remove `response(...)` template dependency)**
+- [x] **F1. Make Yaak collection CLI-compatible (remove `response(...)` template dependency)**
   - **Issue seen:** `yaakcli` fails render with `Template function response(...) not found` for chained requests
   - Refactor request chaining to env-driven variables (token, ids) or add an explicit CLI flow script that captures outputs and exports vars
   - Goal: full collection runnable non-interactively in CI/local CLI
 
-- [ ] **F2. Harden startup migration guarantees for local/dev runs**
+- [x] **F2. Harden startup migration guarantees for local/dev runs**
   - **Issue seen:** `/v1/sets` failed with `relation "workout_sets_information" does not exist`
   - Add fail-fast startup check for required schema or run migrations at boot in dev mode
   - Add explicit make target/docs for required migration step before `go run`
 
-- [ ] **F3. Fix ID decode/encode overflow handling to avoid 500s**
+- [x] **F3. Fix ID decode/encode overflow handling to avoid 500s**
   - **Issue seen:** very large path IDs (e.g. `/v1/exercises/999999999999999`) triggered int64 overflow and returned 500
   - Return validation/not-found style error (400 or 404 by contract), never internal error for malformed/oversized IDs
   - Apply consistently across exercise/set/workout/workout-item/tracked-workout handlers
 
-- [ ] **F4. Map duplicate registration email to client error**
+- [x] **F4. Map duplicate registration email to client error**
   - **Issue seen:** duplicate `/v1/register` returns 500 with unique violation
   - Map unique email conflict to 409 (or 400 by API convention) with stable error code/message
   - Add service + handler tests for duplicate registration path
 
-- [ ] **F5. Replace remaining `/v1/users` stub handlers with real behavior**
+- [x] **F5. Replace remaining `/v1/users` stub handlers with real behavior**
   - **Issue seen:** `/v1/users` routes return placeholder bodies (`[GET] /v1/users`, `[POST] /v1/users`)
   - Implement real list/create/get/update/delete behavior (or remove unsupported routes)
   - Enforce ownership/auth checks for profile mutations
 
-- [ ] **F6. Add automated E2E smoke flow in `make test` pipeline**
+- [x] **F6. Add automated E2E smoke flow in `make test` pipeline**
   - Add a deterministic smoke flow (register/login/create exercise/set/workout/item/list/delete)
   - Run against a migrated test DB and fail build on non-2xx regressions
   - Keep scenario independent from UI-only Yaak templating features
@@ -423,62 +423,62 @@ This file tracks all implementation tasks in order of completion. Check off item
 
 ### TrackedWorkoutItem Entity
 
-- [ ] **40. Create TrackedWorkoutItem domain layer**
+- [x] **40. Create TrackedWorkoutItem domain layer**
   - Define TrackedWorkoutItem entity (id, tracked_workout_id, workout_item_id, status, tracking_information JSONB, timestamps)
   - Define tracking_information structure: {planned: [...], actual: [...]}
   - Define TrackedWorkoutItemRepository interface
   - Define TrackedWorkoutItemService interface
   - Define TrackedWorkoutItemUpdate, TrackedWorkoutItemResponse DTOs
 
-- [ ] **41. Implement TrackedWorkoutItem repository**
+- [x] **41. Implement TrackedWorkoutItem repository**
   - Implement Create, GetById, List (by tracked_workout_id), Update, Delete
   - Add transaction support
   - Handle JSONB tracking_information
 
-- [ ] **42. Write TrackedWorkoutItem repository integration tests**
+- [x] **42. Write TrackedWorkoutItem repository integration tests**
   - Test Create with planned data
   - Test Update with actual data
   - Test JSONB structure (planned vs actual)
   - Add tracked_workout_items table to cleanTables()
 
-- [ ] **43. Implement TrackedWorkoutItem service**
+- [x] **43. Implement TrackedWorkoutItem service**
   - Implement Update to add actual performance data
   - Handle exercise substitution (change exercise_id, set status to CHANGED)
   - Validate tracking_information structure
   - Compare planned vs actual to determine if modified
 
-- [ ] **44. Implement TrackedWorkoutItem HTTP handler**
+- [x] **44. Implement TrackedWorkoutItem HTTP handler**
   - GET /tracked-workout-items/:id
   - GET /tracked-workouts/:id/items (list items for workout)
   - PATCH /tracked-workout-items/:id (update actual performance)
   - POST /tracked-workouts/:id/items (add exercise to freestyle workout)
   - DELETE /tracked-workout-items/:id
 
-- [ ] **45. Register TrackedWorkoutItem routes**
+- [x] **45. Register TrackedWorkoutItem routes**
   - Add trackedWorkoutItem handler to router.go
   - Register nested routes: /v1/tracked-workouts/:id/items
   - Register flat routes: /v1/tracked-workout-items/:id
 
 ### Phase 2 Polish
 
-- [ ] **46. Add as_planned flag to tracking tables**
+- [x] **46. Add as_planned flag to tracking tables**
   - Create migration to add as_planned boolean to tracked_workouts
   - Create migration to add as_planned boolean to tracked_workout_items
   - Default to true
 
-- [ ] **47. Update TrackedWorkout domain entity**
+- [x] **47. Update TrackedWorkout domain entity**
   - Add as_planned bool field
   - Update DTOs
 
-- [ ] **48. Update TrackedWorkoutItem domain entity**
+- [x] **48. Update TrackedWorkoutItem domain entity**
   - Add as_planned bool field
   - Update DTOs
 
-- [ ] **49. Update tracking services for as_planned logic**
+- [x] **49. Update tracking services for as_planned logic**
   - Set as_planned = false when workout modified
   - Set as_planned = false when item modified or substituted
 
-- [ ] **50. Add workout reorder endpoint**
+- [x] **50. Add workout reorder endpoint**
   - PATCH /v1/workouts/:id/items/reorder
   - Accept array of item IDs in desired order
   - Update order_index for each item in transaction
@@ -489,43 +489,43 @@ This file tracks all implementation tasks in order of completion. Check off item
 
 ### Workout Sharing
 
-- [ ] **51. Add is_public field to Workout table**
+- [x] **51. Add is_public field to Workout table**
   - Create migration to add is_public boolean column
   - Default to false
 
-- [ ] **52. Update Workout domain entity and DTOs**
+- [x] **52. Update Workout domain entity and DTOs**
   - Add is_public bool field
   - Update WorkoutCreate, WorkoutUpdate, WorkoutResponse
 
-- [ ] **53. Add filtering to Workout List endpoint**
+- [x] **53. Add filtering to Workout List endpoint**
   - Accept is_public query parameter
   - Filter query by is_public = true for public discovery
 
-- [ ] **54. Implement public workout discovery endpoint**
+- [x] **54. Implement public workout discovery endpoint**
   - GET /v1/workouts/public (list all public workouts)
   - Add pagination
   - Add sorting by created_at, popularity, etc.
 
-- [ ] **55. Implement workout copy/fork functionality**
+- [x] **55. Implement workout copy/fork functionality**
   - POST /v1/workouts/:id/copy
   - Copy workout structure to current user's account
   - Use transaction to copy workout, items, and sets
 
 ### Exercise Search & Filtering
 
-- [ ] **56. Add exercise filtering to List endpoint**
+- [x] **56. Add exercise filtering to List endpoint**
   - Accept body_part, exercise_type, equipment query parameters
   - Update repository List method to support WHERE clauses
   - Filter results based on parameters
 
-- [ ] **57. Add exercise search functionality**
+- [x] **57. Add exercise search functionality**
   - Accept search query parameter
   - Use ILIKE for partial title matching
   - Combine with filters
 
 ### User Management
 
-- [ ] **58. Implement User profile endpoints**
+- [x] **58. Implement User profile endpoints**
   - GET /v1/users/:id (get user profile)
   - PATCH /v1/users/:id (update profile)
   - Ensure user can only update own profile (auth check)
@@ -596,17 +596,19 @@ This file tracks all implementation tasks in order of completion. Check off item
 
 ## Progress Summary
 
-**Total Tasks:** 90
-- Phase 0: 22 tasks (4 critical, 8 important, 10 technical debt)
-- Phase 1: 32 tasks (foundation & core building)
-- Phase 2: 15 tasks (workout tracking)
-- Phase 3: 21 tasks (enhanced features)
+**Completed**
+- Historical, flow-validation, Phase 0, Phase 1, and Phase 2 items are complete.
+- Phase 3 workout sharing, exercise search/filtering, and user profile endpoints are complete.
 
-**Completed:** 8 (historical)
-**Remaining:** 90 (implementation + fixes)
+**Remaining**
+- Image upload/storage endpoints.
+- Stats and analytics endpoints.
+- Exercise seed dataset import.
+- Workout QR code generation.
+- Future/backlog operational features.
 
-**Current Phase:** Phase 0 - Critical Fixes & Improvements
-**Next Task:** C1 - Add `db` tags to all domain entities
+**Current Phase:** Phase 3 - Remaining enhanced features
+**Next Task:** 59 - Design and implement image upload system
 
 ---
 

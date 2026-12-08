@@ -48,15 +48,16 @@ func (r *trackedWorkoutRepository) Create(ctx context.Context, trackedWorkout *d
 	}
 
 	queryStr := `
-		INSERT INTO tracked_workouts (workout_id, user_id, status)
-		VALUES (@workout_id, @user_id, @status)
-		RETURNING id, workout_id, user_id, status, created_at, updated_at, deleted_at
+		INSERT INTO tracked_workouts (workout_id, user_id, status, as_planned)
+		VALUES (@workout_id, @user_id, @status, @as_planned)
+		RETURNING id, workout_id, user_id, status, as_planned, created_at, updated_at, deleted_at
 	`
 
 	rows, err := r.querier().Query(ctx, queryStr, pgx.NamedArgs{
 		"workout_id": trackedWorkout.WorkoutId,
 		"user_id":    trackedWorkout.UserId,
 		"status":     trackedWorkout.Status,
+		"as_planned": trackedWorkout.AsPlanned,
 	})
 	if err != nil {
 		return fmt.Errorf("%w: %v", repository.ErrDatabase, err)
@@ -73,7 +74,7 @@ func (r *trackedWorkoutRepository) Create(ctx context.Context, trackedWorkout *d
 // GetById retrieves a tracked workout by ID (excluding soft-deleted rows).
 func (r *trackedWorkoutRepository) GetById(ctx context.Context, id uint64) (*domain.TrackedWorkout, error) {
 	queryStr := `
-		SELECT id, workout_id, user_id, status, created_at, updated_at, deleted_at
+		SELECT id, workout_id, user_id, status, as_planned, created_at, updated_at, deleted_at
 		FROM tracked_workouts
 		WHERE id=@id
 			AND deleted_at IS NULL
@@ -111,7 +112,7 @@ func (r *trackedWorkoutRepository) List(ctx context.Context, userId uint64, stat
 	}
 
 	queryStr := `
-		SELECT id, workout_id, user_id, status, created_at, updated_at, deleted_at
+		SELECT id, workout_id, user_id, status, as_planned, created_at, updated_at, deleted_at
 		FROM tracked_workouts
 		WHERE user_id=@user_id
 			AND deleted_at IS NULL
@@ -145,17 +146,20 @@ func (r *trackedWorkoutRepository) List(ctx context.Context, userId uint64, stat
 func (r *trackedWorkoutRepository) Update(ctx context.Context, id uint64, ownerId uint64, patch *domain.TrackedWorkoutPatch) (*domain.TrackedWorkout, error) {
 	queryStr := `
 		UPDATE tracked_workouts
-		SET status = COALESCE(@status, status)
+		SET
+			status = COALESCE(@status, status),
+			as_planned = COALESCE(@as_planned, as_planned)
 		WHERE id=@id
 			AND user_id=@owner_id
 			AND deleted_at IS NULL
-		RETURNING id, workout_id, user_id, status, created_at, updated_at, deleted_at
+		RETURNING id, workout_id, user_id, status, as_planned, created_at, updated_at, deleted_at
 	`
 
 	rows, err := r.querier().Query(ctx, queryStr, pgx.NamedArgs{
-		"id":       id,
-		"owner_id": ownerId,
-		"status":   patch.Status,
+		"id":         id,
+		"owner_id":   ownerId,
+		"status":     patch.Status,
+		"as_planned": patch.AsPlanned,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", repository.ErrDatabase, err)

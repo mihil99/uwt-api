@@ -20,3 +20,5 @@ See [PRODUCT.md](PRODUCT.md) for the product model and design decisions.
 3. Run `make dev`, or run the API directly with `go run ./cmd/api`.
 
 Run the test suite with `make test`. Integration tests require a configured test database.
+
+Run only the database-backed HTTP smoke flow with `make test-smoke`. It covers register, login, exercise search/filtering, create exercise/set/workout/items, workout item reorder, public workout discovery, workout copy, tracked workout/item flows, list workouts, and delete workout.

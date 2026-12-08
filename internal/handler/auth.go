@@ -8,8 +8,6 @@ import (
 	"github.com/mihil99/uwt-api/internal/domain"
 )
 
-// TODO: Add rate limiting
-
 // AuthHandler defines the HTTP handler interface for authentication endpoints.
 type AuthHandler interface {
 	Register(c *gin.Context)
@@ -43,18 +41,7 @@ func (h *authHandler) Register(c *gin.Context) {
 	}
 	response, err := h.service.Register(c.Request.Context(), &req)
 	if err != nil {
-		var validationErr *domain.ValidationError
-		var internalErr *domain.InternalServerError
-
-		if errors.As(err, &validationErr) {
-			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-			return
-		}
-		if errors.As(err, &internalErr) {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-			return
-		}
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Registration failed"})
+		writeDomainError(c, err, "Registration failed")
 		return
 	}
 	c.JSON(http.StatusCreated, response)

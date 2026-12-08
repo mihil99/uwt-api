@@ -2,11 +2,14 @@
 package domain
 
 import (
+	"errors"
 	"fmt"
 	"strconv"
 
 	"github.com/mihil99/uwt-api/internal/platform/obfuscation"
 )
+
+var ErrInvalidID = errors.New("invalid id")
 
 // Id is a custom type for entity identifiers.
 // Automatically obfuscates values when marshaling to JSON and deobfuscates when unmarshaling.
@@ -14,8 +17,8 @@ type Id uint64
 
 // MarshalJSON implements json.Marshaler interface.
 // Obfuscates the ID before encoding to JSON.
-func (id *Id) MarshalJSON() ([]byte, error) {
-	obfuscated := obfuscation.GetObfuscator().Obfuscate(uint64(*id))
+func (id Id) MarshalJSON() ([]byte, error) {
+	obfuscated := obfuscation.GetObfuscator().Obfuscate(uint64(id))
 	return fmt.Appendf(nil, `%d`, obfuscated), nil
 }
 
@@ -27,7 +30,10 @@ func (id *Id) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	deobfuscated := obfuscation.GetObfuscator().Deobfuscate(decoded)
+	deobfuscated, err := deobfuscateID(decoded)
+	if err != nil {
+		return err
+	}
 	*id = Id(deobfuscated)
 	return nil
 }
@@ -39,7 +45,28 @@ func (id *Id) UnmarshalParam(param string) error {
 	if err != nil {
 		return err
 	}
-	deobfuscated := obfuscation.GetObfuscator().Deobfuscate(decoded)
+	deobfuscated, err := deobfuscateID(decoded)
+	if err != nil {
+		return err
+	}
 	*id = Id(deobfuscated)
 	return nil
+}
+
+func deobfuscateID(encoded uint64) (deobfuscated uint64, err error) {
+	if encoded == 0 {
+		return 0, ErrInvalidID
+	}
+
+	defer func() {
+		if recover() != nil {
+			err = ErrInvalidID
+		}
+	}()
+
+	deobfuscated = obfuscation.GetObfuscator().Deobfuscate(encoded)
+	if deobfuscated == 0 {
+		return 0, ErrInvalidID
+	}
+	return deobfuscated, nil
 }

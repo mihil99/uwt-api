@@ -61,8 +61,9 @@ func (s *workoutService) Create(ctx context.Context, workoutCreate *domain.Worko
 	}
 
 	workout := domain.Workout{
-		UserId: actorUserId,
-		Title:  title,
+		UserId:   actorUserId,
+		Title:    title,
+		IsPublic: workoutCreate.IsPublic,
 	}
 
 	if len(workoutCreate.Items) == 0 {
@@ -189,7 +190,7 @@ func (s *workoutService) List(ctx context.Context, limit *uint, offset *uint) ([
 		return nil, &domain.UnauthorizedError{Message: "Missing authenticated user context"}
 	}
 
-	workouts, err := s.repo.List(ctx, limit, offset)
+	workouts, err := s.repo.ListByOwner(ctx, actorUserId, nil, limit, offset)
 	if err != nil {
 		s.logger.Error().
 			Err(err).
@@ -200,12 +201,324 @@ func (s *workoutService) List(ctx context.Context, limit *uint, offset *uint) ([
 
 	responses := make([]domain.WorkoutResponse, 0, len(workouts))
 	for _, workout := range workouts {
-		if workout.UserId != actorUserId {
-			continue
-		}
 		responses = append(responses, *toWorkoutResponse(workout))
 	}
 	return responses, nil
+}
+
+// ListByVisibility retrieves actor-owned workouts filtered by public/private visibility.
+func (s *workoutService) ListByVisibility(ctx context.Context, isPublic bool, limit *uint, offset *uint) ([]domain.WorkoutResponse, error) {
+	actorUserId, ok := domain.UserIDFromContext(ctx)
+	if !ok {
+		return nil, &domain.UnauthorizedError{Message: "Missing authenticated user context"}
+	}
+
+	workouts, err := s.repo.ListByOwner(ctx, actorUserId, &isPublic, limit, offset)
+	if err != nil {
+		s.logger.Error().
+			Err(err).
+			Str("operation", "list_by_visibility").
+			Bool("is_public", isPublic).
+			Msg("failed to retrieve workouts")
+		return nil, &domain.InternalServerError{Message: "Failed to retrieve workouts"}
+	}
+
+	responses := make([]domain.WorkoutResponse, 0, len(workouts))
+	for _, workout := range workouts {
+		responses = append(responses, *toWorkoutResponse(workout))
+	}
+	return responses, nil
+}
+
+// ListPublic retrieves public workouts for discovery.
+func (s *workoutService) ListPublic(ctx context.Context, limit *uint, offset *uint) ([]domain.WorkoutResponse, error) {
+	workouts, err := s.repo.ListPublic(ctx, limit, offset)
+	if err != nil {
+		s.logger.Error().
+			Err(err).
+			Str("operation", "list_public").
+			Msg("failed to retrieve public workouts")
+		return nil, &domain.InternalServerError{Message: "Failed to retrieve public workouts"}
+	}
+
+	responses := make([]domain.WorkoutResponse, 0, len(workouts))
+	for _, workout := range workouts {
+		responses = append(responses, *toWorkoutResponse(workout))
+	}
+	return responses, nil
+}
+
+// Copy duplicates an owned or public workout into the actor's private library.
+func (s *workoutService) Copy(ctx context.Context, id uint64) (*domain.WorkoutResponse, error) {
+	actorUserId, ok := domain.UserIDFromContext(ctx)
+	if !ok {
+		return nil, &domain.UnauthorizedError{Message: "Missing authenticated user context"}
+	}
+	if s.db == nil || s.workoutItemRepo == nil || s.setRepo == nil {
+		s.logger.Error().
+			Str("operation", "copy").
+			Msg("workout copy dependencies are not configured")
+		return nil, &domain.InternalServerError{Message: "Failed to copy workout"}
+	}
+
+	sourceWorkout, err := s.repo.GetById(ctx, id)
+	if err != nil {
+		if errors.Is(err, repository.ErrNotFound) {
+			return nil, &domain.NotFoundError{EntityType: domain.EntityTypeWorkout, Id: id}
+		}
+		s.logger.Error().
+			Err(err).
+			Str("operation", "copy_get_source").
+			Uint64("id", id).
+			Msg("failed to load source workout")
+		return nil, &domain.InternalServerError{Message: "Failed to copy workout"}
+	}
+	if sourceWorkout.UserId != actorUserId && !sourceWorkout.IsPublic {
+		return nil, &domain.ForbiddenError{Message: "You do not have access to copy this workout"}
+	}
+
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		s.logger.Error().
+			Err(err).
+			Str("operation", "copy_begin_tx").
+			Msg("failed to begin workout copy transaction")
+		return nil, &domain.InternalServerError{Message: "Failed to copy workout"}
+	}
+
+	committed := false
+	defer func() {
+		if !committed {
+			_ = tx.Rollback(ctx)
+		}
+	}()
+
+	txWorkoutRepo := s.repo.WithTx(tx)
+	txWorkoutItemRepo := s.workoutItemRepo.WithTx(tx)
+	txSetRepo := s.setRepo.WithTx(tx)
+
+	itemLimit := uint(255)
+	sourceItems, err := txWorkoutItemRepo.ListByWorkoutId(ctx, actorUserId, id, &itemLimit, nil)
+	if err != nil {
+		if errors.Is(err, repository.ErrNotFound) {
+			return nil, &domain.NotFoundError{EntityType: domain.EntityTypeWorkout, Id: id}
+		}
+		if errors.Is(err, repository.ErrForbidden) {
+			return nil, &domain.ForbiddenError{Message: "You do not have access to copy this workout"}
+		}
+		s.logger.Error().
+			Err(err).
+			Str("operation", "copy_list_items").
+			Uint64("id", id).
+			Msg("failed to load source workout items")
+		return nil, &domain.InternalServerError{Message: "Failed to copy workout"}
+	}
+
+	copiedWorkout := domain.Workout{
+		UserId:   actorUserId,
+		Title:    sourceWorkout.Title,
+		IsPublic: false,
+	}
+	if err := txWorkoutRepo.Create(ctx, &copiedWorkout); err != nil {
+		s.logger.Error().
+			Err(err).
+			Str("operation", "copy_create_workout").
+			Uint64("source_workout_id", id).
+			Msg("failed to create copied workout")
+		return nil, &domain.InternalServerError{Message: "Failed to copy workout"}
+	}
+
+	copiedItems := make([]domain.WorkoutItemResponse, 0, len(sourceItems))
+	for _, sourceItem := range sourceItems {
+		sourceSet, err := txSetRepo.GetById(ctx, sourceItem.SetsId)
+		if err != nil {
+			s.logger.Error().
+				Err(err).
+				Str("operation", "copy_get_set").
+				Uint64("set_id", sourceItem.SetsId).
+				Msg("failed to load source set")
+			return nil, &domain.InternalServerError{Message: "Failed to copy workout"}
+		}
+
+		copiedSet := domain.Set{SetInformationId: sourceSet.SetInformationId}
+		if err := txSetRepo.Create(ctx, &copiedSet); err != nil {
+			s.logger.Error().
+				Err(err).
+				Str("operation", "copy_create_set").
+				Uint64("source_set_id", sourceItem.SetsId).
+				Msg("failed to create copied set")
+			return nil, &domain.InternalServerError{Message: "Failed to copy workout"}
+		}
+
+		copiedItem := domain.WorkoutItem{
+			WorkoutId:   copiedWorkout.Id,
+			Exercise1Id: sourceItem.Exercise1Id,
+			Exercise2Id: sourceItem.Exercise2Id,
+			Exercise3Id: sourceItem.Exercise3Id,
+			OrderIndex:  sourceItem.OrderIndex,
+			SetsId:      copiedSet.Id,
+		}
+		if err := txWorkoutItemRepo.Create(ctx, actorUserId, &copiedItem); err != nil {
+			s.logger.Error().
+				Err(err).
+				Str("operation", "copy_create_item").
+				Uint64("source_item_id", sourceItem.Id).
+				Msg("failed to create copied workout item")
+			return nil, &domain.InternalServerError{Message: "Failed to copy workout"}
+		}
+
+		loadedCopiedSet, err := txSetRepo.GetById(ctx, copiedSet.Id)
+		if err != nil {
+			s.logger.Error().
+				Err(err).
+				Str("operation", "copy_get_copied_set").
+				Uint64("set_id", copiedSet.Id).
+				Msg("failed to load copied set")
+			return nil, &domain.InternalServerError{Message: "Failed to copy workout"}
+		}
+
+		itemResponse := toWorkoutItemResponse(&copiedItem)
+		itemResponse.Set = toSetResponse(loadedCopiedSet)
+		copiedItems = append(copiedItems, *itemResponse)
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		s.logger.Error().
+			Err(err).
+			Str("operation", "copy_commit_tx").
+			Msg("failed to commit workout copy transaction")
+		return nil, &domain.InternalServerError{Message: "Failed to copy workout"}
+	}
+	committed = true
+
+	response := toWorkoutResponse(&copiedWorkout)
+	response.Items = copiedItems
+	return response, nil
+}
+
+// ReorderItems updates a workout's item order in one transaction.
+func (s *workoutService) ReorderItems(ctx context.Context, workoutId uint64, itemIds []domain.Id) ([]domain.WorkoutItemResponse, error) {
+	actorUserId, ok := domain.UserIDFromContext(ctx)
+	if !ok {
+		return nil, &domain.UnauthorizedError{Message: "Missing authenticated user context"}
+	}
+	if len(itemIds) == 0 {
+		return nil, &domain.ValidationError{Field: "itemIds", Message: "ItemIds must contain at least one item"}
+	}
+	if len(itemIds) > 255 {
+		return nil, &domain.ValidationError{Field: "itemIds", Message: "A workout can reorder at most 255 items"}
+	}
+	if s.db == nil || s.workoutItemRepo == nil {
+		s.logger.Error().
+			Str("operation", "reorder_items").
+			Msg("workout reorder dependencies are not configured")
+		return nil, &domain.InternalServerError{Message: "Failed to reorder workout items"}
+	}
+
+	workout, err := s.repo.GetById(ctx, workoutId)
+	if err != nil {
+		if errors.Is(err, repository.ErrNotFound) {
+			return nil, &domain.NotFoundError{EntityType: domain.EntityTypeWorkout, Id: workoutId}
+		}
+		s.logger.Error().
+			Err(err).
+			Str("operation", "reorder_get_workout").
+			Uint64("workout_id", workoutId).
+			Msg("failed to load workout before reorder")
+		return nil, &domain.InternalServerError{Message: "Failed to reorder workout items"}
+	}
+	if workout.UserId != actorUserId {
+		return nil, &domain.ForbiddenError{Message: "You do not own this workout"}
+	}
+
+	seen := make(map[uint64]struct{}, len(itemIds))
+	itemIdValues := make([]uint64, 0, len(itemIds))
+	for _, itemId := range itemIds {
+		rawItemId := uint64(itemId)
+		if rawItemId == 0 {
+			return nil, &domain.ValidationError{Field: "itemIds", Message: "ItemIds must be valid workout item IDs"}
+		}
+		if _, exists := seen[rawItemId]; exists {
+			return nil, &domain.ValidationError{Field: "itemIds", Message: "ItemIds must not contain duplicates"}
+		}
+		seen[rawItemId] = struct{}{}
+		itemIdValues = append(itemIdValues, rawItemId)
+	}
+
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		s.logger.Error().
+			Err(err).
+			Str("operation", "reorder_begin_tx").
+			Msg("failed to begin workout reorder transaction")
+		return nil, &domain.InternalServerError{Message: "Failed to reorder workout items"}
+	}
+
+	committed := false
+	defer func() {
+		if !committed {
+			_ = tx.Rollback(ctx)
+		}
+	}()
+
+	txWorkoutItemRepo := s.workoutItemRepo.WithTx(tx)
+	itemLimit := uint(255)
+	currentItems, err := txWorkoutItemRepo.ListByWorkoutId(ctx, actorUserId, workoutId, &itemLimit, nil)
+	if err != nil {
+		if errors.Is(err, repository.ErrNotFound) {
+			return nil, &domain.NotFoundError{EntityType: domain.EntityTypeWorkout, Id: workoutId}
+		}
+		if errors.Is(err, repository.ErrForbidden) {
+			return nil, &domain.ForbiddenError{Message: "You do not own this workout"}
+		}
+		s.logger.Error().
+			Err(err).
+			Str("operation", "reorder_list_items").
+			Uint64("workout_id", workoutId).
+			Msg("failed to list current workout items")
+		return nil, &domain.InternalServerError{Message: "Failed to reorder workout items"}
+	}
+
+	currentById := make(map[uint64]struct{}, len(currentItems))
+	for _, currentItem := range currentItems {
+		currentById[currentItem.Id] = struct{}{}
+	}
+	if len(itemIdValues) != len(currentById) {
+		return nil, &domain.ValidationError{Field: "itemIds", Message: "ItemIds must include every active workout item exactly once"}
+	}
+	for _, itemId := range itemIdValues {
+		if _, exists := currentById[itemId]; !exists {
+			return nil, &domain.ValidationError{Field: "itemIds", Message: "ItemIds must belong to the workout"}
+		}
+	}
+
+	reorderedItems := make([]domain.WorkoutItemResponse, 0, len(itemIdValues))
+	for index, itemId := range itemIdValues {
+		orderIndex := uint8(index + 1)
+		updatedItem, err := txWorkoutItemRepo.Update(ctx, actorUserId, itemId, &domain.WorkoutItemPatch{
+			OrderIndex: &orderIndex,
+		})
+		if err != nil {
+			s.logger.Error().
+				Err(err).
+				Str("operation", "reorder_update_item").
+				Uint64("workout_item_id", itemId).
+				Msg("failed to update workout item order")
+			return nil, &domain.InternalServerError{Message: "Failed to reorder workout items"}
+		}
+		reorderedItems = append(reorderedItems, *toWorkoutItemResponse(updatedItem))
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		s.logger.Error().
+			Err(err).
+			Str("operation", "reorder_commit_tx").
+			Msg("failed to commit workout reorder transaction")
+		return nil, &domain.InternalServerError{Message: "Failed to reorder workout items"}
+	}
+	committed = true
+
+	return reorderedItems, nil
 }
 
 // Update modifies an existing workout.
@@ -229,7 +542,8 @@ func (s *workoutService) Update(ctx context.Context, id uint64, workoutUpdate *d
 	}
 
 	patch := &domain.WorkoutPatch{
-		Title: workoutUpdate.Title,
+		Title:    workoutUpdate.Title,
+		IsPublic: workoutUpdate.IsPublic,
 	}
 
 	if workoutUpdate.Items != nil {
@@ -396,6 +710,7 @@ func toWorkoutResponse(workout *domain.Workout) *domain.WorkoutResponse {
 		Id:        domain.Id(workout.Id),
 		UserId:    domain.Id(workout.UserId),
 		Title:     workout.Title,
+		IsPublic:  workout.IsPublic,
 		CreatedAt: workout.CreatedAt,
 		UpdatedAt: workout.UpdatedAt,
 		DeletedAt: workout.DeletedAt,

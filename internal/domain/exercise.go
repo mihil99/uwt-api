@@ -36,11 +36,20 @@ type ExercisePatch struct {
 	IsPublic         *bool `db:"is_public"`
 }
 
+// ExerciseListFilters contains optional filters for exercise search/list endpoints.
+type ExerciseListFilters struct {
+	BodyPart     *BodyPart
+	ExerciseType *ExerciseType
+	Equipment    *Equipment
+	Search       *string
+}
+
 // ExerciseRepository defines the interface for exercise data access operations.
 type ExerciseRepository interface {
 	Create(ctx context.Context, exercise *Exercise) error
 	GetById(ctx context.Context, id uint64) (*Exercise, error)
 	List(ctx context.Context, limit *uint, offset *uint) ([]*Exercise, error)
+	Search(ctx context.Context, filters *ExerciseListFilters, limit *uint, offset *uint) ([]*Exercise, error)
 	Update(ctx context.Context, id uint64, ownerId uint64, patch *ExercisePatch) (*Exercise, error)
 	Delete(ctx context.Context, id uint64, ownerId uint64) error
 	WithTx(tx pgx.Tx) ExerciseRepository
@@ -51,6 +60,7 @@ type ExerciseService interface {
 	Create(ctx context.Context, exercise *ExerciseCreate) (*ExerciseResponse, error)
 	GetById(ctx context.Context, id uint64) (*ExerciseResponse, error)
 	List(ctx context.Context, limit *uint, offset *uint) ([]ExerciseResponse, error)
+	Search(ctx context.Context, filters *ExerciseListFilters, limit *uint, offset *uint) ([]ExerciseResponse, error)
 	Update(ctx context.Context, id uint64, exercise *ExerciseUpdate) (*ExerciseResponse, error)
 	Delete(ctx context.Context, id uint64) error
 }

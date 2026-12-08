@@ -4,6 +4,8 @@ package domain
 import (
 	"database/sql/driver"
 	"fmt"
+	"strconv"
+	"strings"
 )
 
 // SetType represents the type of exercise set.
@@ -248,6 +250,55 @@ func (e Equipment) String() string {
 		return equipmentToString[EquipmentUnknown]
 	}
 	return str
+}
+
+// ParseBodyPart parses a body part from its enum name or numeric API value.
+func ParseBodyPart(value string) (BodyPart, error) {
+	parsed, err := parseEnum(value, stringToBodyPart, bodyPartToString)
+	if err != nil {
+		return BodyPartUnknown, err
+	}
+	return BodyPart(parsed), nil
+}
+
+// ParseExerciseType parses an exercise type from its enum name or numeric API value.
+func ParseExerciseType(value string) (ExerciseType, error) {
+	parsed, err := parseEnum(value, stringToExerciseType, exerciseTypeToString)
+	if err != nil {
+		return ExerciseTypeUnknown, err
+	}
+	return ExerciseType(parsed), nil
+}
+
+// ParseEquipment parses equipment from its enum name or numeric API value.
+func ParseEquipment(value string) (Equipment, error) {
+	parsed, err := parseEnum(value, stringToEquipment, equipmentToString)
+	if err != nil {
+		return EquipmentUnknown, err
+	}
+	return Equipment(parsed), nil
+}
+
+func parseEnum[T ~int](value string, fromString map[string]T, toString map[T]string) (T, error) {
+	normalized := strings.ToUpper(strings.TrimSpace(value))
+	var zero T
+	if normalized == "" {
+		return zero, fmt.Errorf("empty enum value")
+	}
+
+	if parsed, err := strconv.ParseInt(normalized, 10, 32); err == nil {
+		enumValue := T(parsed)
+		if _, ok := toString[enumValue]; ok {
+			return enumValue, nil
+		}
+		return zero, fmt.Errorf("invalid enum value %q", value)
+	}
+
+	enumValue, ok := fromString[normalized]
+	if !ok {
+		return zero, fmt.Errorf("invalid enum value %q", value)
+	}
+	return enumValue, nil
 }
 
 // Value implements driver.Valuer interface for SetType.

@@ -33,6 +33,11 @@ type UserPatch struct {
 	AuthType     *AuthType `db:"auth_type"`
 }
 
+// UserUri is the URI parameter binding for user endpoints.
+type UserUri struct {
+	Id Id `uri:"userId" binding:"required"`
+}
+
 // UserCreate is the request DTO for user registration.
 // Contains the user's email and plaintext password which will be hashed before storage.
 type UserCreate struct {
@@ -49,6 +54,21 @@ type UserCreateResponse struct {
 	Success bool `json:"success"`
 	// Message contains additional information about the registration
 	Message string `json:"message,omitempty"`
+}
+
+// UserUpdate is the request DTO for profile updates.
+type UserUpdate struct {
+	Email    *string `json:"email,omitempty" binding:"omitempty,email"`
+	Password *string `json:"password,omitempty" binding:"omitempty,min=8,max=64"`
+}
+
+// UserResponse is the sanitized response DTO for user profiles.
+type UserResponse struct {
+	Id        Id        `json:"id"`
+	Email     *string   `json:"email,omitempty"`
+	AuthType  AuthType  `json:"authType"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
 }
 
 // UserRepository defines the interface for user data access operations.
@@ -69,10 +89,18 @@ type UserRepository interface {
 	List(ctx context.Context, limit *uint, offset *uint) ([]*User, error)
 
 	// Update modifies an existing user's data.
-	// Currently not implemented.
 	Update(ctx context.Context, id uint64, patch *UserPatch) (*User, error)
 
 	// Delete soft-deletes a user by setting their DeletedAt timestamp.
 	// Returns error if user not found.
+	Delete(ctx context.Context, id uint64) error
+}
+
+// UserService defines business logic operations for users.
+type UserService interface {
+	Create(ctx context.Context, userCreate *UserCreate) (*UserResponse, error)
+	GetById(ctx context.Context, id uint64) (*UserResponse, error)
+	List(ctx context.Context, limit *uint, offset *uint) ([]UserResponse, error)
+	Update(ctx context.Context, id uint64, userUpdate *UserUpdate) (*UserResponse, error)
 	Delete(ctx context.Context, id uint64) error
 }

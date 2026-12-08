@@ -118,6 +118,24 @@ func (s *exerciseService) List(ctx context.Context, limit *uint, offset *uint) (
 	return responses, nil
 }
 
+// Search retrieves exercises with optional metadata and title filters.
+func (s *exerciseService) Search(ctx context.Context, filters *domain.ExerciseListFilters, limit *uint, offset *uint) ([]domain.ExerciseResponse, error) {
+	exercises, err := s.repo.Search(ctx, filters, limit, offset)
+	if err != nil {
+		s.logger.Error().
+			Err(err).
+			Str("operation", "search").
+			Msg("failed to search exercises")
+		return nil, &domain.InternalServerError{Message: "Failed to retrieve exercises"}
+	}
+
+	responses := make([]domain.ExerciseResponse, 0, len(exercises))
+	for _, exercise := range exercises {
+		responses = append(responses, *toExerciseResponse(exercise))
+	}
+	return responses, nil
+}
+
 // Update modifies an existing exercise.
 // Validates and trims the title if provided.
 // Returns error if title is empty or update fails.

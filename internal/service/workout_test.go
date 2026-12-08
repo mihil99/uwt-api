@@ -173,13 +173,12 @@ func TestWorkoutService_List(t *testing.T) {
 		svc := service.NewWorkoutService(nil, mockRepo, nil, nil, logger)
 
 		now := time.Now()
-		mockRepo.EXPECT().
-			List(mock.Anything, (*uint)(nil), (*uint)(nil)).
+		mockRepo.On("ListByOwner", mock.Anything, uint64(42), (*bool)(nil), (*uint)(nil), (*uint)(nil)).
 			Return([]*domain.Workout{
 				{Id: 1, UserId: 42, Title: "Mine A", CreatedAt: now, UpdatedAt: now},
-				{Id: 2, UserId: 9, Title: "Other", CreatedAt: now, UpdatedAt: now},
 				{Id: 3, UserId: 42, Title: "Mine B", CreatedAt: now, UpdatedAt: now},
-			}, nil)
+			}, nil).
+			Once()
 
 		response, err := svc.List(ctx, nil, nil)
 		assert.NoError(t, err)
@@ -194,9 +193,9 @@ func TestWorkoutService_List(t *testing.T) {
 
 		limit := uint(10)
 		offset := uint(5)
-		mockRepo.EXPECT().
-			List(mock.Anything, &limit, &offset).
-			Return([]*domain.Workout{}, nil)
+		mockRepo.On("ListByOwner", mock.Anything, uint64(42), (*bool)(nil), &limit, &offset).
+			Return([]*domain.Workout{}, nil).
+			Once()
 
 		response, err := svc.List(ctx, &limit, &offset)
 		assert.NoError(t, err)

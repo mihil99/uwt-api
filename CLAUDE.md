@@ -95,7 +95,7 @@ db/
 - Implements CRUD operations with `context.Context`
 - Uses raw SQL queries (no ORM)
 
-**Handler Layer** (`internal/handler/http/`): Currently contains route definitions using Gin. Routes are versioned under `/v1` and organized by resource (workouts, exercises, users, auth). Most handlers are currently stubs.
+**Handler Layer** (`internal/handler/http/`): Contains Gin route definitions. Routes are versioned under `/v1` and organized by resource (workouts, workout items, tracked workouts, sets, exercises, users, and auth).
 
 ### Key Domain Entities
 
@@ -110,7 +110,7 @@ All entities embed `TimeTracking` struct for `CreatedAt`/`UpdatedAt` timestamps.
 
 ### Database
 
-PostgreSQL accessed via pgx/v5. Connection string configured via `PSQL_CONNECTION_STRING` environment variable. The project uses separate databases for development (`.env`) and testing (`.env.test`).
+PostgreSQL accessed via pgx/v5. Connection string configured via `DATABASE_CONNECTION_STRING` environment variable. The project uses separate databases for development (`.env`) and testing (`.env.test`).
 
 ### Testing Strategy
 
@@ -122,7 +122,7 @@ Integration tests use a real PostgreSQL test database. Test files:
 - Use `testify/assert` for assertions
 - Follow naming convention: `[INTEGRATION]<entity action>description`
 
-Tests require `PSQL_CONNECTION_STRING` to be set in environment (loaded from `.env.test` by Makefile).
+Tests require `DATABASE_CONNECTION_STRING` to be set in environment (loaded from `.env.test` by Makefile).
 
 ### Custom Enum Handling
 

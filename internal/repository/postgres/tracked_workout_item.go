@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/jackc/pgerrcode"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -45,12 +46,14 @@ func (r *trackedWorkoutItemRepository) Create(ctx context.Context, trackedWorkou
 			tracked_workout_id,
 			workout_item_id,
 			status,
+			as_planned,
 			tracking_information
 		)
 		VALUES (
 			@tracked_workout_id,
 			@workout_item_id,
 			@status,
+			@as_planned,
 			@tracking_information
 		)
 		RETURNING
@@ -58,6 +61,7 @@ func (r *trackedWorkoutItemRepository) Create(ctx context.Context, trackedWorkou
 			tracked_workout_id,
 			workout_item_id,
 			status,
+			as_planned,
 			tracking_information,
 			created_at,
 			updated_at,
@@ -68,14 +72,22 @@ func (r *trackedWorkoutItemRepository) Create(ctx context.Context, trackedWorkou
 		"tracked_workout_id":   trackedWorkoutItem.TrackedWorkoutId,
 		"workout_item_id":      trackedWorkoutItem.WorkoutItemId,
 		"status":               trackedWorkoutItem.Status,
+		"as_planned":           trackedWorkoutItem.AsPlanned,
 		"tracking_information": trackedWorkoutItem.TrackingInformation,
 	})
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == pgerrcode.ForeignKeyViolation {
+		return repository.ErrNotFound
+	}
 	if err != nil {
 		return fmt.Errorf("%w: %v", repository.ErrDatabase, err)
 	}
 
 	createdTrackedWorkoutItem, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[domain.TrackedWorkoutItem])
 	if err != nil {
+		if errors.As(err, &pgErr) && pgErr.Code == pgerrcode.ForeignKeyViolation {
+			return repository.ErrNotFound
+		}
 		return fmt.Errorf("%w: %v", repository.ErrDatabase, err)
 	}
 	*trackedWorkoutItem = createdTrackedWorkoutItem
@@ -90,6 +102,7 @@ func (r *trackedWorkoutItemRepository) GetById(ctx context.Context, id uint64) (
 			tracked_workout_id,
 			workout_item_id,
 			status,
+			as_planned,
 			tracking_information,
 			created_at,
 			updated_at,
@@ -135,6 +148,7 @@ func (r *trackedWorkoutItemRepository) List(ctx context.Context, limit *uint, of
 			tracked_workout_id,
 			workout_item_id,
 			status,
+			as_planned,
 			tracking_information,
 			created_at,
 			updated_at,
@@ -164,12 +178,66 @@ func (r *trackedWorkoutItemRepository) List(ctx context.Context, limit *uint, of
 	return items, nil
 }
 
+// ListByTrackedWorkoutId retrieves tracked workout items for one tracked workout.
+func (r *trackedWorkoutItemRepository) ListByTrackedWorkoutId(ctx context.Context, trackedWorkoutId uint64, limit *uint, offset *uint) ([]*domain.TrackedWorkoutItem, error) {
+	var effectiveLimit uint
+	var effectiveOffset uint
+	if limit == nil {
+		effectiveLimit = 50
+	} else {
+		effectiveLimit = *limit
+	}
+	if offset == nil {
+		effectiveOffset = 0
+	} else {
+		effectiveOffset = *offset
+	}
+
+	queryStr := `
+		SELECT
+			id,
+			tracked_workout_id,
+			workout_item_id,
+			status,
+			as_planned,
+			tracking_information,
+			created_at,
+			updated_at,
+			deleted_at
+		FROM tracked_workout_items
+		WHERE tracked_workout_id=@tracked_workout_id
+			AND deleted_at IS NULL
+		ORDER BY id ASC
+		LIMIT @limit
+		OFFSET @offset
+	`
+
+	rows, err := r.querier().Query(ctx, queryStr, pgx.NamedArgs{
+		"tracked_workout_id": trackedWorkoutId,
+		"limit":              effectiveLimit,
+		"offset":             effectiveOffset,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("%w: %v", repository.ErrDatabase, err)
+	}
+
+	items, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[domain.TrackedWorkoutItem])
+	if err != nil {
+		return nil, fmt.Errorf("%w: %v", repository.ErrDatabase, err)
+	}
+	if items == nil {
+		return []*domain.TrackedWorkoutItem{}, nil
+	}
+	return items, nil
+}
+
 // Update modifies a tracked workout item.
 func (r *trackedWorkoutItemRepository) Update(ctx context.Context, id uint64, patch *domain.TrackedWorkoutItemPatch) (*domain.TrackedWorkoutItem, error) {
 	queryStr := `
 		UPDATE tracked_workout_items
 		SET
 			status = COALESCE(@status, status),
+			as_planned = COALESCE(@as_planned, as_planned),
 			tracking_information = COALESCE(@tracking_information, tracking_information)
 		WHERE id=@id
 			AND deleted_at IS NULL
@@ -178,6 +246,7 @@ func (r *trackedWorkoutItemRepository) Update(ctx context.Context, id uint64, pa
 			tracked_workout_id,
 			workout_item_id,
 			status,
+			as_planned,
 			tracking_information,
 			created_at,
 			updated_at,
@@ -187,6 +256,7 @@ func (r *trackedWorkoutItemRepository) Update(ctx context.Context, id uint64, pa
 	rows, err := r.querier().Query(ctx, queryStr, pgx.NamedArgs{
 		"id":                   id,
 		"status":               patch.Status,
+		"as_planned":           patch.AsPlanned,
 		"tracking_information": patch.TrackingInformation,
 	})
 	if err != nil {

@@ -59,6 +59,7 @@ func (s *trackedWorkoutService) Create(ctx context.Context, trackedWorkoutCreate
 		UserId:    actorUserId,
 		Status:    domain.TrackingStatusCurrent,
 	}
+	trackedWorkout.AsPlanned = trackedWorkout.WorkoutId != nil
 
 	if trackedWorkout.WorkoutId == nil {
 		if err := s.repo.Create(ctx, trackedWorkout); err != nil {
@@ -145,6 +146,7 @@ func (s *trackedWorkoutService) Create(ctx context.Context, trackedWorkoutCreate
 			TrackedWorkoutId:    trackedWorkout.Id,
 			WorkoutItemId:       templateItem.Id,
 			Status:              domain.TrackingStatusPlanned,
+			AsPlanned:           true,
 			TrackingInformation: trackingInformation,
 		}
 		if err := txTrackedItemRepo.Create(ctx, trackedItem); err != nil {
@@ -243,7 +245,12 @@ func (s *trackedWorkoutService) Update(ctx context.Context, id uint64, trackedWo
 	}
 
 	patch := &domain.TrackedWorkoutPatch{
-		Status: trackedWorkoutUpdate.Status,
+		Status:    trackedWorkoutUpdate.Status,
+		AsPlanned: trackedWorkoutUpdate.AsPlanned,
+	}
+	if trackedWorkoutUpdate.Status != nil && *trackedWorkoutUpdate.Status == domain.TrackingStatusChanged && trackedWorkoutUpdate.AsPlanned == nil {
+		asPlanned := false
+		patch.AsPlanned = &asPlanned
 	}
 
 	updatedTrackedWorkout, err := s.repo.Update(ctx, id, actorUserId, patch)
@@ -296,6 +303,7 @@ func toTrackedWorkoutCreateResponse(trackedWorkout *domain.TrackedWorkout) *doma
 		WorkoutId: helpers.DomainIdPtr(trackedWorkout.WorkoutId),
 		UserId:    domain.Id(trackedWorkout.UserId),
 		Status:    trackedWorkout.Status,
+		AsPlanned: trackedWorkout.AsPlanned,
 		CreatedAt: trackedWorkout.CreatedAt,
 		UpdatedAt: trackedWorkout.UpdatedAt,
 	}
@@ -307,6 +315,7 @@ func toTrackedWorkoutResponse(trackedWorkout *domain.TrackedWorkout) *domain.Tra
 		WorkoutId: helpers.DomainIdPtr(trackedWorkout.WorkoutId),
 		UserId:    domain.Id(trackedWorkout.UserId),
 		Status:    trackedWorkout.Status,
+		AsPlanned: trackedWorkout.AsPlanned,
 		CreatedAt: trackedWorkout.CreatedAt,
 		UpdatedAt: trackedWorkout.UpdatedAt,
 	}
@@ -318,6 +327,7 @@ func toTrackedWorkoutUpdateResponse(trackedWorkout *domain.TrackedWorkout) *doma
 		WorkoutId: helpers.DomainIdPtr(trackedWorkout.WorkoutId),
 		UserId:    domain.Id(trackedWorkout.UserId),
 		Status:    trackedWorkout.Status,
+		AsPlanned: trackedWorkout.AsPlanned,
 		CreatedAt: trackedWorkout.CreatedAt,
 		UpdatedAt: trackedWorkout.UpdatedAt,
 	}

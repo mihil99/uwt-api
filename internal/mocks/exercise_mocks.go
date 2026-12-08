@@ -301,6 +301,34 @@ func (_c *MockExerciseRepository_List_Call) RunAndReturn(run func(ctx context.Co
 	return _c
 }
 
+// Search provides a mock function for the type MockExerciseRepository
+func (_mock *MockExerciseRepository) Search(ctx context.Context, filters *domain.ExerciseListFilters, limit *uint, offset *uint) ([]*domain.Exercise, error) {
+	ret := _mock.Called(ctx, filters, limit, offset)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Search")
+	}
+
+	var r0 []*domain.Exercise
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *domain.ExerciseListFilters, *uint, *uint) ([]*domain.Exercise, error)); ok {
+		return returnFunc(ctx, filters, limit, offset)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *domain.ExerciseListFilters, *uint, *uint) []*domain.Exercise); ok {
+		r0 = returnFunc(ctx, filters, limit, offset)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]*domain.Exercise)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *domain.ExerciseListFilters, *uint, *uint) error); ok {
+		r1 = returnFunc(ctx, filters, limit, offset)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
 // Update provides a mock function for the type MockExerciseRepository
 func (_mock *MockExerciseRepository) Update(ctx context.Context, id uint64, ownerId uint64, patch *domain.ExercisePatch) (*domain.Exercise, error) {
 	ret := _mock.Called(ctx, id, ownerId, patch)
@@ -726,6 +754,34 @@ func (_c *MockExerciseService_List_Call) Return(exerciseResponses []domain.Exerc
 func (_c *MockExerciseService_List_Call) RunAndReturn(run func(ctx context.Context, limit *uint, offset *uint) ([]domain.ExerciseResponse, error)) *MockExerciseService_List_Call {
 	_c.Call.Return(run)
 	return _c
+}
+
+// Search provides a mock function for the type MockExerciseService
+func (_mock *MockExerciseService) Search(ctx context.Context, filters *domain.ExerciseListFilters, limit *uint, offset *uint) ([]domain.ExerciseResponse, error) {
+	ret := _mock.Called(ctx, filters, limit, offset)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Search")
+	}
+
+	var r0 []domain.ExerciseResponse
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *domain.ExerciseListFilters, *uint, *uint) ([]domain.ExerciseResponse, error)); ok {
+		return returnFunc(ctx, filters, limit, offset)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *domain.ExerciseListFilters, *uint, *uint) []domain.ExerciseResponse); ok {
+		r0 = returnFunc(ctx, filters, limit, offset)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]domain.ExerciseResponse)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *domain.ExerciseListFilters, *uint, *uint) error); ok {
+		r1 = returnFunc(ctx, filters, limit, offset)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
 }
 
 // Update provides a mock function for the type MockExerciseService

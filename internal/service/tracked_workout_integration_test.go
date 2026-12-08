@@ -83,6 +83,7 @@ func TestTrackedWorkoutService_CreateFromTemplateCopiesItems(t *testing.T) {
 	require.NotNil(t, response.WorkoutId)
 	assert.Equal(t, domain.Id(workout.Id), *response.WorkoutId)
 	assert.Equal(t, domain.TrackingStatusCurrent, response.Status)
+	assert.True(t, response.AsPlanned)
 
 	var trackedItemCount int
 	require.NoError(t, pool.QueryRow(context.Background(), `SELECT COUNT(*) FROM tracked_workout_items WHERE tracked_workout_id = $1 AND deleted_at IS NULL`, uint64(response.Id)).Scan(&trackedItemCount))
@@ -91,6 +92,10 @@ func TestTrackedWorkoutService_CreateFromTemplateCopiesItems(t *testing.T) {
 	var plannedItemCount int
 	require.NoError(t, pool.QueryRow(context.Background(), `SELECT COUNT(*) FROM tracked_workout_items WHERE tracked_workout_id = $1 AND status = 'PLANNED'`, uint64(response.Id)).Scan(&plannedItemCount))
 	assert.Equal(t, 2, plannedItemCount)
+
+	var asPlannedItemCount int
+	require.NoError(t, pool.QueryRow(context.Background(), `SELECT COUNT(*) FROM tracked_workout_items WHERE tracked_workout_id = $1 AND as_planned = true`, uint64(response.Id)).Scan(&asPlannedItemCount))
+	assert.Equal(t, 2, asPlannedItemCount)
 }
 
 func TestTrackedWorkoutService_FreestyleUpdateListDeleteFlow(t *testing.T) {
@@ -112,6 +117,7 @@ func TestTrackedWorkoutService_FreestyleUpdateListDeleteFlow(t *testing.T) {
 	require.NoError(t, err)
 	assert.Nil(t, created.WorkoutId)
 	assert.Equal(t, domain.TrackingStatusCurrent, created.Status)
+	assert.False(t, created.AsPlanned)
 
 	updated, err := svc.Update(ctx, uint64(created.Id), &domain.TrackedWorkoutUpdate{
 		Status: trackingStatusPtr(domain.TrackingStatusDone),

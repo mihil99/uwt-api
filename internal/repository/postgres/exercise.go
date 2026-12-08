@@ -143,6 +143,66 @@ func (r *exerciseRepository) List(ctx context.Context, limit *uint, offset *uint
 	return exercises, nil
 }
 
+// Search retrieves a paginated exercise list with optional metadata and title filters.
+func (r *exerciseRepository) Search(ctx context.Context, filters *domain.ExerciseListFilters, limit *uint, offset *uint) ([]*domain.Exercise, error) {
+	var effectiveLimit, effectiveOffset uint
+	if limit == nil {
+		effectiveLimit = 50
+	} else {
+		effectiveLimit = *limit
+	}
+	if offset == nil {
+		effectiveOffset = 0
+	} else {
+		effectiveOffset = *offset
+	}
+
+	var bodyPart *string
+	var exerciseType *string
+	var equipment *string
+	var search *string
+	if filters != nil {
+		bodyPart = enumStringPtr(filters.BodyPart)
+		exerciseType = enumStringPtr(filters.ExerciseType)
+		equipment = enumStringPtr(filters.Equipment)
+		search = filters.Search
+	}
+
+	queryStr := `
+		SELECT id, user_id, title, description, body_part, exercise_type, equipment, is_public, created_at, updated_at, deleted_at
+		FROM exercises
+		WHERE deleted_at IS NULL
+			AND (@body_part::body_part IS NULL OR body_part = @body_part::body_part)
+			AND (@exercise_type::exercise_type IS NULL OR exercise_type = @exercise_type::exercise_type)
+			AND (@equipment::equipment IS NULL OR equipment = @equipment::equipment)
+			AND (@search::text IS NULL OR title ILIKE '%' || @search::text || '%')
+		ORDER BY id ASC
+		LIMIT @limit
+		OFFSET @offset
+	`
+
+	rows, err := r.querier().Query(ctx, queryStr, pgx.NamedArgs{
+		"body_part":     bodyPart,
+		"exercise_type": exerciseType,
+		"equipment":     equipment,
+		"search":        search,
+		"limit":         effectiveLimit,
+		"offset":        effectiveOffset,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("%w: %v", repository.ErrDatabase, err)
+	}
+
+	exercises, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[domain.Exercise])
+	if err != nil {
+		return nil, fmt.Errorf("%w: %v", repository.ErrDatabase, err)
+	}
+	if exercises == nil {
+		return []*domain.Exercise{}, nil
+	}
+	return exercises, nil
+}
+
 // Update modifies an existing exercise using partial update (PATCH semantics).
 // Only non-nil fields in the patch are updated.
 // Only updates exercises that are not soft-deleted (deleted_at IS NULL).

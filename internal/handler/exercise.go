@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
@@ -154,7 +155,18 @@ func (h *exerciseHandler) List(c *gin.Context) {
 		offset = &offsetUint
 	}
 
-	exercises, err := h.service.List(c.Request.Context(), limit, offset)
+	filters, hasFilters, err := parseExerciseListFilters(c)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	var exercises []domain.ExerciseResponse
+	if hasFilters {
+		exercises, err = h.service.Search(c.Request.Context(), filters, limit, offset)
+	} else {
+		exercises, err = h.service.List(c.Request.Context(), limit, offset)
+	}
 	if err != nil {
 		var internalErr *domain.InternalServerError
 
@@ -166,6 +178,42 @@ func (h *exerciseHandler) List(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, exercises)
+}
+
+func parseExerciseListFilters(c *gin.Context) (*domain.ExerciseListFilters, bool, error) {
+	filters := &domain.ExerciseListFilters{}
+	hasFilters := false
+
+	if raw := strings.TrimSpace(c.Query("body_part")); raw != "" {
+		bodyPart, err := domain.ParseBodyPart(raw)
+		if err != nil {
+			return nil, false, &domain.ValidationError{Field: "body_part", Message: "Invalid body_part parameter"}
+		}
+		filters.BodyPart = &bodyPart
+		hasFilters = true
+	}
+	if raw := strings.TrimSpace(c.Query("exercise_type")); raw != "" {
+		exerciseType, err := domain.ParseExerciseType(raw)
+		if err != nil {
+			return nil, false, &domain.ValidationError{Field: "exercise_type", Message: "Invalid exercise_type parameter"}
+		}
+		filters.ExerciseType = &exerciseType
+		hasFilters = true
+	}
+	if raw := strings.TrimSpace(c.Query("equipment")); raw != "" {
+		equipment, err := domain.ParseEquipment(raw)
+		if err != nil {
+			return nil, false, &domain.ValidationError{Field: "equipment", Message: "Invalid equipment parameter"}
+		}
+		filters.Equipment = &equipment
+		hasFilters = true
+	}
+	if raw := strings.TrimSpace(c.Query("search")); raw != "" {
+		filters.Search = &raw
+		hasFilters = true
+	}
+
+	return filters, hasFilters, nil
 }
 
 // Update handles exercise update requests.

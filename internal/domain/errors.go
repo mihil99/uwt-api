@@ -5,12 +5,13 @@ import "fmt"
 
 // Entity type constants for error messages.
 const (
-	EntityTypeUser           = "User"
-	EntityTypeExercise       = "Exercise"
-	EntityTypeWorkout        = "Workout"
-	EntityTypeWorkoutItem    = "WorkoutItem"
-	EntityTypeTrackedWorkout = "TrackedWorkout"
-	EntityTypeSet            = "Set"
+	EntityTypeUser               = "User"
+	EntityTypeExercise           = "Exercise"
+	EntityTypeWorkout            = "Workout"
+	EntityTypeWorkoutItem        = "WorkoutItem"
+	EntityTypeTrackedWorkout     = "TrackedWorkout"
+	EntityTypeTrackedWorkoutItem = "TrackedWorkoutItem"
+	EntityTypeSet                = "Set"
 )
 
 // NotFoundError represents an error when an entity is not found.
@@ -31,6 +32,19 @@ type ValidationError struct {
 
 func (e *ValidationError) Error() string {
 	return fmt.Sprintf("Validation failed on %s: %s", e.Field, e.Message)
+}
+
+// ConflictError represents a request that conflicts with existing state.
+type ConflictError struct {
+	Resource string
+	Message  string
+}
+
+func (e *ConflictError) Error() string {
+	if e.Resource == "" {
+		return fmt.Sprintf("Conflict: %s", e.Message)
+	}
+	return fmt.Sprintf("Conflict on %s: %s", e.Resource, e.Message)
 }
 
 // UnauthorizedError represents an authentication or authorization failure.

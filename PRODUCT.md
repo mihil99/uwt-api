@@ -26,7 +26,6 @@ Three main paths (in order of importance):
   - Public workouts: discoverable by anyone
   - Private workouts: shareable via QR codes with friends
   - Future: Profile-based sharing (public profile, friends-only, etc.)
-  - **Schema gap**: Need to add `is_public` field to Workout table (implement later)
 
 ### Workout Tracking
 - Simple interface to follow a planned workout
@@ -44,7 +43,6 @@ Three main paths (in order of importance):
 - **Search**: Primary search uses dataset exercises + manually curated exercises
 - **Uniqueness**: Exercise titles should be unique to prevent duplicates
 - Images support exercise demonstrations and form guides
-- **Schema gap**: Need to add `body_part`, `exercise_type`, `equipment` fields to Exercise table
 
 ### Progress Tracking
 - Weight progression over time per exercise

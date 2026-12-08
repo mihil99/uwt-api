@@ -38,8 +38,20 @@ func NewAuthService(authRepo domain.AuthRepository, userRepo domain.UserReposito
 // Hashes the password using Argon2id before storage.
 // Returns error if user creation fails (e.g., duplicate email).
 func (s *authService) Register(ctx context.Context, userCreate *domain.UserCreate) (*domain.UserCreateResponse, error) {
+	if userCreate == nil {
+		return nil, &domain.ValidationError{Field: "user", Message: "User payload is required"}
+	}
+
+	email, validationErr := normalizeEmail(userCreate.Email)
+	if validationErr != nil {
+		return nil, validationErr
+	}
+	if validationErr := validatePassword(userCreate.Password); validationErr != nil {
+		return nil, validationErr
+	}
+
 	user := domain.User{
-		Email:    &userCreate.Email,
+		Email:    &email,
 		AuthType: domain.AuthTypeBasic,
 	}
 	hashedPassword, err := hashPassword(userCreate.Password)
@@ -53,7 +65,7 @@ func (s *authService) Register(ctx context.Context, userCreate *domain.UserCreat
 			s.logger.Warn().
 				Str("email", *user.Email).
 				Msg("registration failed: email already exists")
-			return nil, &domain.ValidationError{Field: "email", Message: "Email already registered"}
+			return nil, &domain.ConflictError{Resource: "email", Message: "Email already registered"}
 		}
 		s.logger.Error().
 			Err(err).

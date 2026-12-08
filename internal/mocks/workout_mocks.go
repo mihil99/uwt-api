@@ -301,6 +301,62 @@ func (_c *MockWorkoutRepository_List_Call) RunAndReturn(run func(ctx context.Con
 	return _c
 }
 
+// ListByOwner provides a mock function for the type MockWorkoutRepository
+func (_mock *MockWorkoutRepository) ListByOwner(ctx context.Context, ownerId uint64, isPublic *bool, limit *uint, offset *uint) ([]*domain.Workout, error) {
+	ret := _mock.Called(ctx, ownerId, isPublic, limit, offset)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListByOwner")
+	}
+
+	var r0 []*domain.Workout
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uint64, *bool, *uint, *uint) ([]*domain.Workout, error)); ok {
+		return returnFunc(ctx, ownerId, isPublic, limit, offset)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uint64, *bool, *uint, *uint) []*domain.Workout); ok {
+		r0 = returnFunc(ctx, ownerId, isPublic, limit, offset)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]*domain.Workout)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, uint64, *bool, *uint, *uint) error); ok {
+		r1 = returnFunc(ctx, ownerId, isPublic, limit, offset)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// ListPublic provides a mock function for the type MockWorkoutRepository
+func (_mock *MockWorkoutRepository) ListPublic(ctx context.Context, limit *uint, offset *uint) ([]*domain.Workout, error) {
+	ret := _mock.Called(ctx, limit, offset)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListPublic")
+	}
+
+	var r0 []*domain.Workout
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *uint, *uint) ([]*domain.Workout, error)); ok {
+		return returnFunc(ctx, limit, offset)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *uint, *uint) []*domain.Workout); ok {
+		r0 = returnFunc(ctx, limit, offset)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]*domain.Workout)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *uint, *uint) error); ok {
+		r1 = returnFunc(ctx, limit, offset)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
 // Update provides a mock function for the type MockWorkoutRepository
 func (_mock *MockWorkoutRepository) Update(ctx context.Context, id uint64, ownerId uint64, patch *domain.WorkoutPatch) (*domain.Workout, error) {
 	ret := _mock.Called(ctx, id, ownerId, patch)
@@ -726,6 +782,118 @@ func (_c *MockWorkoutService_List_Call) Return(workoutResponses []domain.Workout
 func (_c *MockWorkoutService_List_Call) RunAndReturn(run func(ctx context.Context, limit *uint, offset *uint) ([]domain.WorkoutResponse, error)) *MockWorkoutService_List_Call {
 	_c.Call.Return(run)
 	return _c
+}
+
+// ListByVisibility provides a mock function for the type MockWorkoutService
+func (_mock *MockWorkoutService) ListByVisibility(ctx context.Context, isPublic bool, limit *uint, offset *uint) ([]domain.WorkoutResponse, error) {
+	ret := _mock.Called(ctx, isPublic, limit, offset)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListByVisibility")
+	}
+
+	var r0 []domain.WorkoutResponse
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, bool, *uint, *uint) ([]domain.WorkoutResponse, error)); ok {
+		return returnFunc(ctx, isPublic, limit, offset)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, bool, *uint, *uint) []domain.WorkoutResponse); ok {
+		r0 = returnFunc(ctx, isPublic, limit, offset)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]domain.WorkoutResponse)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, bool, *uint, *uint) error); ok {
+		r1 = returnFunc(ctx, isPublic, limit, offset)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// ListPublic provides a mock function for the type MockWorkoutService
+func (_mock *MockWorkoutService) ListPublic(ctx context.Context, limit *uint, offset *uint) ([]domain.WorkoutResponse, error) {
+	ret := _mock.Called(ctx, limit, offset)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListPublic")
+	}
+
+	var r0 []domain.WorkoutResponse
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *uint, *uint) ([]domain.WorkoutResponse, error)); ok {
+		return returnFunc(ctx, limit, offset)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *uint, *uint) []domain.WorkoutResponse); ok {
+		r0 = returnFunc(ctx, limit, offset)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]domain.WorkoutResponse)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *uint, *uint) error); ok {
+		r1 = returnFunc(ctx, limit, offset)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// Copy provides a mock function for the type MockWorkoutService
+func (_mock *MockWorkoutService) Copy(ctx context.Context, id uint64) (*domain.WorkoutResponse, error) {
+	ret := _mock.Called(ctx, id)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Copy")
+	}
+
+	var r0 *domain.WorkoutResponse
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uint64) (*domain.WorkoutResponse, error)); ok {
+		return returnFunc(ctx, id)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uint64) *domain.WorkoutResponse); ok {
+		r0 = returnFunc(ctx, id)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*domain.WorkoutResponse)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, uint64) error); ok {
+		r1 = returnFunc(ctx, id)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// ReorderItems provides a mock function for the type MockWorkoutService
+func (_mock *MockWorkoutService) ReorderItems(ctx context.Context, workoutId uint64, itemIds []domain.Id) ([]domain.WorkoutItemResponse, error) {
+	ret := _mock.Called(ctx, workoutId, itemIds)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ReorderItems")
+	}
+
+	var r0 []domain.WorkoutItemResponse
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uint64, []domain.Id) ([]domain.WorkoutItemResponse, error)); ok {
+		return returnFunc(ctx, workoutId, itemIds)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uint64, []domain.Id) []domain.WorkoutItemResponse); ok {
+		r0 = returnFunc(ctx, workoutId, itemIds)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]domain.WorkoutItemResponse)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, uint64, []domain.Id) error); ok {
+		r1 = returnFunc(ctx, workoutId, itemIds)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
 }
 
 // Update provides a mock function for the type MockWorkoutService

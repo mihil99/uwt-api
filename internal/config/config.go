@@ -22,6 +22,7 @@ type Config struct {
 	Database    DatabaseConfig
 	Obfuscation ObfuscationConfig
 	Security    SecurityConfig
+	Telemetry   TelemetryConfig
 }
 
 // ServerConfig holds HTTP server configuration.
@@ -45,6 +46,17 @@ type ObfuscationConfig struct {
 type SecurityConfig struct {
 	JWTSecret              string `mapstructure:"jwt_secret" validate:"required,min=32"`
 	JWTExpirationInMinutes int    `mapstructure:"jwt_expiration_minutes" validate:"gte=1"`
+}
+
+// TelemetryConfig holds OpenTelemetry configuration.
+type TelemetryConfig struct {
+	Enabled          bool    `mapstructure:"enabled"`
+	ServiceName      string  `mapstructure:"service_name"`
+	ServiceVersion   string  `mapstructure:"service_version"`
+	Environment      string  `mapstructure:"environment"`
+	OTLPEndpoint     string  `mapstructure:"otlp_endpoint"`
+	OTLPInsecure     bool    `mapstructure:"otlp_insecure"`
+	TraceSampleRatio float64 `mapstructure:"trace_sample_ratio" validate:"gte=0,lte=1"`
 }
 
 var (
@@ -113,10 +125,17 @@ func loadConfig() *Config {
 	}
 
 	bindings := map[string]string{
-		"database.connection_string": "DATABASE_CONNECTION_STRING",
-		"obfuscation.prime":          "OBFUSCATION_PRIME",
-		"obfuscation.xor":            "OBFUSCATION_XOR",
-		"security.jwt_secret":        "JWT_SECRET",
+		"database.connection_string":   "DATABASE_CONNECTION_STRING",
+		"obfuscation.prime":            "OBFUSCATION_PRIME",
+		"obfuscation.xor":              "OBFUSCATION_XOR",
+		"security.jwt_secret":          "JWT_SECRET",
+		"telemetry.enabled":            "OTEL_ENABLED",
+		"telemetry.service_name":       "OTEL_SERVICE_NAME",
+		"telemetry.service_version":    "OTEL_SERVICE_VERSION",
+		"telemetry.environment":        "OTEL_ENVIRONMENT",
+		"telemetry.otlp_endpoint":      "OTEL_EXPORTER_OTLP_ENDPOINT",
+		"telemetry.otlp_insecure":      "OTEL_EXPORTER_OTLP_INSECURE",
+		"telemetry.trace_sample_ratio": "OTEL_TRACES_SAMPLER_ARG",
 	}
 
 	for key, envVar := range bindings {

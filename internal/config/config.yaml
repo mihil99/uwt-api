@@ -18,3 +18,12 @@ hashing:
 security:
   jwt_secret: # Set via environment variable JWT_SECRET
   jwt_expiration_minutes: 15
+
+telemetry:
+  enabled: false
+  service_name: uwt-api
+  service_version: dev
+  environment: development
+  otlp_endpoint: localhost:4318
+  otlp_insecure: true
+  trace_sample_ratio: 1.0

@@ -14,6 +14,7 @@ This file tracks all implementation tasks in order of completion. Check off item
 - [x] Go through project and switch from uint to uint32 wherever possible
 - [x] Setup error handling
 - [x] Setup github actions
+- [x] Add OpenTelemetry tracing bootstrap and HTTP/DB instrumentation
 
 ---
 
